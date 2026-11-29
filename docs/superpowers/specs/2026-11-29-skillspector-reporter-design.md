@@ -4,9 +4,9 @@ Status: APPROVED (2026-11-29), including the calls in section 10 and the MIT lic
 
 ## 1. Intent and why
 
-Anyone who writes an agent skill (SKILL.md plus scripts and docs) now meets NVIDIA SkillSpector: a scanner with static rules, YARA rules and a language-model stage. A skill that is perfectly honest can still be flagged, because many rules match plain text (a doc line that merely mentions a credential file, an install one-liner, a config file name) and others compare what the skill does with what it declares. Fixing this by trial and error is slow: in the author's own work, hardening five skills took roughly three dozen scan-fix-rescan rounds, several pull requests per skill, and hours of language-model scan time each.
+Anyone who authors an agent skill (SKILL.md plus scripts and docs) may meet NVIDIA SkillSpector: a scanner with static rules, YARA rules and a language-model stage. A skill that is perfectly honest can still be flagged, because many rules match plain text (a doc line that merely mentions a credential file, an install one-liner, a config file name) and others compare what the skill does with what it declares. Fixing this by trial and error is slow: in the author's own work, hardening five skills took roughly three dozen scan-fix-rescan rounds, several pull requests per skill, and hours of language-model scan time each.
 
-The goal is a **built-in, general tool** so people can write skills that scan clean **without installing SkillSpector**, including people who cannot get it (no access, locked-down machine, no API or login for the language-model stage). It carries a living do/don't list derived from the official NVIDIA reference, checks a skill against it, highlights what will probably be flagged with fixes, and keeps its own list current.
+The goal is a **built-in, general tool** so skill authors can produce skills that scan clean **without installing SkillSpector**, including people who cannot get it (no access, locked-down machine, no API or login for the language-model stage). It carries a living do/don't list derived from the official NVIDIA reference, checks a skill against it, highlights what will probably be flagged with fixes, and keeps its own list current.
 
 Business value: fewer failed publish attempts, shorter time to a clean skill, lower cost (no repeated 15–25 minute language-model scans), lower risk (skills reviewed against known risky patterns before they ship), and wider reach (teams without scanner access can still meet the bar).
 
@@ -102,7 +102,7 @@ SKILL.md frontmatter declares the minimal tools: Read, Grep, Glob, web fetch for
 
 ### 5.6 Keeping the skill itself clean (the paradox)
 
-The skill is about trigger strings, so its own prose and data must not contain them. Trigger patterns exist only as regex source text in `rules/*.json` (never as example strings); docs describe triggers in words or in defanged form (split pattern, placeholder); no `api.`-style hosts; no literal credential-file names, no install one-liners, no config-file names, no "never refuse"-style negations; avoid overclaims. Acceptance tests run the reporter on itself and the real scanner on the submission set.
+The skill is about trigger strings, so its own prose and data must not contain them. Trigger patterns exist only as regex source text in `rules/*.json` (never as example strings); docs describe triggers in words or in defanged form (split pattern, placeholder); no `api.`-style hosts; no literal credential-file names, no install one-liners, no config-file names, no anti-refusal phrasing; avoid overclaims. Acceptance tests run the reporter on itself and the real scanner on the submission set.
 
 ### 5.7 Decisions added after the builder check
 
