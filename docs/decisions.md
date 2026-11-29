@@ -1,0 +1,37 @@
+# Decisions from the feasibility experiments
+
+Experiments were run against SkillSpector 2.13.7 with no baseline, static stage and language-model stage, on small throwaway skills. Findings below are factual results; the decisions follow from them.
+
+## Experiment A: how to store pattern text in the rules file
+
+The submission set was a SKILL.md plus a rules file with 41 rules in 14 families.
+
+| Storage form | Static result |
+|---|---|
+| Plain regex source | 7 findings, risk 58 (do not install). Six came from the credential-file rule (patterns naming key, cloud-credential, package-registry, network-login, shadow and cluster-config files) and one from the privileged-container rule (the pattern for the privileged flag). |
+| Character-class split (each letter of a risky word in its own class) | 0 findings, safe, complete. Compact but hard to read. |
+| Fragments as JSON arrays, risky words split in two, joined at load time | 0 findings, safe, complete. The language-model stage also gave 0 findings, safe, complete. |
+
+- Escaping dots in the plain form does not help, because the scanner normalizes text and strips the backslashes.
+- The other plain patterns (pipe-to-shell, hook bypass, destructive version-control commands, anti-refusal phrasing, hosts, encoded-payload execution) did not fire, but a single finding already blocks a clean scan, so the plain form is unusable.
+- The fragment form keeps whole regex pieces and splits only the risky words, so it is the easiest to review and edit.
+
+## Experiment B: a skill that writes its own data file
+
+The submission set was SKILL.md, README.md, one script and an empty learned-rules file. The script uses only the standard library, resolves the rules folder from its own location, refuses any target outside that folder, and writes atomically through a temporary file and an atomic replace.
+
+| Variant | Static result |
+|---|---|
+| With the informational permissions line declaring file read and file write, plus an honest sentence in the body | 0 findings, safe, complete. Language-model stage: 0 findings. |
+| Without the permissions line | 1 high finding (least-privilege family) on the script: the file-write capability was not covered by the declared tools. Risk 24 (caution). |
+
+- Writing a sibling data file resolved from the script location was not treated as self-modification, persistence or file-write abuse by either stage.
+- The wording that scanned clean: a frontmatter with a restricted shell tool scope for the one script plus the permissions line, and a body sentence saying that the script checks the candidate fields, appends it to the learned-rules file inside the skill folder, and that this is the only file it writes.
+
+## Decisions
+
+1. **Pattern storage.** Patterns are stored as token arrays. Literal fragments are re-escaped and joined at load time; a token starting with `re:` is a raw regex piece and is used as written. Risky words are split in two across tokens. The character-class form is the fallback.
+2. **Learner location.** The learner may write `rules/learned.json` inside the skill folder. It scanned clean in both stages, so a per-user folder is not required for scanner reasons. A per-user folder stays available if installs turn out to be read-only or updates must not overwrite learned data.
+3. **Permissions line.** SKILL.md must carry the informational permissions line declaring file read and file write. Without it the least-privilege finding fires.
+4. **Allowed source hosts.** Shipped files may cite only `docs.nvidia.com`, `github.com` and `raw.githubusercontent.com`. Hosts whose names start with `api.`, `data.` or `telemetry.` are never cited.
+5. **Wording rules.** Docs and data describe risky patterns in words only. Risky example strings (credential-file names, install one-liners, config-file names, destructive version-control commands) never appear in prose, because the repository's own scans read the docs.

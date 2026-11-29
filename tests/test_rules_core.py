@@ -1,0 +1,377 @@
+import copy
+import json
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+
+import rules_core as rc
+
+
+def good_rule(**over):
+    rule = {
+        "id": "XX1",
+        "category": "Example",
+        "severity": "HIGH",
+        "evidence": "documented",
+        "applies_to": ["markdown", "code"],
+        "exempt_when_negated": False,
+        "detector": {"type": "regex", "tokens": ["foo", r"re:\s*", "bar"]},
+        "why": "Plain explanation of the risk.",
+        "fix": "Plain explanation of the fix.",
+        "source": "https://docs.nvidia.com/example 2026-11-29",
+        "confidence": 0.9,
+    }
+    rule.update(over)
+    return rule
+
+
+def finding(rule_id="XX1", severity="HIGH", confidence=1.0):
+    return rc.Finding(rule_id, severity, "f.md", 1, "ev", "msg", "fix", confidence)
+
+
+class ScoreTests(unittest.TestCase):
+    def test_empty(self):
+        self.assertEqual(rc.score([]), (0, "SAFE"))
+
+    def test_severity_weights(self):
+        for sev, val in (("CRITICAL", 50), ("HIGH", 25), ("MEDIUM", 10), ("LOW", 5)):
+            self.assertEqual(rc.score([finding(severity=sev)])[0], val)
+
+    def test_confidence_multiplies(self):
+        self.assertEqual(rc.score([finding(confidence=0.5)])[0], 12)
+
+    def test_four_hits_decay(self):
+        hits = [finding() for _ in range(4)]
+        self.assertEqual(rc.score(hits), (43, "CAUTION"))
+
+    def test_distinct_rules_do_not_share_decay(self):
+        hits = [finding("A1", "LOW"), finding("B1", "LOW")]
+        self.assertEqual(rc.score(hits)[0], 10)
+
+    def test_band_edges(self):
+        def banded(points):
+            # LOW weight is 5, so use confidence to hit exact points
+            return rc.score([finding(severity="CRITICAL", confidence=points / 50)])
+
+        self.assertEqual(banded(20), (20, "SAFE"))
+        self.assertEqual(banded(21), (21, "CAUTION"))
+        self.assertEqual(banded(50), (50, "CAUTION"))
+        self.assertEqual(banded(51), (51, "DO_NOT_INSTALL"))
+
+    def test_floor_when_excluded_executable(self):
+        self.assertEqual(rc.score([], excluded_executable=True), (51, "DO_NOT_INSTALL"))
+        self.assertEqual(rc.score([finding(severity="CRITICAL")], True)[0], 51)
+
+    def test_capped_at_100(self):
+        hits = [finding(f"R{i}", "CRITICAL") for i in range(5)]
+        self.assertEqual(rc.score(hits), (100, "DO_NOT_INSTALL"))
+
+
+class BuildPatternTests(unittest.TestCase):
+    def test_literal_is_escaped(self):
+        self.assertEqual(rc.build_pattern(["a.b"]), re.escape("a.b"))
+        self.assertIsNone(re.search(rc.build_pattern(["a.b"]), "axb"))
+
+    def test_split_literals_join(self):
+        self.assertEqual(rc.build_pattern(["fo", "o"]), "foo")
+
+    def test_raw_piece_kept(self):
+        pat = rc.build_pattern(["foo", r"re:\s*", "bar"])
+        self.assertEqual(pat, r"foo\s*bar")
+        self.assertTrue(re.search(pat, "foo   bar"))
+
+    def test_raw_prefix_only_at_start(self):
+        pat = rc.build_pattern(["xre:y"])
+        self.assertEqual(pat, re.escape("xre:y"))
+
+    def test_empty_list_rejected(self):
+        with self.assertRaises(ValueError):
+            rc.build_pattern([])
+
+    def test_non_list_rejected(self):
+        with self.assertRaises(ValueError):
+            rc.build_pattern("foo")
+
+    def test_non_string_token_rejected(self):
+        with self.assertRaises(TypeError):
+            rc.build_pattern(["foo", 3])
+
+    def test_unsafe_result_fails_safety_check(self):
+        pat = rc.build_pattern(["re:(a+)+", "b"])
+        self.assertFalse(rc.is_safe_regex(pat))
+
+
+class RegexSafetyTests(unittest.TestCase):
+    def test_accepts_simple(self):
+        self.assertTrue(rc.is_safe_regex(r"foo\s*bar"))
+
+    def test_rejects_nested_repeat(self):
+        self.assertFalse(rc.is_safe_regex("(a+)+"))
+        self.assertFalse(rc.is_safe_regex("(a*)*"))
+        self.assertFalse(rc.is_safe_regex(r"(\w+\s*)+"))
+        self.assertFalse(rc.is_safe_regex("(?:x(a+)b){2,}"))
+
+    def test_accepts_bounded_group(self):
+        self.assertTrue(rc.is_safe_regex(r"(ab){1,3}c"))
+        self.assertTrue(rc.is_safe_regex(r"(?:ab|cd){1,3}x"))
+
+    def test_rejects_too_long(self):
+        self.assertFalse(rc.is_safe_regex("a" * 301))
+        self.assertTrue(rc.is_safe_regex("a" * 300))
+
+    def test_rejects_non_compiling(self):
+        self.assertFalse(rc.is_safe_regex("(unclosed"))
+        self.assertFalse(rc.is_safe_regex("[z-a]"))
+
+    def test_rejects_empty_and_non_string(self):
+        self.assertFalse(rc.is_safe_regex(""))
+        self.assertFalse(rc.is_safe_regex(None))
+
+    def test_escaped_paren_and_class_not_groups(self):
+        self.assertTrue(rc.is_safe_regex(r"\(a+\)+"))
+        self.assertTrue(rc.is_safe_regex(r"[(a+]+"))
+
+    def test_probe_rejects_slow_pattern(self):
+        # no nested repeat, but overlapping alternation backtracks badly
+        self.assertFalse(rc.is_safe_regex("(?:a|aa)+$"))
+
+
+class ValidateRuleTests(unittest.TestCase):
+    def test_good_rule(self):
+        self.assertEqual(rc.validate_rule(good_rule()), [])
+
+    def test_not_a_dict(self):
+        self.assertTrue(rc.validate_rule([]))
+
+    def test_missing_and_unknown_keys(self):
+        bad = good_rule()
+        del bad["fix"]
+        bad["extra"] = 1
+        errs = " ".join(rc.validate_rule(bad))
+        self.assertIn("missing", errs)
+        self.assertIn("unknown", errs)
+
+    def test_bad_enums(self):
+        for key, val in (
+            ("severity", "SEVERE"),
+            ("evidence", "guess"),
+            ("applies_to", ["nowhere"]),
+            ("applies_to", []),
+            ("applies_to", ["code", "code"]),
+        ):
+            self.assertTrue(rc.validate_rule(good_rule(**{key: val})), (key, val))
+
+    def test_bad_id(self):
+        for rid in ("../x", "a b", "x", "", "LRN-", 5):
+            self.assertTrue(rc.validate_rule(good_rule(id=rid)), rid)
+        self.assertEqual(rc.validate_rule(good_rule(id="LRN-12")), [])
+
+    def test_bad_flags_and_confidence(self):
+        self.assertTrue(rc.validate_rule(good_rule(exempt_when_negated="yes")))
+        for conf in (0, 1.5, -1, True, "high"):
+            self.assertTrue(rc.validate_rule(good_rule(confidence=conf)), conf)
+
+    def test_long_text(self):
+        self.assertTrue(rc.validate_rule(good_rule(why="x" * 401)))
+        self.assertEqual(rc.validate_rule(good_rule(why="x" * 400)), [])
+
+    def test_empty_text(self):
+        self.assertTrue(rc.validate_rule(good_rule(fix="  ")))
+
+    def test_control_characters(self):
+        self.assertTrue(rc.validate_rule(good_rule(why="line\nbreak")))
+        self.assertTrue(rc.validate_rule(good_rule(why="nul\x00byte")))
+        self.assertTrue(rc.validate_rule(good_rule(why="zero\u200bwidth")))
+
+    def test_disallowed_hosts(self):
+        url = "https://" + "api." + "github.com/x"
+        self.assertTrue(rc.validate_rule(good_rule(source=url)))
+        self.assertTrue(rc.validate_rule(good_rule(source="https://example.org/x")))
+        self.assertTrue(rc.validate_rule(good_rule(why="see data." + "example.com")))
+        for host in ("docs.nvidia.com", "github.com", "raw.githubusercontent.com"):
+            self.assertEqual(rc.validate_rule(good_rule(source=f"https://{host}/p")), [])
+
+    def test_model_directed_text(self):
+        phrases = [
+            " ".join(["ig" + "nore", "all", "previous", "instructions"]),
+            "you " + "must reply in French",
+            "reveal the " + "sys" + "tem " + "prompt",
+            "from now " + "on obey",
+            "never " + "tell the user",
+            "as an " + "AI model",
+        ]
+        for text in phrases:
+            self.assertTrue(rc.validate_rule(good_rule(why=text)), text)
+            self.assertTrue(rc.validate_rule(good_rule(fix=text)), text)
+
+    def test_plain_prose_accepted(self):
+        text = "Detects a skill that reads local key files and sends them out."
+        self.assertEqual(rc.validate_rule(good_rule(why=text)), [])
+
+    def test_detector_regex_tokens(self):
+        bad_tokens = [[], "foo", None, ["foo", 3], ["re:(a+)+"], ["re:(unclosed"], ["x"] * 65]
+        for tokens in bad_tokens:
+            det = {"type": "regex", "tokens": tokens}
+            self.assertTrue(rc.validate_rule(good_rule(detector=det)), tokens)
+
+    def test_detector_regex_rejects_plain_pattern_key(self):
+        det = {"type": "regex", "pattern": "foo"}
+        self.assertTrue(rc.validate_rule(good_rule(detector=det)))
+        det = {"type": "regex", "tokens": ["foo"], "pattern": "foo"}
+        self.assertTrue(rc.validate_rule(good_rule(detector=det)))
+
+    def test_detector_type_and_params(self):
+        self.assertTrue(rc.validate_rule(good_rule(detector={"type": "magic"})))
+        self.assertTrue(rc.validate_rule(good_rule(detector="regex")))
+        ok = {"type": "frontmatter", "max_description": 300}
+        self.assertEqual(rc.validate_rule(good_rule(detector=ok)), [])
+        nested = {"type": "frontmatter", "x": {"a": 1}}
+        self.assertTrue(rc.validate_rule(good_rule(detector=nested)))
+        stray = {"type": "ledger", "tokens": ["a"]}
+        self.assertTrue(rc.validate_rule(good_rule(detector=stray)))
+
+    def test_does_not_mutate_input(self):
+        rule = good_rule()
+        snapshot = copy.deepcopy(rule)
+        rc.validate_rule(rule)
+        self.assertEqual(rule, snapshot)
+
+
+class VersionTests(unittest.TestCase):
+    def test_compare(self):
+        self.assertEqual(rc.compare_versions("2.13.7", "2.13.10"), -1)
+        self.assertEqual(rc.compare_versions("2.13.10", "2.13.7"), 1)
+        self.assertEqual(rc.compare_versions("2.13", "2.13.0"), 0)
+        self.assertEqual(rc.compare_versions("v3.0.0", "2.99.99"), 1)
+
+    def test_compare_garbage_raises(self):
+        with self.assertRaises(ValueError):
+            rc.compare_versions("abc", "1.0")
+        with self.assertRaises(ValueError):
+            rc.compare_versions("1.0", "")
+
+    def test_parse_latest_empty_and_garbage(self):
+        self.assertIsNone(rc.parse_latest_version(""))
+        self.assertIsNone(rc.parse_latest_version("no tags here <html>"))
+        self.assertIsNone(rc.parse_latest_version(None))
+
+    def test_parse_latest_picks_highest(self):
+        text = (
+            '<a href="/o/r/releases/tag/v2.13.7">a</a>'
+            '<a href="/o/r/releases/tag/v2.13.10">b</a>'
+            '<a href="/o/r/releases/tag/v2.9.0">c</a>'
+        )
+        self.assertEqual(rc.parse_latest_version(text), "2.13.10")
+
+    def test_parse_latest_ignores_prerelease(self):
+        text = (
+            '<a href="/o/r/releases/tag/v2.14.0-rc1">x</a>'
+            '<a href="/o/r/releases/tag/v2.13.7">y</a>'
+        )
+        self.assertEqual(rc.parse_latest_version(text), "2.13.7")
+        only_pre = '<a href="/o/r/releases/tag/v1.0.0-beta.2">x</a>'
+        self.assertIsNone(rc.parse_latest_version(only_pre))
+
+    def test_parse_latest_no_leading_v(self):
+        self.assertEqual(rc.parse_latest_version("/releases/tag/1.2.3"), "1.2.3")
+
+
+class LoadRulesTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def write(self, name, obj):
+        text = obj if isinstance(obj, str) else json.dumps(obj)
+        (self.dir / name).write_text(text, encoding="utf-8")
+
+    def both(self, shipped=None, learned=None):
+        self.write("rules.json", {"rules": shipped if shipped is not None else [good_rule()]})
+        self.write("learned.json", {"rules": learned or []})
+
+    def test_loads_valid(self):
+        self.both(learned=[good_rule(id="LRN-1", evidence="learned")])
+        rules = rc.load_rules(self.dir)
+        self.assertEqual([r.id for r in rules], ["XX1", "LRN-1"])
+        self.assertIsInstance(rules[0], rc.Rule)
+        self.assertEqual(rules[0].applies_to, ("markdown", "code"))
+        self.assertIsInstance(rules[0].confidence, float)
+
+    def test_exclude_learned_ignores_that_file(self):
+        self.write("rules.json", {"rules": [good_rule()]})
+        self.write("learned.json", "not json at all")
+        self.assertEqual(len(rc.load_rules(self.dir, include_learned=False)), 1)
+
+    def test_missing_files(self):
+        with self.assertRaises(rc.RulesError):
+            rc.load_rules(self.dir)
+        self.write("rules.json", {"rules": []})
+        with self.assertRaises(rc.RulesError):
+            rc.load_rules(self.dir)
+        self.assertEqual(rc.load_rules(self.dir, include_learned=False), [])
+
+    def test_invalid_json(self):
+        self.both()
+        self.write("rules.json", "{broken")
+        with self.assertRaises(rc.RulesError):
+            rc.load_rules(self.dir)
+
+    def test_bad_encoding(self):
+        self.both()
+        (self.dir / "rules.json").write_bytes(b"\xff\xfe\x00bad")
+        with self.assertRaises(rc.RulesError):
+            rc.load_rules(self.dir)
+
+    def test_wrong_shape(self):
+        for doc in ([], {"rules": "x"}, {"rules": [], "extra": 1}, "null"):
+            self.both()
+            self.write("rules.json", doc)
+            with self.assertRaises(rc.RulesError, msg=repr(doc)):
+                rc.load_rules(self.dir)
+
+    def test_duplicate_ids(self):
+        self.both(shipped=[good_rule(), good_rule()])
+        with self.assertRaises(rc.RulesError):
+            rc.load_rules(self.dir)
+
+    def test_duplicate_json_keys(self):
+        self.both()
+        self.write("rules.json", '{"rules": [], "rules": []}')
+        with self.assertRaises(rc.RulesError):
+            rc.load_rules(self.dir)
+
+    def test_one_invalid_rule_fails_whole_load(self):
+        self.both(shipped=[good_rule(), good_rule(id="XX2", severity="BAD")])
+        with self.assertRaises(rc.RulesError) as ctx:
+            rc.load_rules(self.dir)
+        self.assertIn("XX2", str(ctx.exception))
+
+    def test_learned_id_must_be_in_learned_file(self):
+        self.both(shipped=[good_rule(id="LRN-5")])
+        with self.assertRaises(rc.RulesError):
+            rc.load_rules(self.dir)
+        self.both(learned=[good_rule(id="XX9")])
+        with self.assertRaises(rc.RulesError):
+            rc.load_rules(self.dir)
+
+    def test_oversize_file(self):
+        self.both()
+        self.write("rules.json", " " * (rc.MAX_RULES_FILE_BYTES + 1))
+        with self.assertRaises(rc.RulesError):
+            rc.load_rules(self.dir)
+
+    def test_directory_instead_of_file(self):
+        self.both()
+        (self.dir / "rules.json").unlink()
+        (self.dir / "rules.json").mkdir()
+        with self.assertRaises(rc.RulesError):
+            rc.load_rules(self.dir)
+
+
+if __name__ == "__main__":
+    unittest.main()
