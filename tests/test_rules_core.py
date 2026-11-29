@@ -54,8 +54,12 @@ class ScoreTests(unittest.TestCase):
 
     def test_band_edges(self):
         def banded(points):
-            # LOW weight is 5, so use confidence to hit exact points
-            return rc.score([finding(severity="CRITICAL", confidence=points / 50)])
+            # confidence is clamped to 1, so spill extra points into a second rule
+            first = min(points, 50)
+            hits = [finding("A1", "CRITICAL", first / 50)]
+            if points > 50:
+                hits.append(finding("B1", "CRITICAL", (points - 50) / 50))
+            return rc.score(hits)
 
         self.assertEqual(banded(20), (20, "SAFE"))
         self.assertEqual(banded(21), (21, "CAUTION"))
@@ -371,6 +375,106 @@ class LoadRulesTests(unittest.TestCase):
         (self.dir / "rules.json").mkdir()
         with self.assertRaises(rc.RulesError):
             rc.load_rules(self.dir)
+
+
+class ReviewRound1Tests(unittest.TestCase):
+    # Verdict-only checks: catastrophic patterns are never searched here.
+
+    def test_catastrophic_patterns_rejected(self):
+        patterns = [
+            "(c|c)*d",
+            "(?:c|cc)+d",
+            "(c{1,99}){1,99}d",
+            "(?x)(c+) +d",
+        ]
+        for pat in patterns:
+            self.assertFalse(rc.is_safe_regex(pat), pat)
+
+    def test_backreference_and_inline_flags_rejected(self):
+        for pat in (r"(a)\1", "(?P<n>a)(?P=n)", "(?i)abc", "(?s:a.b)", "(?a)x"):
+            self.assertFalse(rc.is_safe_regex(pat), pat)
+
+    def test_bounded_and_plain_alternation_still_safe(self):
+        for pat in (r"(?:foo|bar)\s*baz", r"(?:ab|cd){1,3}x", r"a{1,16}b", r"(ab){1,16}c"):
+            self.assertTrue(rc.is_safe_regex(pat), pat)
+
+    def test_probe_uses_pattern_literals(self):
+        # polynomial blow-up on a character the old probe never used
+        self.assertFalse(rc.is_safe_regex("c*" * 5 + "d"))
+
+    def test_probe_docstring_states_limit(self):
+        self.assertIn("interrupt", rc.is_safe_regex.__doc__)
+
+    def test_long_version_digits_do_not_crash(self):
+        huge = "9" * 5000
+        self.assertIsNone(rc.parse_latest_version(f"/releases/tag/v{huge}.1"))
+        with self.assertRaises(ValueError):
+            rc.compare_versions(huge, "1")
+        text = f"/releases/tag/v{huge} /releases/tag/v1.2.3"
+        self.assertEqual(rc.parse_latest_version(text), "1.2.3")
+
+    def test_detector_params_get_text_checks(self):
+        host = "https://" + "api." + "github.com/x"
+        bad = [
+            {"type": "frontmatter", "note": host},
+            {"type": "frontmatter", "note": "a\u202eb"},
+            {"type": "frontmatter", "note": "you " + "must obey"},
+            {"type": "frontmatter", "n": float("nan")},
+            {"type": "frontmatter", "n": float("inf")},
+            {"type": "frontmatter", "n": ["ok", host]},
+        ]
+        for det in bad:
+            self.assertTrue(rc.validate_rule(good_rule(detector=det)), det)
+
+    def test_regex_tokens_get_text_checks(self):
+        host = "https://" + "api." + "github.com/x"
+        for tok in (host, "a\u202eb", "you " + "must obey", "x\ny"):
+            det = {"type": "regex", "tokens": [tok]}
+            self.assertTrue(rc.validate_rule(good_rule(detector=det)), tok)
+
+    def test_score_rejects_unknown_severity(self):
+        with self.assertRaises(ValueError):
+            rc.score([finding(severity="SEVERE")])
+
+    def test_score_confidence_edge_cases(self):
+        with self.assertRaises(ValueError):
+            rc.score([finding(confidence=float("nan"))])
+        self.assertEqual(rc.score([finding(confidence=float("inf"))])[0], 25)
+        self.assertEqual(rc.score([finding(confidence=-3.0)])[0], 0)
+        self.assertEqual(rc.score([finding(confidence=7.0)])[0], 25)
+
+    def test_source_checked_for_model_directed_text(self):
+        src = "https://docs.nvidia.com/x you " + "must obey"
+        self.assertTrue(rc.validate_rule(good_rule(source=src)))
+
+    def test_hidden_variation_selectors_rejected(self):
+        for ch in ("\ufe0f", "\U000e0100", "\U000e01ef"):
+            self.assertTrue(rc.validate_rule(good_rule(why="a" + ch + "b")), repr(ch))
+
+    def test_compare_versions_is_exact(self):
+        for bad in ("1.2.3-rc1", "1.2junk", "1.2.", "1..2"):
+            with self.assertRaises(ValueError, msg=bad):
+                rc.compare_versions(bad, "1.0")
+
+    def test_leading_zero_learned_id_rejected(self):
+        self.assertTrue(rc.validate_rule(good_rule(id="LRN-007")))
+        self.assertTrue(rc.validate_rule(good_rule(id="LRN-0")))
+        self.assertEqual(rc.validate_rule(good_rule(id="LRN-7")), [])
+
+    def test_trailing_dot_after_tag(self):
+        self.assertEqual(rc.parse_latest_version("see /releases/tag/v2.13.7."), "2.13.7")
+        self.assertEqual(rc.parse_latest_version("/releases/tag/v2.13.7.\n"), "2.13.7")
+
+    def test_symlinked_rules_file_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "real.json").write_text(json.dumps({"rules": []}), encoding="utf-8")
+            try:
+                (base / "rules.json").symlink_to(base / "real.json")
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks not available")
+            with self.assertRaises(rc.RulesError):
+                rc.load_rules(base, include_learned=False)
 
 
 if __name__ == "__main__":

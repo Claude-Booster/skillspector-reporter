@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import stat
 import time
 import unicodedata
 from dataclasses import dataclass
@@ -44,10 +45,11 @@ RULE_KEYS = (
     "confidence",
 )
 _ID_RE = re.compile(r"(?!LRN-)[A-Z][A-Z0-9_-]{0,22}[A-Z0-9]")
-_LEARNED_ID_RE = re.compile(r"LRN-[0-9]{1,6}")
+_LEARNED_ID_RE = re.compile(r"LRN-[1-9][0-9]{0,5}")
 _URL_HOST_RE = re.compile(r"(?i)\b[a-z][a-z0-9+.-]*://([^/\s:?#]+)")
-_TAG_LINK_RE = re.compile(r"/releases/tag/v?(\d+(?:\.\d+)*)(?![\w.+-])")
-_VERSION_RE = re.compile(r"v?(\d+(?:\.\d+)*)")
+_VERSION_CORE = r"\d{1,9}(?:\.\d{1,9}){0,9}"
+_TAG_LINK_RE = re.compile(r"/releases/tag/v?(" + _VERSION_CORE + r")(?![\w+-])(?!\.\w)")
+_VERSION_RE = re.compile(r"v?(" + _VERSION_CORE + r")")
 
 
 class RulesError(Exception):
@@ -103,34 +105,49 @@ def build_pattern(tokens: list[str]) -> str:
     return "".join(parts)
 
 
-def _has_nested_unbounded(pattern: str) -> bool:
-    """True when a group that holds an unbounded repeat is itself repeated unbounded."""
-    n = len(pattern)
-    stack: list[bool] = []
-    i = 0
+_QUANT_RE = re.compile(r"\{(\d*),(\d*)\}")
+_MAX_BOUNDED_REPEAT = 16
+_INLINE_FLAG_CHARS = "aiLmsux-"
 
-    def unbounded_at(pos: int) -> int:
-        """Length of an unbounded quantifier at pos, else 0."""
-        if pos >= n:
-            return 0
-        if pattern[pos] in "*+":
-            return 1
-        if pattern[pos] == "{":
-            m = re.compile(r"\{\d*,\}").match(pattern, pos)
-            if m:
-                return m.end() - pos
+
+def _repeat_len(pattern: str, pos: int) -> int:
+    """Length of a repeat that can grow without a small bound at pos, else 0.
+
+    Counts ``*``, ``+``, ``{m,}`` and ``{m,n}`` with n above the small bound.
+    """
+    if pos >= len(pattern):
         return 0
+    if pattern[pos] in "*+":
+        return 1
+    if pattern[pos] == "{":
+        m = _QUANT_RE.match(pattern, pos)
+        if m and (not m.group(2) or int(m.group(2)) > _MAX_BOUNDED_REPEAT):
+            return m.end() - pos
+    return 0
 
+
+def _has_risky_structure(pattern: str) -> bool:
+    """True for constructs this checker will not accept.
+
+    Rejected: a group holding an unbounded repeat or an alternation that is
+    itself repeated without a small bound, inline flags (including verbose
+    mode), and backreferences.
+    """
+    n = len(pattern)
+    # each group: [holds an unbounded repeat, holds an alternation]
+    stack: list[list[bool]] = []
+    i = 0
     while i < n:
         ch = pattern[i]
         if ch == "\\":
+            if pattern[i + 1 : i + 2] in tuple("123456789"):
+                return True
             i += 2
-            q = unbounded_at(i)
+            q = _repeat_len(pattern, i)
             if q and stack:
-                stack[-1] = True
+                stack[-1][0] = True
             i += q
-            continue
-        if ch == "[":
+        elif ch == "[":
             j = i + 1
             if j < n and pattern[j] == "^":
                 j += 1
@@ -139,45 +156,62 @@ def _has_nested_unbounded(pattern: str) -> bool:
             while j < n and pattern[j] != "]":
                 j += 2 if pattern[j] == "\\" else 1
             i = j + 1
-            q = unbounded_at(i)
+            q = _repeat_len(pattern, i)
             if q and stack:
-                stack[-1] = True
+                stack[-1][0] = True
             i += q
-            continue
-        if ch == "(":
-            stack.append(False)
-            i += 1
-            continue
-        if ch == ")":
-            inner = stack.pop() if stack else False
-            i += 1
-            q = unbounded_at(i)
-            if q and inner:
+        elif ch == "(":
+            if pattern.startswith("(?P=", i):
                 return True
-            if stack and (q or inner):
-                stack[-1] = True
+            if pattern[i + 1 : i + 2] == "?" and pattern[i + 2 : i + 3] in tuple(
+                _INLINE_FLAG_CHARS
+            ):
+                return True
+            stack.append([False, False])
+            i += 1
+        elif ch == ")":
+            inner = stack.pop() if stack else [False, False]
+            i += 1
+            q = _repeat_len(pattern, i)
+            if q and (inner[0] or inner[1]):
+                return True
+            if stack and (q or inner[0]):
+                stack[-1][0] = True
+            if stack and inner[1]:
+                stack[-1][1] = True
             i += q
-            continue
-        q = unbounded_at(i)
-        if q:
-            # quantifier on the previous atom (a plain character)
+        elif ch == "|":
             if stack:
-                stack[-1] = True
-            i += q
-            continue
-        i += 1
+                stack[-1][1] = True
+            i += 1
+        else:
+            q = _repeat_len(pattern, i)
+            if q:
+                if stack:
+                    stack[-1][0] = True
+                i += q
+            else:
+                i += 1
     return False
 
 
-def _probe_inputs(size: int) -> list[str]:
+def _probe_inputs(size: int, pattern: str = "") -> list[str]:
     half = max(size // 2, 1)
-    return [
+    inputs = [
         "a" * size,
         "a" * size + "!",
         " " * size + "x",
         "ab" * half + "!",
         "0" * size + "-",
     ]
+    literals = []
+    for ch in pattern:
+        if ch.isalnum() and ch not in literals:
+            literals.append(ch)
+    for ch in literals[:12]:
+        inputs.append(ch * size)
+        inputs.append(ch * size + "!")
+    return inputs
 
 
 def _probe_lengths() -> list[int]:
@@ -191,25 +225,28 @@ def _probe_lengths() -> list[int]:
 
 
 def is_safe_regex(pattern: str) -> bool:
-    """Compile, length, nested-repeat and bounded timing probe checks."""
+    """Compile, length, structure and bounded timing probe checks.
+
+    A single ``re.search`` call cannot be interrupted in-process, so the
+    wall-clock check only helps when slow growth already shows up on the
+    small probe sizes, which run first. The structural check rejects the
+    known catastrophic shapes before any search is run.
+    """
     if not isinstance(pattern, str) or not pattern or len(pattern) > MAX_REGEX_LEN:
         return False
     try:
         compiled = re.compile(pattern)
     except (re.error, RecursionError, OverflowError):
         return False
-    if _has_nested_unbounded(pattern):
+    if _has_risky_structure(pattern):
         return False
-    # Short inputs first: runaway backtracking shows up at small sizes
-    # before a single call can take long.
     for size in _probe_lengths():
-        for text in _probe_inputs(size):
+        for text in _probe_inputs(size, pattern):
             start = time.perf_counter()
             compiled.search(text)
             if time.perf_counter() - start > PROBE_BUDGET_SECONDS:
                 return False
     return True
-
 
 # -------------------------------------------------------------- validation
 
@@ -240,6 +277,16 @@ _DISGUISED_HOST_RE = re.compile(
 )
 
 
+def _is_hidden_char(ch: str) -> bool:
+    """Control, format and variation-selector characters can hide text."""
+    code = ord(ch)
+    return (
+        unicodedata.category(ch) in ("Cc", "Cf")
+        or 0xFE00 <= code <= 0xFE0F
+        or 0xE0100 <= code <= 0xE01EF
+    )
+
+
 def _text_errors(name: str, value: object, required: bool = True) -> list[str]:
     if not isinstance(value, str):
         return [f"{name}: must be a string"]
@@ -248,8 +295,10 @@ def _text_errors(name: str, value: object, required: bool = True) -> list[str]:
     errors = []
     if len(value) > MAX_TEXT:
         errors.append(f"{name}: longer than {MAX_TEXT} characters")
-    if any(unicodedata.category(c) in ("Cc", "Cf") for c in value):
+    if any(_is_hidden_char(c) for c in value):
         errors.append(f"{name}: contains control or invisible characters")
+    if any(p.search(value) for p in _MODEL_DIRECTED):
+        errors.append(f"{name}: text addressed to a model is not allowed")
     for host in _URL_HOST_RE.findall(value):
         if host.lower() not in ALLOWED_HOSTS:
             errors.append(f"{name}: host not allowed: {host}")
@@ -282,7 +331,9 @@ def _detector_errors(detector: object) -> list[str]:
         elif sum(len(t) for t in tokens) > 2 * MAX_REGEX_LEN:
             errors.append("detector.tokens: total length too large")
         else:
-            if not is_safe_regex(build_pattern(tokens)):
+            for index, token in enumerate(tokens):
+                errors.extend(_text_errors(f"detector.tokens[{index}]", token, required=False))
+            if not errors and not is_safe_regex(build_pattern(tokens)):
                 errors.append("detector.tokens: resulting pattern is not a safe regex")
     elif "tokens" in detector:
         errors.append("detector.tokens: only allowed for regex detectors")
@@ -291,22 +342,27 @@ def _detector_errors(detector: object) -> list[str]:
             continue
         if not isinstance(key, str) or len(key) > 60:
             errors.append("detector: bad parameter name")
-        elif not _simple_param(val):
-            errors.append(f"detector.{key}: must be a short string, number, boolean or list of those")
+        else:
+            errors.extend(_text_errors("detector key", key))
+            errors.extend(_param_errors(f"detector.{key}", val))
     return errors
 
 
-def _simple_param(val: object) -> bool:
-    if isinstance(val, (bool, int, float)):
-        return True
+def _param_errors(name: str, val: object) -> list[str]:
+    if isinstance(val, int):
+        return []
+    if isinstance(val, float):
+        return [] if math.isfinite(val) else [f"{name}: number must be finite"]
     if isinstance(val, str):
-        return len(val) <= MAX_TEXT
-    if isinstance(val, list):
-        return len(val) <= 50 and all(
-            isinstance(v, (bool, int, float)) or (isinstance(v, str) and len(v) <= MAX_TEXT)
-            for v in val
-        )
-    return False
+        return _text_errors(name, val, required=False)
+    if isinstance(val, list) and len(val) <= 50:
+        errors = []
+        for item in val:
+            if isinstance(item, (list, dict)):
+                return [f"{name}: nested values are not allowed"]
+            errors.extend(_param_errors(name, item))
+        return errors
+    return [f"{name}: must be a short string, number, boolean or list of those"]
 
 
 def validate_rule(data: dict) -> list[str]:
@@ -349,11 +405,7 @@ def validate_rule(data: dict) -> list[str]:
         errors.extend(_detector_errors(data["detector"]))
     for name in ("why", "fix", "source"):
         if name in data:
-            text_errors = _text_errors(name, data[name])
-            errors.extend(text_errors)
-            directed = name in ("why", "fix") and isinstance(data[name], str)
-            if directed and any(p.search(data[name]) for p in _MODEL_DIRECTED):
-                errors.append(f"{name}: text addressed to a model is not allowed")
+            errors.extend(_text_errors(name, data[name]))
     if "confidence" in data:
         conf = data["confidence"]
         if isinstance(conf, bool) or not isinstance(conf, (int, float)) or not 0 < conf <= 1:
@@ -375,9 +427,12 @@ def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict:
 
 def _read_rules_file(path: Path) -> list[dict]:
     try:
-        if not path.is_file():
-            raise RulesError(f"{path.name}: file not found")
-        if path.stat().st_size > MAX_RULES_FILE_BYTES:
+        info = path.lstat()
+        if stat.S_ISLNK(info.st_mode):
+            raise RulesError(f"{path.name}: symbolic links are not allowed")
+        if not stat.S_ISREG(info.st_mode):
+            raise RulesError(f"{path.name}: not a regular file")
+        if info.st_size > MAX_RULES_FILE_BYTES:
             raise RulesError(f"{path.name}: file too large")
         raw = path.read_bytes().decode("utf-8")
         doc = json.loads(raw, object_pairs_hook=_reject_duplicate_keys)
@@ -445,12 +500,17 @@ def score(findings: list[Finding], excluded_executable: bool = False) -> tuple[i
     """Return (score, band) using severity weights and per-rule hit decay."""
     per_rule: dict[str, list[Finding]] = {}
     for f in findings:
+        if f.severity not in SEVERITY_WEIGHTS:
+            raise ValueError(f"unknown severity: {f.severity!r}")
+        if math.isnan(f.confidence):
+            raise ValueError("confidence is not a number")
         per_rule.setdefault(f.rule_id, []).append(f)
     total = 0.0
     for hits in per_rule.values():
         for weight, f in zip(HIT_WEIGHTS, hits):
-            total += SEVERITY_WEIGHTS.get(f.severity, 0) * f.confidence * weight
-    value = min(100, math.floor(total + 1e-9))
+            conf = min(1.0, max(0.0, f.confidence))
+            total += SEVERITY_WEIGHTS[f.severity] * conf * weight
+    value = max(0, min(100, math.floor(total + 1e-9)))
     if excluded_executable:
         value = max(value, 51)
     if value <= 20:
@@ -466,7 +526,7 @@ def score(findings: list[Finding], excluded_executable: bool = False) -> tuple[i
 
 
 def _parse_version(text: str) -> tuple[int, ...]:
-    m = _VERSION_RE.match(text.strip()) if isinstance(text, str) else None
+    m = _VERSION_RE.fullmatch(text.strip()) if isinstance(text, str) else None
     if not m:
         raise ValueError(f"not a version: {text!r}")
     return tuple(int(p) for p in m.group(1).split("."))
