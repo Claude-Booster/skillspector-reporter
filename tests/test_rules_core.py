@@ -477,5 +477,70 @@ class ReviewRound1Tests(unittest.TestCase):
                 rc.load_rules(base, include_learned=False)
 
 
+class ReviewRound2Tests(unittest.TestCase):
+    # Verdict-only checks: none of these patterns is ever searched here.
+
+    def test_reviewed_hanging_patterns_rejected(self):
+        dot = "\\."
+        patterns = [
+            dot + "*" + dot + "*" + dot + "*" + dot + "*" + dot + "*" + dot + "*d",
+            "(?:" + dot + "+){20}d",
+            "(?:" + dot + "?){25}" + dot + "{25}",
+            "(" + dot + "{1,16}){1,16}d",
+            "(?:abcdefghijkl)?(?:m+){20}n",
+        ]
+        for pat in patterns:
+            self.assertFalse(rc.is_safe_regex(pat), pat)
+
+    def test_quantified_group_with_inner_quantifier_rejected(self):
+        for pat in ("(ab?){2}c", "(a{2}){3}c", "(?:a*){2,3}b", "(a+){1,2}c", "(?:x(?:y?)z){2}"):
+            self.assertFalse(rc.is_safe_regex(pat), pat)
+
+    def test_optional_group_with_inner_quantifier_allowed(self):
+        self.assertTrue(rc.is_safe_regex(r"foo(?:\s*bar)?baz"))
+
+    def test_alternation_under_repeat_limited(self):
+        self.assertTrue(rc.is_safe_regex("(?:ab|cd){1,4}x"))
+        self.assertFalse(rc.is_safe_regex("(?:ab|cd){1,5}x"))
+        self.assertFalse(rc.is_safe_regex("(?:ab|cd){2,}x"))
+
+    def test_exact_count_is_a_repeat(self):
+        self.assertFalse(rc.is_safe_regex("a{40}" + "b{40}" + "c{40}" + "d{40}" + "e{40}"))
+        self.assertTrue(rc.is_safe_regex("a{3}b"))
+
+    def test_quantifier_count_caps(self):
+        nine = "ab?cd?ef?gh?ij?kl?mn?op?qr?s"
+        self.assertFalse(rc.is_safe_regex(nine))
+        self.assertTrue(rc.is_safe_regex(nine.replace("qr?s", "qrs")))
+        five = r"foo\s*bar\s*baz\s*qux\s*quux\s*end"
+        self.assertFalse(rc.is_safe_regex(five))
+        self.assertTrue(rc.is_safe_regex(five.replace(r"\s*end", "end")))
+
+    def test_adjacent_overlapping_repeats_rejected(self):
+        self.assertFalse(rc.is_safe_regex(r"\s*\s*x"))
+        self.assertFalse(rc.is_safe_regex(r"a+a+x"))
+        self.assertFalse(rc.is_safe_regex(r"\w+\d+x"))
+        self.assertFalse(rc.is_safe_regex(r".*a*x"))
+
+    def test_adjacent_disjoint_repeats_allowed(self):
+        self.assertTrue(rc.is_safe_regex(r"foo\s*\d+bar"))
+
+    def test_probe_covers_escaped_punctuation_and_late_letters(self):
+        chars = rc._probe_chars(r"\.abcdefghijklmnop")
+        self.assertIn(".", chars)
+        self.assertIn("p", chars)
+        self.assertIn("!", rc._EXTRA_PROBE_CHARS)
+        self.assertIn(" ", rc._EXTRA_PROBE_CHARS)
+
+    def test_ignore_case_flag_used(self):
+        self.assertTrue(rc.is_safe_regex("foo", re.IGNORECASE))
+        det = {"type": "regex", "tokens": ["foo"], "ignore_case": True}
+        self.assertEqual(rc.validate_rule(good_rule(detector=det)), [])
+
+    def test_more_invisible_characters_rejected(self):
+        for code in (0x180B, 0x180F, 0x034F, 0x115F, 0x1160, 0x3164, 0xFFA0, 0x2800):
+            ch = chr(code)
+            self.assertTrue(rc.validate_rule(good_rule(why="a" + ch + "b")), hex(code))
+
 if __name__ == "__main__":
     unittest.main()

@@ -10,6 +10,7 @@ import json
 import math
 import re
 import stat
+import string
 import time
 import unicodedata
 from dataclasses import dataclass
@@ -105,147 +106,273 @@ def build_pattern(tokens: list[str]) -> str:
     return "".join(parts)
 
 
-_QUANT_RE = re.compile(r"\{(\d*),(\d*)\}")
+_QUANT_RE = re.compile(r"\{(\d+)\}|\{(\d*),(\d*)\}")
 _MAX_BOUNDED_REPEAT = 16
+_MAX_ALTERNATION_REPEAT = 4
+_MAX_QUANTIFIERS = 8
+_MAX_UNBOUNDED = 4
+_MAX_DEPTH = 4
+_INF = 10**9
 _INLINE_FLAG_CHARS = "aiLmsux-"
+_SAMPLE_CHARS = string.printable + "é"
+_EXTRA_PROBE_CHARS = string.punctuation + " \n"
 
 
-def _repeat_len(pattern: str, pos: int) -> int:
-    """Length of a repeat that can grow without a small bound at pos, else 0.
+class _Unsafe(Exception):
+    """Raised by the structure parser when a pattern is not accepted."""
 
-    Counts ``*``, ``+``, ``{m,}`` and ``{m,n}`` with n above the small bound.
-    """
+
+class _Node:
+    """One regex item: a single atom or a group, with its repeat range."""
+
+    def __init__(self, src: str, alts: list[list[_Node]] | None = None) -> None:
+        self.src = src
+        self.alts = alts
+        self.low = 1
+        self.high = 1
+
+    @property
+    def quantified(self) -> bool:
+        return (self.low, self.high) != (1, 1)
+
+    @property
+    def variable(self) -> bool:
+        return self.high > self.low and self.high > 1
+
+
+def _read_quantifier(pattern: str, pos: int) -> tuple[int, int, int] | None:
+    """Return (low, high, end) for a quantifier at pos, else None."""
     if pos >= len(pattern):
-        return 0
-    if pattern[pos] in "*+":
-        return 1
-    if pattern[pos] == "{":
+        return None
+    ch = pattern[pos]
+    if ch == "*":
+        low, high, end = 0, _INF, pos + 1
+    elif ch == "+":
+        low, high, end = 1, _INF, pos + 1
+    elif ch == "?":
+        low, high, end = 0, 1, pos + 1
+    elif ch == "{":
         m = _QUANT_RE.match(pattern, pos)
-        if m and (not m.group(2) or int(m.group(2)) > _MAX_BOUNDED_REPEAT):
-            return m.end() - pos
-    return 0
+        if not m:
+            return None
+        if m.group(1) is not None:
+            low = high = int(m.group(1))
+        else:
+            low = int(m.group(2) or 0)
+            high = int(m.group(3)) if m.group(3) else _INF
+        end = m.end()
+    else:
+        return None
+    if high > _MAX_BOUNDED_REPEAT:
+        high = _INF
+    if end < len(pattern) and pattern[end] in "?+":
+        end += 1  # lazy or possessive suffix
+    return low, high, end
 
 
-def _has_risky_structure(pattern: str) -> bool:
-    """True for constructs this checker will not accept.
-
-    Rejected: a group holding an unbounded repeat or an alternation that is
-    itself repeated without a small bound, inline flags (including verbose
-    mode), and backreferences.
-    """
+def _parse_alts(pattern: str, pos: int, depth: int) -> tuple[list[list[_Node]], int]:
+    """Parse alternatives until an unmatched ')' or the end."""
+    if depth > _MAX_DEPTH:
+        raise _Unsafe("groups nested too deeply")
     n = len(pattern)
-    # each group: [holds an unbounded repeat, holds an alternation]
-    stack: list[list[bool]] = []
-    i = 0
-    while i < n:
-        ch = pattern[i]
-        if ch == "\\":
-            if pattern[i + 1 : i + 2] in tuple("123456789"):
-                return True
-            i += 2
-            q = _repeat_len(pattern, i)
-            if q and stack:
-                stack[-1][0] = True
-            i += q
+    alts: list[list[_Node]] = [[]]
+    while pos < n:
+        ch = pattern[pos]
+        if ch == ")":
+            break
+        if ch == "|":
+            alts.append([])
+            pos += 1
+            continue
+        if ch == "(":
+            node, pos = _parse_group(pattern, pos, depth)
         elif ch == "[":
-            j = i + 1
+            j = pos + 1
             if j < n and pattern[j] == "^":
                 j += 1
             if j < n and pattern[j] == "]":
                 j += 1
             while j < n and pattern[j] != "]":
                 j += 2 if pattern[j] == "\\" else 1
-            i = j + 1
-            q = _repeat_len(pattern, i)
-            if q and stack:
-                stack[-1][0] = True
-            i += q
-        elif ch == "(":
-            if pattern.startswith("(?P=", i):
-                return True
-            if pattern[i + 1 : i + 2] == "?" and pattern[i + 2 : i + 3] in tuple(
-                _INLINE_FLAG_CHARS
-            ):
-                return True
-            stack.append([False, False])
-            i += 1
-        elif ch == ")":
-            inner = stack.pop() if stack else [False, False]
-            i += 1
-            q = _repeat_len(pattern, i)
-            if q and (inner[0] or inner[1]):
-                return True
-            if stack and (q or inner[0]):
-                stack[-1][0] = True
-            if stack and inner[1]:
-                stack[-1][1] = True
-            i += q
-        elif ch == "|":
-            if stack:
-                stack[-1][1] = True
-            i += 1
+            node, pos = _Node(pattern[pos : j + 1]), j + 1
+        elif ch == "\\":
+            if pattern[pos + 1 : pos + 2] in tuple("123456789"):
+                raise _Unsafe("backreference")
+            node, pos = _Node(pattern[pos : pos + 2]), pos + 2
         else:
-            q = _repeat_len(pattern, i)
-            if q:
-                if stack:
-                    stack[-1][0] = True
-                i += q
-            else:
-                i += 1
+            node, pos = _Node(ch), pos + 1
+        quant = _read_quantifier(pattern, pos)
+        if quant is not None:
+            node.low, node.high, pos = quant
+        alts[-1].append(node)
+    return alts, pos
+
+
+def _parse_group(pattern: str, pos: int, depth: int) -> tuple[_Node, int]:
+    start = pos
+    pos += 1
+    if pattern[pos : pos + 1] == "?":
+        rest = pattern[pos + 1 : pos + 3]
+        if rest[:1] in tuple(_INLINE_FLAG_CHARS) or rest[:1] in ("(", "#"):
+            raise _Unsafe("inline flags, conditionals and comments")
+        if pattern.startswith("?P=", pos):
+            raise _Unsafe("backreference")
+    alts, pos = _parse_alts(pattern, pos, depth + 1)
+    if pos >= len(pattern):
+        raise _Unsafe("unclosed group")
+    return _Node(pattern[start : pos + 1], alts), pos + 1
+
+
+def _body_has_quantifier(node: _Node) -> bool:
+    for seq in node.alts or []:
+        for child in seq:
+            if child.quantified or _body_has_quantifier(child):
+                return True
     return False
 
 
-def _probe_inputs(size: int, pattern: str = "") -> list[str]:
+def _atom_set(node: _Node, flags: int) -> frozenset[str]:
+    if node.alts is not None:
+        return frozenset(_SAMPLE_CHARS)
+    try:
+        compiled = re.compile(node.src, flags | re.DOTALL)
+    except re.error:
+        return frozenset(_SAMPLE_CHARS)
+    return frozenset(c for c in _SAMPLE_CHARS if compiled.fullmatch(c))
+
+
+def _check_sequences(alts: list[list[_Node]], flags: int, counts: list[int]) -> None:
+    for seq in alts:
+        previous: _Node | None = None
+        for node in seq:
+            if node.quantified:
+                counts[0] += 1
+                if node.high == _INF:
+                    counts[1] += 1
+            if node.alts is not None:
+                if node.quantified and (node.low, node.high) != (0, 1):
+                    if _body_has_quantifier(node):
+                        raise _Unsafe("repeated group contains a repeat")
+                    multiple = len(node.alts) > 1
+                    if multiple and node.high > _MAX_ALTERNATION_REPEAT:
+                        raise _Unsafe("repeated alternation")
+                _check_sequences(node.alts, flags, counts)
+            if (
+                previous is not None
+                and previous.variable
+                and node.variable
+                and _atom_set(previous, flags) & _atom_set(node, flags)
+            ):
+                raise _Unsafe("adjacent overlapping repeats")
+            previous = node
+
+
+def _has_risky_structure(pattern: str, flags: int = 0) -> bool:
+    """True for patterns outside the small safe subset this checker accepts.
+
+    Rejected: inline flags, backreferences, conditionals, a repeated group
+    whose body holds any repeat, an alternation repeated more than a few
+    times, adjacent variable repeats over overlapping characters, and too
+    many repeats overall (8 in total, 4 unbounded). An exact count counts as
+    a repeat and any maximum above 16 counts as unbounded. An optional group
+    (a lone trailing ``?``) may hold repeats.
+    """
+    try:
+        alts, pos = _parse_alts(pattern, 0, 0)
+        if pos < len(pattern):
+            return True  # unmatched closing parenthesis
+        counts = [0, 0]
+        _check_sequences(alts, flags, counts)
+    except (_Unsafe, RecursionError):
+        return True
+    return counts[0] > _MAX_QUANTIFIERS or counts[1] > _MAX_UNBOUNDED
+
+
+def _probe_chars(pattern: str) -> list[str]:
+    """Every distinct character the pattern can mention literally, escapes undone."""
+    chars: list[str] = []
+
+    def add(ch: str) -> None:
+        if ch not in chars:
+            chars.append(ch)
+
+    i, n = 0, len(pattern)
+    while i < n:
+        ch = pattern[i]
+        if ch == "\\" and i + 1 < n:
+            nxt = pattern[i + 1]
+            if nxt in "dDwWsSbB":
+                for sample in "0a_ -":
+                    add(sample)
+            elif nxt == "n":
+                add("\n")
+            elif nxt == "t":
+                add("\t")
+            else:
+                add(nxt)
+            i += 2
+            continue
+        add(ch)
+        i += 1
+    for ch in "a0":
+        add(ch)
+    return chars
+
+
+def _probe_inputs(size: int, chars: list[str]) -> list[str]:
     half = max(size // 2, 1)
-    inputs = [
-        "a" * size,
-        "a" * size + "!",
-        " " * size + "x",
-        "ab" * half + "!",
-        "0" * size + "-",
-    ]
-    literals = []
-    for ch in pattern:
-        if ch.isalnum() and ch not in literals:
-            literals.append(ch)
-    for ch in literals[:12]:
+    inputs = ["ab" * half + "!", " " * size + "x"]
+    for ch in chars:
         inputs.append(ch * size)
         inputs.append(ch * size + "!")
     return inputs
 
 
-def _probe_lengths() -> list[int]:
-    lengths = list(range(8, 33, 4))
+def _probe_lengths(limit: int = 10_000) -> list[int]:
+    lengths = [n for n in range(8, 33, 4) if n <= limit]
     size = 64
-    while size <= 10_000:
+    while size <= limit:
         lengths.append(size)
         size *= 2
-    lengths.append(10_000)
+    if limit not in lengths:
+        lengths.append(limit)
     return lengths
 
 
-def is_safe_regex(pattern: str) -> bool:
+def _slow(compiled: re.Pattern, text: str) -> bool:
+    """True when a search exceeds the budget twice (one retry absorbs load spikes)."""
+    for _ in range(2):
+        start = time.perf_counter()
+        compiled.search(text)
+        if time.perf_counter() - start <= PROBE_BUDGET_SECONDS:
+            return False
+    return True
+
+
+def is_safe_regex(pattern: str, flags: int = 0) -> bool:
     """Compile, length, structure and bounded timing probe checks.
 
-    A single ``re.search`` call cannot be interrupted in-process, so the
-    wall-clock check only helps when slow growth already shows up on the
-    small probe sizes, which run first. The structural check rejects the
-    known catastrophic shapes before any search is run.
+    Pass the flags the pattern will be compiled with (for example
+    ``re.IGNORECASE``). A single ``re.search`` call cannot be interrupted
+    in-process, so the wall-clock check only helps when slow growth already
+    shows up on the small probe sizes, which run first. The structural check
+    rejects every shape outside a small safe subset before any search runs.
     """
     if not isinstance(pattern, str) or not pattern or len(pattern) > MAX_REGEX_LEN:
         return False
     try:
-        compiled = re.compile(pattern)
+        compiled = re.compile(pattern, flags)
     except (re.error, RecursionError, OverflowError):
         return False
-    if _has_risky_structure(pattern):
+    if _has_risky_structure(pattern, flags):
         return False
-    for size in _probe_lengths():
-        for text in _probe_inputs(size, pattern):
-            start = time.perf_counter()
-            compiled.search(text)
-            if time.perf_counter() - start > PROBE_BUDGET_SECONDS:
-                return False
+    own = _probe_chars(pattern)
+    extra = [c for c in _EXTRA_PROBE_CHARS if c not in own]
+    for chars, limit in ((own, 10_000), (extra, 256)):
+        for size in _probe_lengths(limit):
+            for text in _probe_inputs(size, chars):
+                if _slow(compiled, text):
+                    return False
     return True
 
 # -------------------------------------------------------------- validation
@@ -277,11 +404,16 @@ _DISGUISED_HOST_RE = re.compile(
 )
 
 
+_HIDDEN_CODES = frozenset({0x034F, 0x115F, 0x1160, 0x2800, 0x3164, 0xFFA0})
+
+
 def _is_hidden_char(ch: str) -> bool:
     """Control, format and variation-selector characters can hide text."""
     code = ord(ch)
     return (
         unicodedata.category(ch) in ("Cc", "Cf")
+        or code in _HIDDEN_CODES
+        or 0x180B <= code <= 0x180F
         or 0xFE00 <= code <= 0xFE0F
         or 0xE0100 <= code <= 0xE01EF
     )
@@ -333,7 +465,8 @@ def _detector_errors(detector: object) -> list[str]:
         else:
             for index, token in enumerate(tokens):
                 errors.extend(_text_errors(f"detector.tokens[{index}]", token, required=False))
-            if not errors and not is_safe_regex(build_pattern(tokens)):
+            flags = re.IGNORECASE if detector.get("ignore_case") is True else 0
+            if not errors and not is_safe_regex(build_pattern(tokens), flags):
                 errors.append("detector.tokens: resulting pattern is not a safe regex")
     elif "tokens" in detector:
         errors.append("detector.tokens: only allowed for regex detectors")
