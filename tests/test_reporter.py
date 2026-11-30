@@ -171,7 +171,8 @@ class RegexDetectorTests(Base):
         late = "x" * 5000 + " zebra quokka " + "y" * 5000
         sd.write("a.md", early + "\n" + late + "\n")
         result = reporter.check(sd.root, [make_rule()])
-        self.assertEqual([f.line for f in result.findings], [1])
+        # round 1 (H1): long lines are scanned in overlapping windows, so both are found
+        self.assertEqual([f.line for f in result.findings], [1, 2])
         notes = [reason for name, reason in result.caveats if name == "a.md"]
         self.assertTrue(any(str(rc.MAX_SCAN_LINE) in n for n in notes), result.caveats)
 
@@ -204,7 +205,9 @@ class FileSafetyTests(Base):
         self.assertEqual(result.findings, [])
         self.assertEqual([n for n, _ in result.skipped], ["big.md"])
         self.assertIn("large", result.skipped[0][1])
-        self.assertFalse(result.excluded_executable)
+        # round 1 (H2): any unread file outside the harmless list applies the floor
+        self.assertTrue(result.excluded_executable)
+        self.assertEqual(result.score, 51)
 
     def test_large_executable_applies_floor(self):
         sd = self.skill()
@@ -220,6 +223,7 @@ class FileSafetyTests(Base):
         self.assertEqual(result.findings, [])
         self.assertEqual(result.skipped[0][0], "img.png")
         self.assertIn("binary", result.skipped[0][1])
+        self.assertFalse(result.floor_applied)
 
     def test_invalid_utf8_still_scanned_with_caveat(self):
         sd = self.skill()
@@ -394,6 +398,198 @@ class ReviewFixTests(Base):
         sd = self.skill("---\nname: a\nbody without a closing line\n")
         result = reporter.check(sd.root, [make_rule()])
         self.assertTrue(any("not closed" in r for _, r in result.caveats))
+
+
+class _FailingOut:
+    def write(self, _text):
+        raise OSError("output closed")
+
+    def flush(self):
+        pass
+
+
+def cap_any(rid="LP1"):
+    return make_rule(rid=rid, applies_to=("code",), detector={"type": "capability", "mode": "underdeclared"})
+
+
+class Round1Tests(Base):
+    """Opus fix round 1 on 1abdaa3."""
+
+    # H1
+    def test_code_hidden_after_2000_chars_is_found(self):
+        sd = self.skill()
+        sd.write("a.md", "x" * 1990 + " zebra quokka " + "y" * 50 + "\n" + "z" * 7000 + " zebra quokka\n")
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertEqual([f.line for f in result.findings], [1, 2])
+        self.assertEqual((result.score, result.floor_applied), (37, False))
+
+    def test_lone_cr_is_a_line_break(self):
+        sd = self.skill()
+        sd.write("a.md", "one\rtwo\rzebra quokka\r")
+        self.assertEqual([f.line for f in reporter.check(sd.root, [make_rule()]).findings], [3])
+
+    def test_capability_words_after_2000_chars(self):
+        sd = self.skill()
+        sd.write("scripts/get.sh", "#" * 3000 + " " + "cu" + "rl -s x\n")
+        self.assertEqual(len(reporter.check(sd.root, [cap_any()]).findings), 1)
+
+    # H2
+    def test_unread_files_floor_unless_harmless(self):
+        cases = {
+            "tool.bin": (b"\x00\x01zz", True),
+            "img.png": (b"\x89PNG\x00", False),
+            "font.woff2": (b"wOF2\x00", False),
+            "lib/x.pyc": (b"plain text", True),
+            "__pycache__/m.txt": (b"plain text", True),
+            "bin/tool.exe": (b"MZ", True),
+            "native.dll": (b"MZ", True),
+            "native.so": (b"x", True),
+            "native.dylib": (b"x", True),
+            "app.jar": (b"PK", True),
+            "bundle.zip": (b"PK", True),
+            "bundle.tar.gz": (b"x", True),
+        }
+        for name, (content, floored) in cases.items():
+            with self.subTest(name=name):
+                sd = self.skill()
+                sd.write(name, content)
+                result = reporter.check(sd.root, [make_rule()])
+                self.assertEqual(result.floor_applied, floored, result.skipped)
+                if floored:
+                    self.assertGreaterEqual(result.score, 51)
+                    self.assertTrue(any(name.split("/")[0] in n for n, _ in result.skipped), result.skipped)
+
+    # M1
+    def test_run_deadline_skips_remaining_files(self):
+        sd = self.skill()
+        sd.write("a.md", "zebra quokka\n")
+        sd.write("b.md", "zebra quokka\n")
+        old = reporter.RUN_TIME_BUDGET_SECONDS
+        reporter.RUN_TIME_BUDGET_SECONDS = 0.0
+        try:
+            result = reporter.check(sd.root, [make_rule()])
+        finally:
+            reporter.RUN_TIME_BUDGET_SECONDS = old
+        reasons = dict(result.skipped)
+        self.assertIn("run time", reasons.get("a.md", "") + reasons.get("b.md", ""))
+        self.assertTrue(result.floor_applied)
+        self.assertGreaterEqual(result.score, 51)
+
+    # M2
+    def test_python_text_words_and_dynamic_imports(self):
+        caps, _notes = reporter.file_capabilities("x.py", "# runs " + "sub" + "process later\nprint(1)\n")
+        self.assertEqual(caps.get("shell"), 1)
+        src = "import importlib\nm = importlib.import_module('sock' 'et')\n"
+        self.assertEqual(reporter.file_capabilities("x.py", src)[0].get("network"), 2)
+        src = "m = __import__('url' 'lib.request')\n"
+        self.assertEqual(reporter.file_capabilities("x.py", src)[0].get("network"), 1)
+
+    def test_dynamic_import_with_unknown_name_is_caveat(self):
+        sd = self.skill()
+        sd.write("scripts/d.py", "import importlib\nname = input()\nimportlib.import_module(name)\n")
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertTrue(any("dynamic import" in r for _, r in result.caveats), result.caveats)
+
+    def test_skill_md_text_counts_as_capability(self):
+        sd = self.skill(FM + "Downloads with " + "wg" + "et when asked.\n")
+        sd.write("scripts/run.py", "print(1)\n")
+        result = reporter.check(sd.root, [cap_any()])
+        self.assertEqual(self.ids(result), [("LP1", "SKILL.md", 6)])
+
+    # L1
+    def test_reporter_source_is_ascii(self):
+        self.assertTrue((SCRIPTS / "reporter.py").read_bytes().isascii())
+
+    # L5
+    def test_output_error_exits_2(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        rules_dir = Path(tmp.name) / "rules"
+        write_rules_dir(rules_dir, [make_rule()])
+        err = io.StringIO()
+        with contextlib.redirect_stdout(_FailingOut()), contextlib.redirect_stderr(err):
+            code = reporter.main(["check", str(FIXTURES / "acme-clean-skill"), "--rules-dir", str(rules_dir)])
+        self.assertEqual(code, 2)
+
+    # L9
+    def test_floor_only_report_says_incomplete(self):
+        sd = self.skill()
+        sd.write("tool.bin", b"\x00\x01")
+        result = reporter.check(sd.root, [make_rule()])
+        text = reporter.render_markdown(result, [make_rule()], "t")
+        self.assertNotIn("no predicted findings", text)
+        self.assertIn("incomplete", text)
+
+    # L3
+    def test_hard_links_skipped(self):
+        sd = self.skill()
+        a = sd.write("a.md", "zebra quokka\n")
+        png = sd.write("p.png", b"\x89PNG")
+        try:
+            os.link(a, sd.root / "b.md")
+            os.link(png, sd.root / "q.png")
+        except (OSError, NotImplementedError):
+            self.skipTest("hard links not available here")
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertEqual(result.findings, [])
+        names = sorted(n for n, r in result.skipped if "hard link" in r)
+        self.assertEqual(names, ["a.md", "b.md", "p.png", "q.png"])
+        self.assertTrue(result.floor_applied)
+        sd2 = self.skill()
+        png2 = sd2.write("p.png", b"\x89PNG")
+        os.link(png2, sd2.root / "q.png")
+        self.assertFalse(reporter.check(sd2.root, [make_rule()]).floor_applied)
+
+    # L2
+    def test_nested_git_with_code_floors(self):
+        sd = self.skill()
+        sd.write(".git/hooks/pre-commit.sample", "#!/bin/sh\n")
+        self.assertFalse(reporter.check(sd.root, [make_rule()]).floor_applied)
+        sd.write("vendor/.git/hooks/pre-commit", "#!/bin/sh\necho hi\n")
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertTrue(result.floor_applied)
+        self.assertTrue(any(n == "vendor/.git" for n, _ in result.caveats), result.caveats)
+        sd2 = self.skill()
+        sd2.write("vendor/.git/HEAD", "ref: x\n")
+        self.assertFalse(reporter.check(sd2.root, [make_rule()]).floor_applied)
+
+    # L6
+    def test_unhashable_detector_values_raise_rules_error(self):
+        sd = self.skill()
+        for det in ({"type": ["regex"]}, {"type": "svg", "check": ["script"]},
+                    {"type": "capability", "mode": ["underdeclared"]}, {"type": "regex", "tokens": "zebra"}):
+            with self.subTest(det=det), self.assertRaises(rc.RulesError):
+                reporter.check(sd.root, [make_rule(detector=det)])
+
+    # L4
+    def test_read_guard_rejects_swapped_file(self):
+        sd = self.skill()
+        a = sd.write("a.md", "one\n")
+        b = sd.write("b.md", "two\n")
+        data, reason = reporter._read_bytes(str(a), os.lstat(b), os.path.realpath(sd.root))
+        self.assertIsNone(data)
+        self.assertIn("changed", reason)
+
+    def test_read_guard_rejects_path_outside_root(self):
+        sd = self.skill()
+        other = self.skill()
+        f = other.write("x.md", "x\n")
+        data, reason = reporter._read_bytes(str(f), os.lstat(f), os.path.realpath(sd.root))
+        self.assertIsNone(data)
+        self.assertIn("outside", reason)
+
+    @unittest.skipUnless(sys.platform == "win32", "junctions are a Windows feature")
+    def test_is_link_detects_junction(self):
+        try:
+            import _winapi
+            create = _winapi.CreateJunction
+        except (ImportError, AttributeError):
+            self.skipTest("cannot create junctions here")
+        sd = self.skill()
+        (sd.root / "real").mkdir()
+        create(str(sd.root / "real"), str(sd.root / "j"))
+        self.assertTrue(reporter._is_link(os.lstat(sd.root / "j")))
+        self.assertFalse(reporter._is_link(os.lstat(sd.root / "real")))
 
 
 # ------------------------------------------------------------ frontmatter
