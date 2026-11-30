@@ -29,7 +29,7 @@ MAX_REGEX_LEN = 300
 MAX_TOKENS = 64
 MAX_TOKEN_LEN = 300
 MAX_RULES_FILE_BYTES = 2 * 1024 * 1024
-PROBE_BUDGET_SECONDS = 0.25
+PROBE_BUDGET_SECONDS = 0.5
 # Longest line (characters) the checker searches; see is_safe_regex.
 MAX_SCAN_LINE = 2000
 RAW_PREFIX = "re:"
@@ -117,16 +117,21 @@ _MAX_DEPTH = 4
 _MAX_CHAIN = 2
 _MAX_STATES = 256
 _MAX_BRANCHES = 256
+_MAX_BRANCHES_QUADRATIC = 8
 _INF = 10**9
 _CLASS_ESCAPES = frozenset("sSdDwW")
 _ZERO_ESCAPES = frozenset("bB")
 _PUNCT_ESCAPES = frozenset(".-/:_|()[]{}*+?^$\\\"',;=#%&~!@< ")
 _ALLOWED_ESCAPES = _CLASS_ESCAPES | _ZERO_ESCAPES | _PUNCT_ESCAPES
 _GROUP_OPENERS = {"(?:": "group", "(?=": "look", "(?!": "look"}
-# Characters outside ASCII that matter for overlap tests: next line, no-break
-# and other spaces, letters with case quirks, a non-ASCII digit.
-_SAMPLE_EXTRA = "\x85\xa0éγΓſKİı٣ 　"
-_EXTRA_PROBE_CHARS = string.punctuation + " \n"
+# Characters outside ASCII that matter for overlap tests and probes: next
+# line, no-break and other spaces, letters with case quirks, a non-ASCII
+# digit, non-ASCII symbols and punctuation.
+_SAMPLE_EXTRA = (
+    "\x85\xa0\u00e9\u03b3\u0393\u017f\u212a\u0130\u0131\u0663\u2003\u3000"
+    "\u00a7\u00ab\u20ac\u2014"
+)
+_EXTRA_PROBE_CHARS = string.punctuation + " \n" + _SAMPLE_EXTRA
 
 
 class _Unsafe(Exception):
@@ -327,8 +332,14 @@ class _Chains:
     consume too, and through optional items and assertions. A chain of k
     members costs about n**k steps on a crafted line of length n.
 
+    Cost grows with the degree: the implicit scan plus the unbounded
+    members of a chain; a chain cut off by a later item contributes one less
+    (its last member's end is then forced), and chains in sequence add up,
+    because every way through an earlier chain reaches the later one.
+
     A state is (length, last member's characters, characters each fixed
-    item since then shares with that member).
+    item since then shares with that member, degree of finished chains,
+    degree of the current chain). An empty ``last`` marks a cut-off chain.
     """
 
     def __init__(self, pattern: str, flags: int) -> None:
@@ -338,6 +349,7 @@ class _Chains:
         self.sample = frozenset(chr(i) for i in range(128)) | frozenset(_SAMPLE_EXTRA) | extra
         self.cache: dict[str, frozenset[str]] = {}
         self.longest = 0
+        self.degree = 0
 
     def chars(self, node: _Node) -> frozenset[str]:
         if node.alts is not None:
@@ -365,7 +377,7 @@ class _Chains:
         if (node.low, node.high) == (0, 1):
             return states | self.once(node, states)
         if node.high > node.low:
-            return self.member(self.chars(node), states)
+            return self.member(self.chars(node), node.high == _INF, states)
         return self.once(node, states)
 
     def once(self, node: _Node, states: set) -> set:
@@ -376,20 +388,33 @@ class _Chains:
             return out
         chars = self.chars(node)
         out = set()
-        for length, last, through in states:
+        for length, last, through, done, weight in states:
             shared = chars & last
-            if shared:  # otherwise this chain cannot pass the item: drop it
-                out.add((length, last, through if shared == last else through | {shared}))
+            if not shared:  # this chain cannot pass the item: it is cut off
+                out.add((length, frozenset(), frozenset(), done, weight))
+            elif shared != last:
+                out.add((length, last, through | {shared}, done, weight))
+            else:
+                out.add((length, last, through, done, weight))
         return out
 
-    def member(self, chars: frozenset[str], states: set) -> set:
-        length = 1
-        for prev, last, through in states:
+    def member(self, chars: frozenset[str], unbounded: bool, states: set) -> set:
+        out = set()
+        add = 1 if unbounded else 0
+        for prev, last, through, done, weight in states:
             both = last & chars
             if both and all(shared & both for shared in through):
-                length = max(length, prev + 1)
-        self.longest = max(self.longest, length)
-        return {(length, chars, frozenset())}
+                length, weight = prev + 1, weight + add
+            else:
+                length, done, weight = 1, done + max(weight - 1, 0), add
+            self.longest = max(self.longest, length)
+            self.degree = max(self.degree, done + weight)
+            out.add((length, chars, frozenset(), done, weight))
+        return out
+
+    def finish(self, states: set) -> None:
+        for _length, _last, _through, done, weight in states:
+            self.degree = max(self.degree, done + weight)
 
 
 def _has_risky_structure(pattern: str, flags: int = 0) -> bool:
@@ -407,9 +432,10 @@ def _has_risky_structure(pattern: str, flags: int = 0) -> bool:
     repeated alternation repeats at most 4 times; at most 8 repeats in total
     and 4 unbounded (an exact count is a repeat, a maximum above 16 is
     unbounded); at most 256 ways to make the bounded choices (alternatives,
-    optional items, bounded counts; see ``_branch_count``); no chain of more
-    than two overlapping variable repeats, the implicit start-position scan
-    counting as one (see ``_Chains``).
+    optional items, bounded counts; see ``_branch_count``), and at most 8
+    when the pattern is quadratic; no chain of more than two overlapping
+    variable repeats, the implicit start-position scan counting as one, and
+    a total degree of at most 2 (see ``_Chains``).
     """
     try:
         alts, pos = _parse_alts(pattern, 0, 0)
@@ -419,15 +445,18 @@ def _has_risky_structure(pattern: str, flags: int = 0) -> bool:
         _check_nodes(alts, False, counts)
         if counts[0] > _MAX_QUANTIFIERS or counts[1] > _MAX_UNBOUNDED:
             return True
-        if _branch_count(alts) > _MAX_BRANCHES:
+        branches = _branch_count(alts)
+        if branches > _MAX_BRANCHES:
             return True
         chains = _Chains(pattern, flags)
-        start = (1, chains.sample, frozenset())
+        start = (1, chains.sample, frozenset(), 0, 1)
         for seq in alts:
-            chains.walk(seq, {start})
+            chains.finish(chains.walk(seq, {start}))
     except (_Unsafe, RecursionError, re.error):
         return True
-    return chains.longest > _MAX_CHAIN
+    if chains.longest > _MAX_CHAIN or chains.degree > _MAX_CHAIN:
+        return True
+    return chains.degree == _MAX_CHAIN and branches > _MAX_BRANCHES_QUADRATIC
 
 
 def _probe_chars(pattern: str) -> list[str]:
@@ -455,6 +484,40 @@ def _probe_chars(pattern: str) -> list[str]:
     for ch in "a0":
         add(ch)
     return chars
+
+
+def _class_samples(pattern: str, flags: int) -> list[str]:
+    """Characters each single-position item in the pattern actually matches.
+
+    For every literal, class, escape or dot (with the pattern's flags, so
+    case folding counts): one non-ASCII, one printable ASCII and one control
+    character from the sample alphabet, so the probe exercises classes that
+    match only characters the pattern never spells out.
+    """
+    try:
+        alts, _pos = _parse_alts(pattern, 0, 0)
+        chains = _Chains(pattern, flags)
+    except (_Unsafe, RecursionError, re.error):
+        return []
+    found: list[str] = []
+
+    def visit(seqs: list[list[_Node]]) -> None:
+        for seq in seqs:
+            for node in seq:
+                if node.alts is not None:
+                    visit(node.alts)
+                elif node.kind == "atom":
+                    members = sorted(chains.chars(node))
+                    for group in (
+                        [c for c in members if not c.isascii()],
+                        [c for c in members if _is_plain_ascii(c)],
+                        [c for c in members if c.isascii() and not _is_plain_ascii(c)],
+                    ):
+                        if group and group[0] not in found:
+                            found.append(group[0])
+
+    visit(alts)
+    return found
 
 
 def _probe_inputs(size: int, chars: list[str]) -> list[str]:
@@ -518,6 +581,7 @@ def is_safe_regex(pattern: str, flags: int = 0) -> bool:
     if _has_risky_structure(pattern, flags):
         return False
     own = _probe_chars(pattern)
+    own += [c for c in _class_samples(pattern, flags) if c not in own]
     extra = [c for c in _EXTRA_PROBE_CHARS if c not in own]
     for chars in (own, extra):
         for size in _probe_lengths():

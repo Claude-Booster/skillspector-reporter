@@ -678,5 +678,49 @@ class ReviewRound3Tests(unittest.TestCase):
         self.assertIn("MAX_SCAN_LINE", rc.is_safe_regex.__doc__)
 
 
+class ReviewRound4Tests(unittest.TestCase):
+    # Verdict-only checks: none of the rejected patterns is ever searched here.
+    NON_ASCII_CLASS = "[^\\s -~]"
+
+    def test_reviewed_quadratic_patterns_with_many_branches_rejected(self):
+        c = self.NON_ASCII_CLASS
+        pair = "(?:" + c + "|" + c + c + ")"
+        for pat in (
+            c + "+" + pair * 8 + "x",
+            c + "+" + (c + "?") * 7 + "x",
+            c + "+" + pair + "{4}" + pair + "{4}x",
+        ):
+            self.assertFalse(rc.is_safe_regex(pat), pat)
+
+    def test_branch_cap_is_small_when_quadratic(self):
+        self.assertFalse(rc.is_safe_regex("[a-z]+" + "(?:a|b)?" * 2 + "x"))
+        self.assertFalse(rc.is_safe_regex(r"\w+(?:a|b){4}x"))
+        self.assertFalse(rc.is_safe_regex(r"\w+" + r"\w?" * 4 + "x"))
+        self.assertTrue(rc.is_safe_regex("[a-z]+" + "(?:a|b)?" + "x"))
+        self.assertTrue(rc.is_safe_regex(r"\w+\s?=\s?\w+"))
+        self.assertTrue(rc.is_safe_regex("(?:a|b)?" * 3 + "c"))
+        self.assertTrue(rc.is_safe_regex(r"(?:ab|cd){1,3}x"))
+
+    def test_chains_in_sequence_add_up(self):
+        # every start in the first run reaches the second chain: cubic
+        for pat in (
+            r"\d+x\s*\s*y",
+            r"\w+a\s*\s*y",
+            r"[^\s -~]+x\s*\s*y",
+            r"\d+x\s*y\s*\s*z",
+        ):
+            self.assertFalse(rc.is_safe_regex(pat), pat)
+        for pat in (r"\d+x\s*y", r"x\s*\s*y\w+", r"\d+x\s*y\s*z"):
+            self.assertTrue(rc.is_safe_regex(pat), pat)
+
+    def test_probe_uses_characters_each_class_matches(self):
+        alphabet = rc._class_samples("[^\\s -~]x", 0)
+        self.assertTrue(any(not ch.isascii() for ch in alphabet), alphabet)
+        punct = rc._class_samples("[^\\w\\s -~]x", 0)
+        self.assertTrue(any(not ch.isascii() for ch in punct), punct)
+        for ch in "éγ \x85":
+            self.assertIn(ch, rc._EXTRA_PROBE_CHARS)
+
+
 if __name__ == "__main__":
     unittest.main()
