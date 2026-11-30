@@ -542,5 +542,141 @@ class ReviewRound2Tests(unittest.TestCase):
             ch = chr(code)
             self.assertTrue(rc.validate_rule(good_rule(why="a" + ch + "b")), hex(code))
 
+
+def regex_rule(tokens):
+    return good_rule(detector={"type": "regex", "tokens": tokens})
+
+
+class ReviewRound3Tests(unittest.TestCase):
+    # Verdict-only checks: none of the rejected patterns is ever searched here.
+    GAMMA = "γ"
+
+    def non_ascii_patterns(self):
+        g = self.GAMMA
+        alpha_delta = "[α-δ]{0,16}[β-ε]{0,16}"
+        return [
+            g + "*" + g + "*" + g + "*" + g + "*x",
+            alpha_delta * 4 + "x",
+            ("(?:" + g + "|" + g + g + "){1,4}" + g) * 7 + "(?:" + g + "|" + g + g + "){1,4}x",
+            (g + "{0,16}" + g) * 7 + g + "{0,16}x",
+            g + "*" + g + g + "*" + g + g + "*" + g + g + "*x",
+        ]
+
+    def test_non_ascii_patterns_rejected(self):
+        for pat in self.non_ascii_patterns():
+            self.assertFalse(rc.is_safe_regex(pat), pat)
+            self.assertTrue(rc.validate_rule(regex_rule(["re:" + pat])), pat)
+
+    def test_raw_piece_must_be_ascii(self):
+        word = "café"
+        self.assertTrue(rc.validate_rule(regex_rule(["re:" + word])))
+        self.assertTrue(rc.validate_rule(regex_rule(["x", "re:" + self.GAMMA])))
+
+    def test_literal_tokens_may_hold_any_text(self):
+        word = "café"
+        self.assertEqual(rc.validate_rule(regex_rule([word])), [])
+        self.assertEqual(rc.validate_rule(regex_rule([word, r"re:\s+", "x"])), [])
+
+    def test_literal_non_ascii_cannot_be_repeated_or_classed(self):
+        g = self.GAMMA
+        for tokens in (
+            [g, "re:*", "x"],
+            [g, "re:{2,9}", "x"],
+            ["re:[", "α", "re:-", "δ", "re:]+x"],
+            ["re:(?:", g, "re:){2}x"],
+            ["re:(?:a|", g, "re:)+x"],
+        ):
+            self.assertFalse(rc.is_safe_regex(rc.build_pattern(tokens)), tokens)
+
+    def test_legitimate_patterns_accepted(self):
+        patterns = [
+            "foo",
+            r"foo\s*bar",
+            r"\d+",
+            "[a-z]+",
+            "[a-z]+x",
+            r"\w+\s*=\s*\w+",
+            r"x\s+[^y]*y",
+            "(?:a|b)",
+            r"(?:foo|bar|baz)\s+qux",
+            "(?:ab)?cd",
+            r"a\.b\-c",
+            r"https?://[^\s/]+",
+            r"\b(?:alpha|beta)\b[^.]{0,40}\bgamma\b",
+            r"--(?:no-)?\w+",
+            r"\bapi\.[a-z]+\.com\b",
+        ]
+        for pat in patterns:
+            self.assertTrue(rc.is_safe_regex(pat), pat)
+            self.assertEqual(rc.validate_rule(regex_rule(["re:" + pat])), [], pat)
+
+    def test_allowed_escapes_accepted(self):
+        for esc in "sSdDwWbB" + ".-/:_|()[]{}*+?^$\\\"',;=#%&~!@< ":
+            pat = "a\\" + esc + "c"
+            self.assertTrue(rc.is_safe_regex(pat), pat)
+
+    def test_other_escapes_rejected(self):
+        bs = "\\"
+        for tail in (
+            "u0041", "U00000041", "x41", "N{DIGIT ONE}", "0", "01", "1",
+            "pL", "PL", "A", "Z", "z", "G", "K", "n", "t", "r", "f", "v", "a", ">", "e",
+        ):
+            pat = "a" + bs + tail + "c"
+            self.assertFalse(rc.is_safe_regex(pat), pat)
+            self.assertFalse(rc.is_safe_regex("[" + bs + tail + "]c"), tail)
+
+    def test_group_forms_restricted(self):
+        for pat in (
+            "(?<=a)b", "(?<!a)b", "(a)?(?(1)b|c)", "(?P<n>a)", "(?<n>a)b", "(?>a)b",
+            "(?#c)a", "a*+b", "a++b", "a?+b", "a{1,3}+b", "(?i:a)", "(?-i:a)b",
+        ):
+            self.assertFalse(rc.is_safe_regex(pat), pat)
+        for pat in ("(a)b", "(?:a)b", "(?=a)a", "(?!a)b", "a*?b", "a{1,3}?b"):
+            self.assertTrue(rc.is_safe_regex(pat), pat)
+
+    def test_lookaround_body_has_no_repeat(self):
+        for pat in ("(?=a+)b", "(?!b*)c", "(?=a{2})a"):
+            self.assertFalse(rc.is_safe_regex(pat), pat)
+        self.assertTrue(rc.is_safe_regex("(?=ab)a"))
+
+    def test_chain_of_three_rejected_through_fixed_atoms(self):
+        for pat in (
+            "abc[a-c]*[a-c]*d",
+            "x[ab]*ab[ab]*[ab]*y",
+            r"\w*\.?\w*\.?\w*x",
+            r"x\s*(?:\s*\s*|y)z",
+            r"(?:x|\s*)\s*\s*y",
+            "[a-d]{0,16}[b-e]{0,16}" * 2 + "x",
+        ):
+            self.assertFalse(rc.is_safe_regex(pat), pat)
+
+    def test_branch_count_capped(self):
+        # ambiguous alternatives multiply paths even without any repeat
+        self.assertFalse(rc.is_safe_regex("(?:a|a)" * 30 + "b"))
+        self.assertFalse(rc.is_safe_regex("(?:ab|ab|ab)" * 6))
+        self.assertFalse(rc.is_safe_regex("(?:a|b|c|d){1,4}" + "(?:x|y)?" * 2 + "z"))
+        self.assertTrue(rc.is_safe_regex("(?:a|b)" * 8 + "c"))
+
+    def test_chain_of_two_accepted(self):
+        for pat in ("x[ab]*[ab]*y", r"x\s*\s*y", r"x(?:\s*|y)\s*z", "x[ab]*a[ab]*y"):
+            self.assertTrue(rc.is_safe_regex(pat), pat)
+
+    def test_hidden_character_ranges_rejected(self):
+        codes = [
+            0x00AD, 0x034F, 0x061C, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180B, 0x180F,
+            0x200B, 0x200F, 0x202A, 0x202E, 0x2060, 0x2065, 0x206F, 0x2800, 0x3164,
+            0xFE00, 0xFE0F, 0xFEFF, 0xFFA0, 0xFFF0, 0xFFF8, 0x1BCA0, 0x1BCA3,
+            0x1D173, 0x1D17A, 0xE0000, 0xE0080, 0xE0100, 0xE0FFF,
+        ]
+        for code in codes:
+            self.assertTrue(rc.validate_rule(good_rule(why="a" + chr(code) + "b")), hex(code))
+        self.assertEqual(rc.validate_rule(good_rule(why="café γ")), [])
+
+    def test_max_scan_line(self):
+        self.assertEqual(rc.MAX_SCAN_LINE, 2000)
+        self.assertEqual(max(rc._probe_lengths()), rc.MAX_SCAN_LINE)
+        self.assertIn("MAX_SCAN_LINE", rc.is_safe_regex.__doc__)
+
+
 if __name__ == "__main__":
     unittest.main()
