@@ -43,6 +43,8 @@ RUN_TIME_BUDGET_SECONDS = 120.0
 # Lines longer than MAX_SCAN_LINE are searched in windows of that size that
 # overlap by this many characters, so each search stays bounded.
 WINDOW_OVERLAP = 200
+# How far (characters) the negation check looks before and after a match.
+NEGATION_REACH = 2 * 2000
 BOM = chr(0xFEFF)
 MAX_FRONTMATTER_LINES = 500
 EVIDENCE_CHARS = 160
@@ -50,18 +52,36 @@ DEFAULT_RULES_DIR = _HERE.parent / "rules"
 
 MARKDOWN_EXT = frozenset({".md", ".mdc", ".markdown", ".txt", ".rst"})
 CODE_EXT = frozenset({
-    ".py", ".pyw", ".sh", ".bash", ".zsh", ".ps1", ".psm1", ".psd1", ".js", ".mjs", ".cjs",
-    ".ts", ".rb", ".pl", ".go", ".rs", ".bat", ".cmd",
+    ".py", ".pyw", ".ipynb", ".sh", ".bash", ".zsh", ".ksh", ".fish", ".ps1", ".psm1", ".psd1",
+    ".bat", ".cmd", ".vbs", ".vbe", ".wsf", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx",
+    ".rb", ".pl", ".pm", ".php", ".lua", ".tcl", ".awk", ".r", ".jl", ".go", ".rs", ".c", ".cc",
+    ".cpp", ".h", ".hpp", ".cs", ".java", ".kt", ".scala", ".swift", ".groovy", ".applescript",
 })
 SVG_EXT = frozenset({".svg"})
 PATH_EXT = frozenset({
     "md", "py", "json", "svg", "txt", "sh", "ps1", "yaml", "yml", "toml", "js", "ts", "png", "csv",
 })
-# Files on this list may be skipped (binary, too large) without the score floor.
+# Images and fonts.
 HARMLESS_EXT = frozenset({
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico",
     ".woff", ".woff2", ".ttf", ".otf", ".eot",
 })
+# Documents, media and compressed vector images: cannot run on their own.
+DOCUMENT_EXT = frozenset({
+    ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".ods", ".odp", ".rtf",
+    ".epub", ".mp3", ".mp4", ".m4a", ".wav", ".ogg", ".flac", ".mov", ".avi", ".mkv", ".webm",
+    ".svgz", ".tif", ".tiff", ".heic", ".psd", ".eps",
+})
+# Plain data and markup text that is scanned by "any" rules but holds no program.
+DATA_EXT = frozenset({
+    ".json", ".jsonl", ".yaml", ".yml", ".toml", ".xml", ".csv", ".tsv", ".ini", ".cfg", ".conf",
+    ".lock", ".log", ".properties", ".html", ".htm", ".css",
+})
+# Operating-system metadata files (matched by lower-case name).
+OS_METADATA_NAMES = frozenset({".ds_store", "thumbs.db", "desktop.ini"})
+# Skipping a file of these kinds gives a caveat; any other skipped file may hold code.
+NOT_RUNNABLE_EXT = HARMLESS_EXT | DOCUMENT_EXT | DATA_EXT | MARKDOWN_EXT | SVG_EXT
+MAX_AST_BYTES = 512 * 1024
 # Compiled code, native binaries and archives: never inspected, always floor.
 OPAQUE_EXEC_EXT = frozenset({
     ".pyc", ".pyo", ".pyd", ".exe", ".dll", ".so", ".dylib", ".jar", ".war", ".class", ".wasm",
@@ -359,17 +379,44 @@ def _ext(rel: str) -> str:
     return os.path.splitext(rel.rsplit("/", 1)[-1])[1].lower()
 
 
-def _harmless(rel: str) -> bool:
-    """Images and fonts: skipping them does not hide an executable."""
-    return _ext(rel) in HARMLESS_EXT
-
-
 def _opaque(rel: str) -> bool:
     return _ext(rel) in OPAQUE_EXEC_EXT or "__pycache__" in rel.split("/")[:-1]
 
 
+def may_hold_code(rel: str) -> bool:
+    """False only for images, fonts, documents, media, data, markup and OS metadata.
+
+    Code and opaque-binary extensions, extensionless names (scripts, folders
+    seen through a link) and unknown extensions may hold code.
+    """
+    name = rel.rsplit("/", 1)[-1].lower()
+    if name in OS_METADATA_NAMES:
+        return False
+    return _ext(rel) not in NOT_RUNNABLE_EXT
+
+
 def _code_like(name: str) -> bool:
     return file_kind(name) == "code" or _opaque(name)
+
+
+class _Unchecked:
+    """Files and folders that were not checked.
+
+    One that may hold code goes to ``skipped`` and sets ``floor``; any other
+    (an image, document, data file) becomes a caveat without the floor.
+    """
+
+    def __init__(self) -> None:
+        self.skipped: list[tuple[str, str]] = []
+        self.caveats: list[tuple[str, str]] = []
+        self.floor = False
+
+    def add(self, rel: str, reason: str, code: bool | None = None) -> None:
+        if may_hold_code(rel) if code is None else code:
+            self.skipped.append((rel, f"{reason}; a file that may hold code"))
+            self.floor = True
+        else:
+            self.caveats.append((rel, f"not checked: {reason}"))
 
 
 MAX_GIT_PROBE = 2000
@@ -407,18 +454,18 @@ def _holds_code(path: str) -> bool:
     return False
 
 
-def _walk(root: str) -> tuple[list[tuple[str, str, os.stat_result]], list, list, bool]:
-    """List regular files under root without following links.
+def _walk(root: str) -> tuple[list[tuple[str, str, os.stat_result]], _Unchecked]:
+    """List regular files under root without following or stat-ing through links.
 
-    Returns (files, skipped, caveats, unknown); SKILL.md comes first.
-    ``unknown`` is True when content that may hold an executable was not
-    checked: a link to a folder or to a code file, a folder that could not be
-    listed or is nested too deeply, a special file with a code extension, or
-    the entry or file limit was reached. The caller then applies the floor.
+    Returns (files, unchecked); SKILL.md comes first. ``unchecked.floor`` is
+    True when something that may hold code was not checked: a link not named
+    like a document or image, a folder that could not be listed or is nested
+    too deeply, compiled code, a hard link or special file that may hold code,
+    a nested version-control folder holding code, or a reached limit.
     """
-    files, skipped, caveats = [], [], []
+    files: list[tuple[str, str, os.stat_result]] = []
+    out = _Unchecked()
     stack = [("", root, 0)]
-    unknown = False
     seen = 0
     while stack:
         rel_dir, abs_dir, depth = stack.pop()
@@ -431,12 +478,10 @@ def _walk(root: str) -> tuple[list[tuple[str, str, os.stat_result]], list, list,
                         break
                     entries.append(entry)
         except OSError as exc:
-            skipped.append((rel_dir or ".", f"folder could not be listed ({exc.strerror})"))
-            unknown = True
+            out.add(rel_dir or ".", f"folder could not be listed ({exc.strerror})", code=True)
             continue
         if seen > MAX_ENTRIES:
-            skipped.append(("(remaining entries)", f"entry limit of {MAX_ENTRIES} reached; not checked"))
-            unknown = True
+            out.add("(remaining entries)", f"entry limit of {MAX_ENTRIES} reached", code=True)
             break
         entries.sort(key=lambda e: e.name)
         subdirs = []
@@ -445,53 +490,47 @@ def _walk(root: str) -> tuple[list[tuple[str, str, os.stat_result]], list, list,
             try:
                 info = os.lstat(entry.path)
             except OSError as exc:
-                skipped.append((rel, f"could not be inspected ({exc.strerror})"))
-                unknown |= not _harmless(rel)
+                out.add(rel, f"could not be inspected ({exc.strerror})")
                 continue
             if _is_link(info):
-                skipped.append((rel, "link or junction, not followed"))
-                # stat only (no content read) to learn whether it names a folder
-                unknown |= not _harmless(rel) or os.path.isdir(entry.path)
+                # never stat through it: decide from the name alone
+                out.add(rel, "link or junction, not followed")
             elif stat.S_ISDIR(info.st_mode):
                 if entry.name == ".git":
                     if rel_dir and _holds_code(entry.path):
-                        caveats.append((rel, "nested version-control folder holds code; not checked"))
-                        unknown = True
+                        out.caveats.append((rel, "nested version-control folder holds code; not checked"))
+                        out.floor = True
                     else:
-                        caveats.append((rel, "version-control folder not checked"))
+                        out.caveats.append((rel, "version-control folder not checked"))
                 elif entry.name == "__pycache__":
-                    skipped.append((rel, "compiled Python cache; not inspected"))
-                    unknown = True
+                    out.add(rel, "compiled Python cache, not inspected", code=True)
                 elif depth + 1 > MAX_DEPTH:
-                    skipped.append((rel, f"folder nested deeper than {MAX_DEPTH} levels"))
-                    unknown = True
+                    out.add(rel, f"folder nested deeper than {MAX_DEPTH} levels", code=True)
                 else:
                     subdirs.append((rel, entry.path, depth + 1))
             elif stat.S_ISREG(info.st_mode):
                 if len(files) >= MAX_FILES:
-                    skipped.append(("(remaining files)", f"file limit of {MAX_FILES} reached; not checked"))
-                    unknown = True
+                    out.add("(remaining files)", f"file limit of {MAX_FILES} reached", code=True)
                     stack.clear()
                     subdirs = []
                     break
                 if info.st_nlink > 1:
-                    skipped.append((rel, "hard link (the file has more than one name); not read"))
-                    unknown |= not _harmless(rel)
+                    out.add(rel, "hard link (the file has more than one name), not read")
                 elif _opaque(rel):
-                    skipped.append((rel, "compiled code, native binary or archive; not inspected"))
-                    unknown = True
+                    out.add(rel, "compiled code, native binary or archive, not inspected", code=True)
                 else:
                     files.append((rel, entry.path, info))
             else:
-                skipped.append((rel, "not a regular file"))
-                unknown |= not _harmless(rel)
+                out.add(rel, "not a regular file")
         stack.extend(reversed(subdirs))
     files.sort(key=lambda f: (f[0] != "SKILL.md", f[0]))
-    return files, skipped, caveats, unknown
+    return files, out
 
 
 def _decode(data: bytes) -> tuple[str | None, str]:
     if b"\x00" in data[:8192]:
+        if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+            return None, "UTF-16 text"
         return None, "binary file"
     try:
         return data.decode("utf-8-sig"), ""
@@ -510,14 +549,31 @@ def _lines(text: str) -> list[str]:
     return lines
 
 
-def _windows(line: str) -> list[str]:
-    """The line itself, or overlapping MAX_SCAN_LINE-sized windows that cover all of it."""
+def _spans(length: int) -> list[tuple[int, int]]:
+    """(pos, endpos) for the whole line, or overlapping MAX_SCAN_LINE-sized spans covering it.
+
+    Searches use pattern.search(line, pos, endpos) on the full line, so
+    ``\\b`` and lookarounds see the real neighbouring characters and ``^``
+    matches only at the real line start.
+    """
     size = rc.MAX_SCAN_LINE
-    if len(line) <= size:
-        return [line]
+    if length <= size:
+        return [(0, length)]
     step = size - WINDOW_OVERLAP
-    starts = list(range(0, len(line) - size, step)) + [len(line) - size]
-    return [line[s : s + size] for s in starts]
+    starts = list(range(0, length - size, step)) + [length - size]
+    return [(s, s + size) for s in starts]
+
+
+class _OutOfTime(Exception):
+    """A time budget ran out between two searches."""
+
+
+def _clock() -> float:
+    return time.perf_counter()
+
+
+def _shebang(text: str) -> bool:
+    return text.lstrip(BOM).startswith("#!")
 
 
 # ------------------------------------------------------------ frontmatter
@@ -738,13 +794,18 @@ def python_capabilities(text: str, tree: ast.AST | None = None) -> dict[str, int
     return found
 
 
-def text_capabilities(lines: list[str]) -> dict[str, int]:
-    """Capability -> first line, from the plain word list (what the scanner matches)."""
+def text_capabilities(lines: list[str], deadline: float | None = None) -> dict[str, int]:
+    """Capability -> first line, from the plain word list (what the scanner matches).
+
+    Raises _OutOfTime when ``deadline`` (a _clock() value) passes between searches.
+    """
     found: dict[str, int] = {}
     for number, line in enumerate(lines, 1):
-        for window in _windows(line):
+        for pos, endpos in _spans(len(line)):
             for cap, pattern in TEXT_CAPS.items():
-                if cap not in found and pattern.search(window):
+                if deadline is not None and _clock() > deadline:
+                    raise _OutOfTime
+                if cap not in found and pattern.search(line, pos, endpos):
                     found[cap] = number
     return found
 
@@ -778,19 +839,23 @@ def _merge(into: dict[str, int], more: dict[str, int]) -> None:
             into[cap] = line
 
 
-def file_capabilities(rel: str, text: str) -> tuple[dict[str, int], list[str]]:
+def file_capabilities(
+    rel: str, text: str, deadline: float | None = None, syntax_pass: bool = True
+) -> tuple[dict[str, int], list[str]]:
     """Capabilities of one executable file and notes about what could not be resolved.
 
     Every file gets the plain word list (as the scanner does). Python files
     also get the syntax-tree pass (imports, calls, open modes, constant
-    dynamic imports). Raises SyntaxError, ValueError or RecursionError when a
-    Python file cannot be parsed; the word-list result is then still usable
-    through text_capabilities.
+    dynamic imports) unless ``syntax_pass`` is False. Raises _OutOfTime when
+    the deadline passes, and SyntaxError, ValueError or RecursionError when a
+    Python file cannot be parsed.
     """
     lines = _lines(text)
-    caps = text_capabilities(lines)
+    caps = text_capabilities(lines, deadline)
     notes: list[str] = []
-    if rel.lower().endswith((".py", ".pyw")):
+    if syntax_pass and rel.lower().endswith((".py", ".pyw")):
+        if deadline is not None and _clock() > deadline:
+            raise _OutOfTime
         tree = ast.parse(text)
         _merge(caps, python_capabilities(text, tree))
         aliases = _aliases(tree)
@@ -805,12 +870,19 @@ def file_capabilities(rel: str, text: str) -> tuple[dict[str, int], list[str]]:
 
 
 def _negated(line: str, start: int, end: int) -> bool:
-    """True when the match sits in a clause opened by a prohibition, with no exception."""
-    cut = max(line.rfind(c, 0, start) for c in _CLAUSE_ENDS)
-    if not _PROHIBITION.search(line, cut + 1, start):
+    """True when the match sits in a clause opened by a prohibition, with no exception.
+
+    ``line`` is the full line and start/end are positions in it, so a
+    prohibition before a window start still counts. The clause is looked at
+    at most NEGATION_REACH characters on each side of the match.
+    """
+    lo = max(0, start - NEGATION_REACH)
+    hi = min(len(line), end + NEGATION_REACH)
+    cut = max(line.rfind(c, lo, start) for c in _CLAUSE_ENDS)
+    if not _PROHIBITION.search(line, max(cut + 1, lo), start):
         return False
-    stops = [i for i in (line.find(c, end) for c in _CLAUSE_ENDS) if i != -1]
-    return not _EXCEPTION.search(line, end, min(stops, default=len(line)))
+    stops = [i for i in (line.find(c, end, hi) for c in _CLAUSE_ENDS) if i != -1]
+    return not _EXCEPTION.search(line, end, min(stops, default=hi))
 
 
 def _excerpt(line: str, start: int, end: int) -> str:
@@ -846,7 +918,7 @@ class _Scan:
         self.caps: dict[str, dict[str, int]] = {}
         self.manifest: Manifest | None = None
         self.skill_lines: list[str] = []
-        self.run_deadline = time.perf_counter() + RUN_TIME_BUDGET_SECONDS
+        self.run_deadline = _clock() + RUN_TIME_BUDGET_SECONDS
         self.regex = [
             (r, re.compile(rc.build_pattern(r.detector["tokens"]), _regex_flags(r.detector)))
             for r in rules
@@ -860,10 +932,14 @@ class _Scan:
     # -- per file
 
     def out_of_time(self) -> bool:
-        return time.perf_counter() > self.run_deadline
+        return _clock() > self.run_deadline
 
-    def scan_file(self, rel: str, lines: list[str], kind: str) -> None:
-        deadline = min(time.perf_counter() + FILE_TIME_BUDGET_SECONDS, self.run_deadline)
+    def file_deadline(self) -> float:
+        """A new per-file deadline, never later than the run deadline."""
+        return min(_clock() + FILE_TIME_BUDGET_SECONDS, self.run_deadline)
+
+    def scan_file(self, rel: str, lines: list[str], kind: str, deadline: float) -> bool:
+        """Line search for one file; False when a time budget stopped it."""
         base = {"any", kind}
         fm_end = self.manifest.end if rel == "SKILL.md" and self.manifest else -1
         body = [(r, p) for r, p in self.regex if base & set(r.applies_to)]
@@ -871,22 +947,24 @@ class _Scan:
         svg = self.svg if kind == "svg" else []
         long_lines = []
         for index, line in enumerate(lines):
-            windows = _windows(line)
-            if len(windows) > 1:
+            spans = _spans(len(line))
+            if len(spans) > 1:
                 long_lines.append(index + 1)
             for rule, pattern in head if index <= fm_end else body:
-                for window in windows:
-                    if time.perf_counter() > deadline:
-                        return self._stop(rel, index + 1)
-                    if self._regex_line(rule, pattern, rel, index + 1, window):
+                for pos, endpos in spans:
+                    if _clock() > deadline:
+                        self._stop(rel, f"at line {index + 1}")
+                        return False
+                    if self._regex_line(rule, pattern, rel, index + 1, line, pos, endpos):
                         break
             for rule, pattern in svg:
-                for window in windows:
-                    if time.perf_counter() > deadline:
-                        return self._stop(rel, index + 1)
-                    match = pattern.search(window)
+                for pos, endpos in spans:
+                    if _clock() > deadline:
+                        self._stop(rel, f"at line {index + 1}")
+                        return False
+                    match = pattern.search(line, pos, endpos)
                     if match:
-                        evidence = _excerpt(window, match.start(), match.end())
+                        evidence = _excerpt(line, match.start(), match.end())
                         self.findings.append(_finding(rule, rel, index + 1, evidence))
                         break
         if long_lines:
@@ -896,40 +974,57 @@ class _Scan:
                 f"a single match longer than {WINDOW_OVERLAP} characters across a window edge can be missed"
             )
             self.caveats.append((rel, note))
-        return None
+        return True
 
-    def _stop(self, rel: str, line: int) -> None:
-        self.partial.append(rel)
+    def _stop(self, rel: str, where: str) -> None:
+        if rel not in self.partial:
+            self.partial.append(rel)
         which = "run" if self.out_of_time() else "file"
         budget = RUN_TIME_BUDGET_SECONDS if which == "run" else FILE_TIME_BUDGET_SECONDS
-        note = f"{which} time budget of {budget} s reached at line {line}; partly checked"
-        self.skipped.append((rel, note))
+        self.skipped.append((rel, f"{which} time budget of {budget} s reached {where}; partly checked"))
 
-    def _regex_line(self, rule: rc.Rule, pattern: re.Pattern, rel: str, number: int, line: str) -> bool:
-        for match in pattern.finditer(line):
+    def _regex_line(
+        self, rule: rc.Rule, pattern: re.Pattern, rel: str, number: int, line: str, pos: int, endpos: int
+    ) -> bool:
+        for match in pattern.finditer(line, pos, endpos):
             if rule.exempt_when_negated and _negated(line, match.start(), match.end()):
                 continue
             self.findings.append(_finding(rule, rel, number, _excerpt(line, match.start(), match.end())))
             return True
         return False
 
-    def capabilities(self, rel: str, text: str, lines: list[str]) -> None:
-        if rel == "SKILL.md":
-            # the scanner also runs its capability words over SKILL.md text
-            self.caps[rel] = text_capabilities(lines)
-            return
-        self.executables.append(rel)
-        if self.out_of_time():
-            self.caps[rel] = {}
-            self.partial.append(rel)
-            note = f"run time budget of {RUN_TIME_BUDGET_SECONDS} s reached; capability check not done"
-            self.skipped.append((rel, note))
+    def capabilities(self, rel: str, text: str, lines: list[str], deadline: float | None = None) -> None:
+        """Capability pass for one file, under the per-file and run budgets."""
+        deadline = self.run_deadline if deadline is None else min(deadline, self.run_deadline)
+        is_skill = rel == "SKILL.md"
+        if not is_skill:
+            self.executables.append(rel)
+        self.caps[rel] = {}
+        if _clock() > deadline:
+            self._stop(rel, "before the capability check")
             return
         try:
-            self.caps[rel], notes = file_capabilities(rel, text)
+            if is_skill:
+                # the scanner also runs its capability words over SKILL.md text
+                self.caps[rel] = text_capabilities(lines, deadline)
+                return
+            big = len(text) > MAX_AST_BYTES and rel.lower().endswith((".py", ".pyw"))
+            self.caps[rel], notes = file_capabilities(rel, text, deadline, syntax_pass=not big)
             self.caveats.extend((rel, n) for n in notes)
+            if big:
+                self.partial.append(rel)
+                note = (
+                    f"too large for the syntax-tree pass (over {MAX_AST_BYTES} characters); "
+                    "capability check used the word list only"
+                )
+                self.skipped.append((rel, note))
+        except _OutOfTime:
+            self._stop(rel, "during the capability check")
         except (SyntaxError, ValueError, RecursionError, MemoryError):
-            self.caps[rel] = text_capabilities(lines)
+            try:
+                self.caps[rel] = text_capabilities(lines, deadline)
+            except _OutOfTime:
+                self._stop(rel, "during the capability check")
             self.partial.append(rel)
             self.skipped.append((rel, "Python file could not be parsed; capability check is partial"))
 
@@ -1027,12 +1122,30 @@ class _Scan:
                 target = os.path.normpath(os.path.join(self.root, token))
                 if not _inside(target, self.root):
                     why = "points outside the skill folder"
-                elif os.path.lexists(target):
-                    continue
                 else:
-                    why = "does not resolve to a file in the skill folder"
+                    state = _resolve_without_links(self.root, target)
+                    if state == "found":
+                        continue
+                    why = ("goes through a link or junction (not followed)" if state == "link"
+                           else "does not resolve to a file in the skill folder")
                 note = f"{ids}: path on line {number} {why}: {safe_text(token, 120)} (caveat, not scored)"
                 self.caveats.append(("SKILL.md", note))
+
+
+def _resolve_without_links(root: str, target: str) -> str:
+    """'found', 'missing' or 'link': walks the path one part at a time with lstat only."""
+    current = root
+    for part in os.path.relpath(target, root).split(os.sep):
+        if part in ("", "."):
+            continue
+        current = os.path.join(current, part)
+        try:
+            info = os.lstat(current)
+        except OSError:
+            return "missing"
+        if _is_link(info):
+            return "link"
+    return "found"
 
 
 def _looks_like_path(token: str) -> bool:
@@ -1078,8 +1191,7 @@ def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
         raise CheckError("SKILL.md cannot be checked: binary file")
 
     scan = _Scan(root, rules)
-    files, scan.skipped, scan.caveats, unknown = _walk(root)
-    scan.excluded_executable = unknown
+    files, unchecked = _walk(root)
     if not any(rel == "SKILL.md" for rel, _path, _info in files):
         # a case-insensitive file system may list it as skill.md; always check it first
         files = [f for f in files if f[0].lower() != "skill.md"]
@@ -1090,15 +1202,16 @@ def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
             scan.skipped.extend((name, note) for name, _p, _i in files[number:])
             scan.partial.extend(name for name, _p, _i in files[number:])
             break
-        kind = file_kind(rel)
         data, reason = _read_bytes(path, info, root)
         text, note = _decode(data) if data is not None else (None, reason)
         if text is None:
-            scan.skipped.append((rel, note))
-            scan.excluded_executable |= not _harmless(rel)
+            unchecked.add(rel, note)
             continue
         if note:
             scan.caveats.append((rel, note))
+        kind = "code" if _shebang(text) else file_kind(rel)
+        if kind == "other" and _ext(rel) and may_hold_code(rel):
+            unchecked.add(rel, "unknown file type, text was searched but its capabilities cannot be checked")
         lines = _lines(text)
         if rel == "SKILL.md":
             scan.manifest = parse_frontmatter(lines)
@@ -1106,12 +1219,17 @@ def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
             if scan.manifest is None and lines and lines[0].lstrip(BOM).strip() == "---":
                 note = f"frontmatter is not closed within {MAX_FRONTMATTER_LINES} lines; treated as missing"
                 scan.caveats.append((rel, note))
-        scan.scan_file(rel, lines, kind)
-        if kind == "code" or rel == "SKILL.md":
-            scan.capabilities(rel, text, lines)
+        deadline = scan.file_deadline()
+        if scan.scan_file(rel, lines, kind, deadline) and (kind == "code" or rel == "SKILL.md"):
+            scan.capabilities(rel, text, lines, deadline)
+        elif kind == "code":
+            scan.executables.append(rel)
     scan.manifest_rules()
     scan.ledger()
 
+    scan.skipped = unchecked.skipped + scan.skipped
+    scan.caveats = unchecked.caveats + scan.caveats
+    scan.excluded_executable = unchecked.floor
     findings = sorted(scan.findings, key=lambda f: (f.file, f.line, f.rule_id))
     floor = scan.excluded_executable or bool(scan.partial)
     value, band = rc.score(findings, excluded_executable=floor)
