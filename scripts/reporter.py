@@ -50,7 +50,7 @@ MAX_FRONTMATTER_LINES = 500
 EVIDENCE_CHARS = 160
 DEFAULT_RULES_DIR = _HERE.parent / "rules"
 
-MARKDOWN_EXT = frozenset({".md", ".mdc", ".markdown", ".txt", ".rst"})
+MARKDOWN_EXT = frozenset({".md", ".mdx", ".mdc", ".markdown", ".txt", ".rst"})
 CODE_EXT = frozenset({
     ".py", ".pyw", ".ipynb", ".sh", ".bash", ".zsh", ".ksh", ".fish", ".ps1", ".psm1", ".psd1",
     ".bat", ".cmd", ".vbs", ".vbe", ".wsf", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx",
@@ -75,12 +75,18 @@ DOCUMENT_EXT = frozenset({
 # Plain data and markup text that is scanned by "any" rules but holds no program.
 DATA_EXT = frozenset({
     ".json", ".jsonl", ".yaml", ".yml", ".toml", ".xml", ".csv", ".tsv", ".ini", ".cfg", ".conf",
-    ".lock", ".log", ".properties", ".html", ".htm", ".css",
+    ".lock", ".log", ".properties", ".html", ".htm", ".css", ".ndjson", ".example", ".j2",
+    ".jinja", ".jinja2", ".tmpl", ".typed",
 })
 # Operating-system metadata files (matched by lower-case name).
 OS_METADATA_NAMES = frozenset({".ds_store", "thumbs.db", "desktop.ini"})
-# Skipping a file of these kinds gives a caveat; any other skipped file may hold code.
-NOT_RUNNABLE_EXT = HARMLESS_EXT | DOCUMENT_EXT | DATA_EXT | MARKDOWN_EXT | SVG_EXT
+# Data files known by their whole lower-case name.
+DATA_NAMES = frozenset({"go.mod", "go.sum", "manifest.in", "requirements.in", "py.typed"})
+# Name stems (before the first dot) of license files such as LICENSE.MIT.
+LICENSE_STEMS = frozenset({"license", "licence", "copying"})
+# Skipping a file of these kinds gives a caveat; any other skipped file may hold
+# code. Markdown and SVG are not on it: an unchecked one may hide instructions.
+NOT_RUNNABLE_EXT = HARMLESS_EXT | DOCUMENT_EXT | DATA_EXT
 MAX_AST_BYTES = 512 * 1024
 # Compiled code, native binaries and archives: never inspected, always floor.
 OPAQUE_EXEC_EXT = frozenset({
@@ -322,6 +328,17 @@ def _is_link(info: os.stat_result) -> bool:
     return stat.S_ISLNK(info.st_mode) or bool(attrs & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
+def _link_to_folder(info: os.stat_result) -> bool:
+    """From lstat alone: a junction or directory link (Windows reports a directory attribute)."""
+    attrs = getattr(info, "st_file_attributes", 0)
+    return stat.S_ISDIR(info.st_mode) or bool(attrs & stat.FILE_ATTRIBUTE_DIRECTORY)
+
+
+def _scandir(path: str):
+    """Folder listing; one name so tests can simulate an unlistable folder."""
+    return os.scandir(path)
+
+
 def _inside(path: str, root: str) -> bool:
     try:
         return os.path.commonpath([path, root]) == root
@@ -384,15 +401,19 @@ def _opaque(rel: str) -> bool:
 
 
 def may_hold_code(rel: str) -> bool:
-    """False only for images, fonts, documents, media, data, markup and OS metadata.
+    """False only for images, fonts, documents, media, data files, OS metadata and license files.
 
-    Code and opaque-binary extensions, extensionless names (scripts, folders
-    seen through a link) and unknown extensions may hold code.
+    Code, markdown, SVG and opaque-binary extensions, extensionless names
+    (scripts, folders seen through a link) and unknown extensions may hold
+    code or hidden instructions.
     """
     name = rel.rsplit("/", 1)[-1].lower()
-    if name in OS_METADATA_NAMES:
+    ext = _ext(rel)
+    if name in OS_METADATA_NAMES or name in DATA_NAMES:
         return False
-    return _ext(rel) not in NOT_RUNNABLE_EXT
+    if name.split(".", 1)[0] in LICENSE_STEMS and ext not in CODE_EXT and ext not in OPAQUE_EXEC_EXT:
+        return False
+    return ext not in NOT_RUNNABLE_EXT
 
 
 def _code_like(name: str) -> bool:
@@ -433,7 +454,7 @@ def _holds_code(path: str) -> bool:
     while stack:
         current, in_hooks = stack.pop()
         try:
-            with os.scandir(current) as it:
+            with _scandir(current) as it:
                 entries = list(it)
         except OSError:
             return True
@@ -471,7 +492,7 @@ def _walk(root: str) -> tuple[list[tuple[str, str, os.stat_result]], _Unchecked]
         rel_dir, abs_dir, depth = stack.pop()
         entries = []
         try:
-            with os.scandir(abs_dir) as it:
+            with _scandir(abs_dir) as it:
                 for entry in it:
                     seen += 1
                     if seen > MAX_ENTRIES:
@@ -494,7 +515,8 @@ def _walk(root: str) -> tuple[list[tuple[str, str, os.stat_result]], _Unchecked]
                 continue
             if _is_link(info):
                 # never stat through it: decide from the name alone
-                out.add(rel, "link or junction, not followed")
+                # a link to a folder (seen without following it) always may hold code
+                out.add(rel, "link or junction, not followed", code=True if _link_to_folder(info) else None)
             elif stat.S_ISDIR(info.st_mode):
                 if entry.name == ".git":
                     if rel_dir and _holds_code(entry.path):
@@ -527,10 +549,18 @@ def _walk(root: str) -> tuple[list[tuple[str, str, os.stat_result]], _Unchecked]
     return files, out
 
 
-def _decode(data: bytes) -> tuple[str | None, str]:
+def _decode(data: bytes, rel: str = "") -> tuple[str | None, str]:
+    """Text of a file and a note, or (None, reason) when it is not text.
+
+    UTF-16 with a byte-order mark is decoded and checked. Markdown with NUL
+    bytes is decoded with replacement and checked, so a NUL cannot hide it.
+    """
     if b"\x00" in data[:8192]:
         if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
-            return None, "UTF-16 text"
+            return data.decode("utf-16", errors="replace"), "UTF-16 text; decoded and checked"
+        if file_kind(rel) == "markdown":
+            text = data.decode("utf-8", errors="replace").lstrip(BOM)
+            return text, "contains NUL bytes; decoded with replacement and checked"
         return None, "binary file"
     try:
         return data.decode("utf-8-sig"), ""
@@ -562,6 +592,24 @@ def _spans(length: int) -> list[tuple[int, int]]:
     step = size - WINDOW_OVERLAP
     starts = list(range(0, length - size, step)) + [length - size]
     return [(s, s + size) for s in starts]
+
+
+def _matches(pattern: re.Pattern, line: str, pos: int, endpos: int):
+    """Matches that start inside [pos, endpos).
+
+    The search may read up to WINDOW_OVERLAP characters past endpos, so a
+    lookahead, ``\\b`` or ``$`` sees the real following text instead of a
+    false end of line. Each search stays bounded (span plus overlap).
+    """
+    reach = min(len(line), endpos + WINDOW_OVERLAP)
+    for match in pattern.finditer(line, pos, reach):
+        if match.start() >= endpos and endpos < len(line):
+            return
+        yield match
+
+
+def _first_match(pattern: re.Pattern, line: str, pos: int, endpos: int) -> re.Match | None:
+    return next(_matches(pattern, line, pos, endpos), None)
 
 
 class _OutOfTime(Exception):
@@ -805,7 +853,7 @@ def text_capabilities(lines: list[str], deadline: float | None = None) -> dict[s
             for cap, pattern in TEXT_CAPS.items():
                 if deadline is not None and _clock() > deadline:
                     raise _OutOfTime
-                if cap not in found and pattern.search(line, pos, endpos):
+                if cap not in found and _first_match(pattern, line, pos, endpos):
                     found[cap] = number
     return found
 
@@ -962,7 +1010,7 @@ class _Scan:
                     if _clock() > deadline:
                         self._stop(rel, f"at line {index + 1}")
                         return False
-                    match = pattern.search(line, pos, endpos)
+                    match = _first_match(pattern, line, pos, endpos)
                     if match:
                         evidence = _excerpt(line, match.start(), match.end())
                         self.findings.append(_finding(rule, rel, index + 1, evidence))
@@ -986,7 +1034,7 @@ class _Scan:
     def _regex_line(
         self, rule: rc.Rule, pattern: re.Pattern, rel: str, number: int, line: str, pos: int, endpos: int
     ) -> bool:
-        for match in pattern.finditer(line, pos, endpos):
+        for match in _matches(pattern, line, pos, endpos):
             if rule.exempt_when_negated and _negated(line, match.start(), match.end()):
                 continue
             self.findings.append(_finding(rule, rel, number, _excerpt(line, match.start(), match.end())))
@@ -1187,7 +1235,7 @@ def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
     data, reason = _read_bytes(os.path.join(root, "SKILL.md"), info, root)
     if data is None:
         raise CheckError(f"SKILL.md cannot be checked: {reason}")
-    if _decode(data)[0] is None:
+    if _decode(data, "SKILL.md")[0] is None:
         raise CheckError("SKILL.md cannot be checked: binary file")
 
     scan = _Scan(root, rules)
@@ -1203,23 +1251,33 @@ def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
             scan.partial.extend(name for name, _p, _i in files[number:])
             break
         data, reason = _read_bytes(path, info, root)
-        text, note = _decode(data) if data is not None else (None, reason)
+        text, note = _decode(data, rel) if data is not None else (None, reason)
         if text is None:
             unchecked.add(rel, note)
             continue
         if note:
             scan.caveats.append((rel, note))
+        lines = _lines(text)
+        deadline = scan.file_deadline()
         kind = "code" if _shebang(text) else file_kind(rel)
+        if kind == "other" and not _ext(rel):
+            # an extensionless script (or a name like ".py") without a shebang:
+            # it is code when the capability word list finds anything in it
+            try:
+                if text_capabilities(lines, deadline):
+                    kind = "code"
+            except _OutOfTime:
+                scan._stop(rel, "while deciding whether it is code")
+                scan.executables.append(rel)
+                continue
         if kind == "other" and _ext(rel) and may_hold_code(rel):
             unchecked.add(rel, "unknown file type, text was searched but its capabilities cannot be checked")
-        lines = _lines(text)
         if rel == "SKILL.md":
             scan.manifest = parse_frontmatter(lines)
             scan.skill_lines = lines
             if scan.manifest is None and lines and lines[0].lstrip(BOM).strip() == "---":
                 note = f"frontmatter is not closed within {MAX_FRONTMATTER_LINES} lines; treated as missing"
                 scan.caveats.append((rel, note))
-        deadline = scan.file_deadline()
         if scan.scan_file(rel, lines, kind, deadline) and (kind == "code" or rel == "SKILL.md"):
             scan.capabilities(rel, text, lines, deadline)
         elif kind == "code":

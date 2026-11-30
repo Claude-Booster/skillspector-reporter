@@ -1191,6 +1191,46 @@ class Round3Tests(Base):
         scan.capabilities("x.py", SPAWN_IMPORT, [SPAWN_IMPORT.strip()], deadline=float("inf"))
         self.assertIn("x.py", scan.partial)
 
+    def test_text_capabilities_stops_at_deadline(self):
+        with self.assertRaises(reporter._OutOfTime):
+            reporter.text_capabilities(["print(1)"], float("-inf"))
+
+    def test_syntax_pass_stops_at_deadline(self):
+        self.patch("text_capabilities", lambda lines, deadline=None: {})
+        with self.assertRaises(reporter._OutOfTime):
+            reporter.file_capabilities("x.py", "print(1)\n", float("-inf"))
+
+    def test_capability_pass_checks_deadline_first(self):
+        for rel, text in (("x.py", SPAWN_IMPORT), ("SKILL.md", "plain\n")):
+            with self.subTest(rel=rel):
+                sd = self.skill()
+                scan = reporter._Scan(os.path.realpath(sd.root), [cap_any()])
+                scan.capabilities(rel, text, [text.strip()], deadline=float("-inf"))
+                self.assertIn("before the capability check", dict(scan.skipped)[rel])
+
+    def test_check_passes_the_file_deadline_to_the_capability_pass(self):
+        sd = self.skill()
+        sd.write("scripts/x.py", SPAWN_IMPORT)
+        self.patch("_clock", _Ticks())
+        self.patch("FILE_TIME_BUDGET_SECONDS", 0)
+        self.patch("RUN_TIME_BUDGET_SECONDS", 10**9)
+        result = reporter.check(sd.root, [cap_any()])
+        self.assertIn("scripts/x.py", result.partial)
+
+    def test_timed_out_code_file_still_counts_as_executable(self):
+        md = "---\nname: a\ndescription: Formats ACME notes.\npermissions: [all]\n---\n"
+        sd = self.skill(md)
+        sd.write("scripts/x.py", "print(1)\n")
+        self.patch("FILE_TIME_BUDGET_SECONDS", 0.0)
+        result = reporter.check(sd.root, [make_rule(), fm_rule(check="wildcard_permission")])
+        self.assertIn("scripts/x.py", result.partial)
+        self.assertIn(("FM1", "SKILL.md", 4), self.ids(result))
+
+    def test_license_stem_does_not_hide_code(self):
+        self.assertTrue(reporter.may_hold_code("license.py"))
+        self.assertTrue(reporter.may_hold_code("LICENSE.exe"))
+        self.assertFalse(reporter.may_hold_code("LICENSE.MIT"))
+
     def test_unlistable_folder_floors(self):
         sd = self.skill()
         sd.write("locked/a.md", "x\n")
