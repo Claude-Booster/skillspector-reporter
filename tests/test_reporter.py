@@ -203,12 +203,10 @@ class FileSafetyTests(Base):
         sd.write("big.md", "zebra quokka\n" + "a" * (5 * 1024 * 1024))
         result = reporter.check(sd.root, [make_rule()])
         self.assertEqual(result.findings, [])
-        # round 2 (M-A): an unread document is a caveat, not the floor
-        notes = dict(result.caveats)
-        self.assertIn("large", notes["big.md"])
-        self.assertEqual(result.skipped, [])
-        self.assertFalse(result.excluded_executable)
-        self.assertEqual(result.score, 0)
+        # round 3 (H1): an unchecked markdown file may hide instructions, so it floors again
+        self.assertIn("large", dict(result.skipped)["big.md"])
+        self.assertTrue(result.excluded_executable)
+        self.assertEqual(result.score, 51)
 
     def test_large_executable_applies_floor(self):
         sd = self.skill()
@@ -254,10 +252,9 @@ class FileSafetyTests(Base):
             self.skipTest("symbolic links not available for this account")
         result = reporter.check(sd.root, [make_rule()])
         self.assertEqual(result.findings, [])
-        names = sorted(n for n, r in result.skipped + result.caveats if "link" in r)
+        names = sorted(n for n, r in result.skipped if "link" in r)
+        # round 3 (H1): a link named like markdown floors too
         self.assertEqual(names, ["link.md", "linkdir"])
-        # a link to a folder may hide code; a link named like a document does not
-        self.assertEqual([n for n, r in result.skipped if "link" in r], ["linkdir"])
         self.assertTrue(result.floor_applied)
 
     @unittest.skipUnless(sys.platform == "win32", "junctions are a Windows feature")
@@ -539,8 +536,8 @@ class Round1Tests(Base):
         self.assertEqual(names, ["a.py", "b.py", "p.png", "q.png"])
         self.assertTrue(result.floor_applied)
         sd2 = self.skill()
-        md = sd2.write("p.md", "x\n")
-        os.link(md, sd2.root / "q.md")
+        data = sd2.write("p.csv", "x\n")
+        os.link(data, sd2.root / "q.csv")
         self.assertFalse(reporter.check(sd2.root, [make_rule()]).floor_applied)
 
     # L2
@@ -925,7 +922,7 @@ class Round2Tests(Base):
             "docs/paper.pdf": b"%PDF-1.7\x00", "media/sound.mp3": b"ID3\x00", ".DS_Store": b"\x00\x00\x00\x01Bud1",
             "Thumbs.db": b"\xd0\xcf\x11\xe0\x00", "desktop.ini": b"\xff\xfe[\x00.\x00", "assets/logo.svgz": b"\x1f\x8b\x00",
             "data/big.csv": b"a,b\n" + b"1,2\n" * (700 * 1024),
-            "docs/utf16.md": "﻿zebra quokka\n".encode("utf-16-le"),
+            "docs/utf16.md": b"\xff\xfe" + "plain notes\n".encode("utf-16-le"),
         }
         for name, content in cases.items():
             with self.subTest(name=name):
@@ -1057,6 +1054,158 @@ class Round2Tests(Base):
         self.assertNotIn("os.path.isdir", source)
         self.assertNotIn("os.path.lexists", source)
         self.assertNotIn("os.path.exists", source)
+
+
+class Round3Tests(Base):
+    """Opus fix round 3 on 6847407."""
+
+    def patch(self, name, value):
+        old = getattr(reporter, name)
+        setattr(reporter, name, value)
+        self.addCleanup(setattr, reporter, name, old)
+
+    # H1 repro cases
+    def test_markdown_with_nul_is_decoded_and_scanned(self):
+        sd = self.skill()
+        sd.write("notes.md", b"intro\nzebra quokka\n\x00\x00tail\n")
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertEqual(self.ids(result), [("ZZ1", "notes.md", 2)])
+        self.assertTrue(any(n == "notes.md" and "NUL" in r for n, r in result.caveats), result.caveats)
+
+    def test_oversized_markdown_floors(self):
+        sd = self.skill()
+        sd.write("notes.md", "zebra quokka\n" + " " * (2 * 1024 * 1024 + 10))
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertTrue(result.floor_applied)
+        self.assertGreaterEqual(result.score, 51)
+        self.assertIn("notes.md", dict(result.skipped))
+
+    def test_utf16_markdown_is_decoded_and_scanned(self):
+        for bom, codec in ((b"\xff\xfe", "utf-16-le"), (b"\xfe\xff", "utf-16-be")):
+            with self.subTest(codec=codec):
+                sd = self.skill()
+                sd.write("notes.md", bom + "one\nzebra quokka\n".encode(codec))
+                result = reporter.check(sd.root, [make_rule()])
+                self.assertEqual(self.ids(result), [("ZZ1", "notes.md", 2)])
+                self.assertFalse(result.floor_applied)
+
+    def test_svg_with_script_and_nul_floors(self):
+        sd = self.skill()
+        sd.write("assets/x.svg", b"<svg>\n<" + b"script>x()</" + b"script>\x00\n</svg>\n")
+        result = reporter.check(sd.root, [svg_rule()])
+        self.assertTrue(result.floor_applied)
+        self.assertIn("assets/x.svg", dict(result.skipped))
+
+    def test_unchecked_markdown_and_svg_floor(self):
+        self.assertTrue(reporter.may_hold_code("a.md"))
+        self.assertTrue(reporter.may_hold_code("a.svg"))
+        self.assertTrue(reporter.may_hold_code("a.mdx"))
+
+    def test_shebang_after_bom_is_code(self):
+        sd = self.skill()
+        # the invalid byte forces the replace decode, which keeps the BOM in the text
+        sd.write("bin/run.txt", b"\xef\xbb\xbf#!/bin/sh\n" + ("cu" + "rl -s x\n").encode() + b"\xff\n")
+        self.assertEqual(self.ids(reporter.check(sd.root, [cap_any()])), [("LP1", "bin/run.txt", 2)])
+
+    # M1
+    def test_extensionless_code_without_shebang_is_code(self):
+        for name in ("scripts/helper", "scripts/.py"):
+            with self.subTest(name=name):
+                sd = self.skill()
+                sd.write(name, "import " + "sub" + "process\n" + "sub" + "process.run(['ls'])\n")
+                result = reporter.check(sd.root, [cap_any()])
+                self.assertEqual(self.ids(result), [("LP1", name, 1)])
+
+    def test_skill_md_runs_extensionless_python(self):
+        sd = self.skill(FM + "Run python3 scripts/fetch to start.\n")
+        sd.write("scripts/fetch", "import " + "url" + "lib.request\nprint(1)\n")
+        result = reporter.check(sd.root, [cap_any()])
+        self.assertIn(("LP1", "scripts/fetch", 1), self.ids(result))
+
+    def test_benign_extensionless_files_stay_safe(self):
+        sd = self.skill()
+        sd.write("LICENSE", "MIT License\n\nPermission is hereby granted, free of charge, to any person\n")
+        sd.write("CODEOWNERS", "* @acme/owners\n")
+        sd.write(".gitignore", "__pycache__/\n*.log\n")
+        sd.write("Makefile", "test:\n\tpython -m unittest\n")
+        sd.write("Dockerfile", "FROM python:3.12-slim\nCOPY . /app\n")
+        result = reporter.check(sd.root, [cap_any(), make_rule()])
+        self.assertEqual((result.score, result.band, result.floor_applied), (0, "SAFE", False))
+        self.assertEqual(result.findings, [])
+
+    # L1
+    def test_more_data_types(self):
+        names = (".env.example", "config.example", "page.j2", "page.jinja", "page.tmpl", "rows.ndjson",
+                 "pkg/py.typed", "go.mod", "go.sum", "MANIFEST.in", "requirements.in", "LICENSE.MIT", "LICENCE.APACHE")
+        for name in names:
+            with self.subTest(name=name):
+                self.assertFalse(reporter.may_hold_code(name))
+        sd = self.skill()
+        for name in names:
+            sd.write(name, "plain\n")
+        self.assertFalse(reporter.check(sd.root, [make_rule()]).floor_applied)
+        self.assertEqual(reporter.file_kind("guide.mdx"), "markdown")
+
+    # L2
+    def test_right_edge_sees_real_following_text(self):
+        sd = self.skill()
+        sd.write("a.md", "a" * 1987 + " zebra quokkax" + "b" * 3000 + "\n")
+        for tokens in (("quokka", "re:(?!x)"), ("quokka", r"re:\b"), ("quokka", "re:$")):
+            with self.subTest(tokens=tokens):
+                self.assertEqual(reporter.check(sd.root, [make_rule(tokens=tokens)]).findings, [])
+        sd.write("b.md", "a" * 1987 + " zebra quokka " + "b" * 3000 + "\n")
+        result = reporter.check(sd.root, [make_rule(tokens=("quokka", "re:(?!x)"))])
+        self.assertEqual(self.ids(result), [("ZZ1", "b.md", 1)])
+
+    # L4
+    @unittest.skipUnless(sys.platform == "win32", "junctions are a Windows feature")
+    def test_junction_named_like_an_image_floors(self):
+        try:
+            import _winapi
+            create = _winapi.CreateJunction
+        except (ImportError, AttributeError):
+            self.skipTest("cannot create junctions here")
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        sd = self.skill()
+        create(outside.name, str(sd.root / "tools.png"))
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertTrue(result.floor_applied)
+        self.assertIn("tools.png", dict(result.skipped))
+
+    # mutation survivors
+    def test_negation_reach_is_bounded_before(self):
+        sd = self.skill()
+        sd.write("a.md", "Never " + "a " * 2500 + "zebra quokka\n")
+        self.assertEqual(len(reporter.check(sd.root, [make_rule(negated=True)]).findings), 1)
+
+    def test_negation_reach_is_bounded_after(self):
+        sd = self.skill()
+        sd.write("a.md", "Never zebra quokka " + "a " * 2500 + "unless asked\n")
+        self.assertEqual(reporter.check(sd.root, [make_rule(negated=True)]).findings, [])
+
+    def test_capabilities_honour_run_deadline_with_own_deadline(self):
+        sd = self.skill()
+        scan = reporter._Scan(os.path.realpath(sd.root), [cap_any()])
+        scan.run_deadline = float("-inf")
+        scan.capabilities("x.py", SPAWN_IMPORT, [SPAWN_IMPORT.strip()], deadline=float("inf"))
+        self.assertIn("x.py", scan.partial)
+
+    def test_unlistable_folder_floors(self):
+        sd = self.skill()
+        sd.write("locked/a.md", "x\n")
+        real = os.scandir
+        locked = os.path.join(os.path.realpath(sd.root), "locked")
+
+        def scandir(path="."):
+            if os.fspath(path) == locked:
+                raise PermissionError(13, "Permission denied")
+            return real(path)
+
+        self.patch("_scandir", scandir)
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertTrue(result.floor_applied)
+        self.assertIn("could not be listed", dict(result.skipped)["locked"])
 
 
 class EngineGuardTests(unittest.TestCase):
