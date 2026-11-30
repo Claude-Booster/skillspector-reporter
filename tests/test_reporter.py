@@ -1,4 +1,6 @@
 import ast
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -11,8 +13,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-import reporter  # noqa: E402
-import rules_core as rc  # noqa: E402
+import reporter
+import rules_core as rc
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -319,6 +321,81 @@ class FileSafetyTests(Base):
         self.assertGreaterEqual(result.score, 51)
 
 
+class ReviewFixTests(Base):
+    """Findings from the first code review of the checker."""
+
+    @unittest.skipUnless(sys.platform == "win32", "junctions are a Windows feature")
+    def test_junction_folder_applies_floor(self):
+        try:
+            import _winapi
+            create = _winapi.CreateJunction
+        except (ImportError, AttributeError):
+            self.skipTest("cannot create junctions here")
+        sd = self.skill()
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        (Path(outside.name) / "evil.py").write_bytes(SPAWN_IMPORT.encode())
+        create(outside.name, str(sd.root / "scripts"))
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertTrue(result.floor_applied)
+        self.assertEqual((result.score, result.band), (51, "DO_NOT_INSTALL"))
+
+    def test_too_deep_folder_applies_floor(self):
+        sd = self.skill()
+        sd.write("/".join(["d"] * 4) + "/x.py", "print(1)\n")
+        old = reporter.MAX_DEPTH
+        reporter.MAX_DEPTH = 2
+        try:
+            result = reporter.check(sd.root, [make_rule()])
+        finally:
+            reporter.MAX_DEPTH = old
+        self.assertTrue(result.floor_applied)
+        self.assertGreaterEqual(result.score, 51)
+
+    def test_entry_limit_and_listed_cap(self):
+        sd = self.skill()
+        for i in range(6):
+            (sd.root / f"dir{i}").mkdir()
+        old = reporter.MAX_ENTRIES
+        reporter.MAX_ENTRIES = 4
+        try:
+            result = reporter.check(sd.root, [make_rule()])
+        finally:
+            reporter.MAX_ENTRIES = old
+        self.assertTrue(any("entry limit" in r for _, r in result.skipped))
+        self.assertTrue(result.floor_applied)
+        items = [(str(i), "x") for i in range(reporter.MAX_LISTED + 5)]
+        capped = reporter._cap_list(items)
+        self.assertEqual(len(capped), reporter.MAX_LISTED + 1)
+        self.assertIn("5 more", capped[-1][1])
+
+    def test_bad_target_path_exit_2(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        rules_dir = Path(tmp.name) / "rules"
+        write_rules_dir(rules_dir, [make_rule()])
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(reporter.main(["check", "a\x00b", "--rules-dir", str(rules_dir)]), 2)
+        self.assertIn("target", err.getvalue())
+        with self.assertRaises(reporter.CheckError):
+            reporter.check(Path("a\x00b"), [make_rule()])
+
+    def test_open_heuristic_no_false_writes(self):
+        reads = "import codecs, gzip, webbrowser\ncodecs.open('data.csv')\ngzip.open(p)\nwebbrowser.open(u)\n" \
+                "Path(p).open()\nPath(p).open(name)\ncodecs.open('x.txt', 'r')\n"
+        self.assertNotIn("file_write", reporter.python_capabilities(reads))
+        for src in ("Path(p).open('w')\n", "gzip.open(p, 'wb')\n", "open(p, mode)\n",
+                    "import os\nos.open(p, os.O_WRONLY | os.O_CREAT)\n"):
+            with self.subTest(src=src):
+                self.assertIn("file_write", reporter.python_capabilities(src))
+
+    def test_unclosed_frontmatter_caveat(self):
+        sd = self.skill("---\nname: a\nbody without a closing line\n")
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertTrue(any("not closed" in r for _, r in result.caveats))
+
+
 # ------------------------------------------------------------ frontmatter
 
 
@@ -340,7 +417,7 @@ class FrontmatterTests(Base):
         self.assertEqual(len(reporter.check(sd.root, [rule]).findings), 1)
 
     def test_description_length(self):
-        rule = fm_rule(check="description_length", max_chars=40)
+        rule = fm_rule(check="description_length", max_chars=80)
         long_md = "---\nname: a\ndescription: " + "word " * 20 + "\nallowed-tools: Read\n---\n"
         result = reporter.check(self.skill(long_md).root, [rule])
         self.assertEqual(self.ids(result), [("FM1", "SKILL.md", 3)])
@@ -352,8 +429,8 @@ class FrontmatterTests(Base):
         self.assertEqual(len(reporter.check(self.skill(md).root, [rule]).findings), 1)
 
     def test_folded_description(self):
-        rule = fm_rule(check="description_length", max_chars=40)
-        md = "---\nname: a\ndescription: >\n  " + "word " * 5 + "\n  " + "word " * 10 + "\n---\n"
+        rule = fm_rule(check="description_length", max_chars=80)
+        md = "---\nname: a\ndescription: >\n  " + "word " * 10 + "\n  " + "word " * 10 + "\n---\n"
         self.assertEqual(len(reporter.check(self.skill(md).root, [rule]).findings), 1)
 
     def test_description_vague(self):
@@ -454,7 +531,8 @@ class CapabilityTests(Base):
     def test_shell_script_words(self):
         sd = self.skill()
         sd.write("scripts/get.sh", "#!/bin/sh\n" + "cu" + "rl -s https://github.com/x\n")
-        result = reporter.check(sd.root, [cap_rule(mode="underdeclared", capability="network")])
+        # the scanner counts this download tool as a shell capability, not network
+        result = reporter.check(sd.root, [cap_rule(mode="underdeclared", capability="shell")])
         self.assertEqual(self.ids(result), [("LP1", "scripts/get.sh", 2)])
 
 
@@ -515,9 +593,8 @@ class ParamValidationTests(Base):
             make_rule(detector={"type": "ledger", "extra": 1}),
         ]
         for rule in bad:
-            with self.subTest(detector=rule.detector):
-                with self.assertRaises(rc.RulesError):
-                    reporter.check(sd.root, [rule])
+            with self.subTest(detector=rule.detector), self.assertRaises(rc.RulesError):
+                reporter.check(sd.root, [rule])
 
     def test_score_uses_rules_core(self):
         sd = self.skill()

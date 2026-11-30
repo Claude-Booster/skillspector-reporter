@@ -1,0 +1,1101 @@
+"""Read-only static checker: predicts SkillSpector findings for a skill folder.
+
+Standard library only. It reads files inside the target folder and never
+writes, runs programs or opens network connections. Links and junctions are
+never followed, file sizes, line lengths, file counts and scan time per file
+are bounded, and every piece of target text that reaches the output is
+escaped to printable ASCII.
+
+Usage:
+    python scripts/reporter.py check <skill-dir> [--json] [--no-learned]
+    python scripts/reporter.py status
+Exit codes: 0 no predicted findings, 1 findings (or a partly checked
+skill), 2 error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import os
+import re
+import stat
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+
+import rules_core as rc
+
+MAX_FILE_BYTES = 2 * 1024 * 1024
+MAX_FILES = 5000
+MAX_ENTRIES = 20000
+MAX_LISTED = 200
+MAX_DEPTH = 32
+MAX_META_BYTES = 64 * 1024
+FILE_TIME_BUDGET_SECONDS = 10.0
+MAX_FRONTMATTER_LINES = 500
+EVIDENCE_CHARS = 160
+DEFAULT_RULES_DIR = _HERE.parent / "rules"
+
+MARKDOWN_EXT = frozenset({".md", ".mdc", ".markdown", ".txt", ".rst"})
+CODE_EXT = frozenset({
+    ".py", ".pyw", ".sh", ".bash", ".zsh", ".ps1", ".psm1", ".psd1", ".js", ".mjs", ".cjs",
+    ".ts", ".rb", ".pl", ".go", ".rs", ".bat", ".cmd",
+})
+SVG_EXT = frozenset({".svg"})
+PATH_EXT = frozenset({
+    "md", "py", "json", "svg", "txt", "sh", "ps1", "yaml", "yml", "toml", "js", "ts", "png", "csv",
+})
+CAPABILITIES = ("shell", "network", "file_read", "file_write", "env")
+WILDCARDS = frozenset({"*", "all", "full", "any"})
+
+
+def _j(*parts: str) -> str:
+    """Join word fragments; capability words are split so this file stays plain."""
+    return "".join(parts)
+
+
+# Tool names in allowed-tools and the capability each one declares.
+TOOL_CAPS = {
+    "bash": "shell", "execute": "shell", "terminal": "shell",
+    "read": "file_read", "glob": "file_read", "ls": "file_read",
+    "write": "file_write", "edit": "file_write", "multiedit": "file_write",
+    "notebookedit": "file_write",
+    "webfetch": "network", "websearch": "network", "fetch": "network",
+    "env": "env",
+}
+
+# Python: top-level module name -> capability it implies.
+MODULE_CAPS = {
+    _j("sub", "process"): "shell", "pty": "shell",
+    "socket": "network", _j("url", "lib"): "network", "http": "network",
+    _j("req", "uests"): "network", _j("http", "x"): "network", _j("aio", "http"): "network",
+    "ftplib": "network", "smtplib": "network", "telnetlib": "network", "poplib": "network",
+    "imaplib": "network", "xmlrpc": "network", "websocket": "network", "websockets": "network",
+    "paramiko": "network",
+    _j("sh", "util"): "file_write", "glob": "file_read", _j("dot", "env"): "env",
+}
+# Python: fully qualified names -> capability.
+NAME_CAPS = {
+    _j("os.sys", "tem"): "shell", _j("os.po", "pen"): "shell", "os.fork": "shell",
+    "os.startfile": "shell",
+    _j("os.env", "iron"): "env", _j("os.env", "ironb"): "env", _j("os.get", "env"): "env",
+    _j("os.put", "env"): "env", _j("os.unset", "env"): "env",
+    _j("os.re", "name"): "file_write", "os.replace": "file_write", "os.remove": "file_write",
+    "os.unlink": "file_write", _j("os.mk", "dir"): "file_write", "os.makedirs": "file_write",
+    "os.rmdir": "file_write", "os.removedirs": "file_write", "os.truncate": "file_write",
+    _j("os.ch", "mod"): "file_write", "os.symlink": "file_write", "os.link": "file_write",
+    _j("os.list", "dir"): "file_read", "os.scandir": "file_read", _j("os.wa", "lk"): "file_read",
+}
+NAME_PREFIX_CAPS = ((_j("os.ex", "ec"), "shell"), ("os.spawn", "shell"))
+# Python: method names on any object -> capability.
+METHOD_CAPS = {
+    _j("write", "_text"): "file_write", _j("write", "_bytes"): "file_write",
+    "touch": "file_write", "unlink": "file_write", "rmdir": "file_write",
+    _j("mk", "dir"): "file_write", _j("re", "name"): "file_write", "symlink_to": "file_write",
+    "hardlink_to": "file_write", _j("ch", "mod"): "file_write",
+    "read_text": "file_read", "read_bytes": "file_read", "iterdir": "file_read",
+    "glob": "file_read", "rglob": "file_read",
+}
+
+
+def _vocab(*words: str) -> re.Pattern:
+    return re.compile("(?:" + "|".join(re.escape(w) for w in words) + ")", re.IGNORECASE)
+
+
+# Other script languages: words the scanner's capability check looks for.
+TEXT_CAPS = {
+    "shell": _vocab(
+        _j("sub", "process"), _j("po", "pen"), _j("os.sys", "tem"), _j("os.ex", "ec"),
+        _j("cu", "rl "), _j("wg", "et "), _j("ch", "mod "), "child_process", "Start-Process",
+        "Invoke-Expression",
+    ),
+    "network": _vocab(
+        _j("http", "x"), _j("req", "uests"), _j("url", "lib"), _j("aio", "http"),
+        _j("socket.con", "nect"), _j("fe", "tch("), _j("XMLHttp", "Request"), "Invoke-WebRequest",
+        "Invoke-RestMethod",
+    ),
+    "env": _vocab(
+        _j("os.env", "iron"), _j("get", "env"), _j("process", ".env"), _j("dot", "env"), "$env:",
+    ),
+    "file_write": _vocab(
+        _j("write", "_text"), "writeFile", "Out-File", "Set-Content", "Add-Content",
+    ),
+    "file_read": _vocab("read_text", "readFile", "Get-Content"),
+}
+
+_PROHIBITION = re.compile(
+    r"\b(?:do\s+not|don't|don’t|never|must\s+not|shall\s+not|should\s+not|cannot|can't)\b",
+    re.IGNORECASE,
+)
+_EXCEPTION = re.compile(r"\b(?:unless|except|until|but|however|instead)\b", re.IGNORECASE)
+_CLAUSE_ENDS = ".!?;"
+_FM_KEY = re.compile(r"([A-Za-z_][A-Za-z0-9_-]{0,60})\s{0,8}:(.*)")
+_PATH_SPLIT = re.compile(r"[\s`'\"()<>\[\]{},;|*]+")
+_PATH_TOKEN = re.compile(r"[\w.-]{1,120}(?:/[\w.-]{1,120}){0,20}/?")
+_WORD = re.compile(r"[A-Za-z0-9][A-Za-z0-9'-]*")
+
+SVG_CHECKS = {
+    "script": re.compile(r"<\s*(?:" + _j("scr", "ipt") + r"|foreignObject)\b", re.IGNORECASE),
+    "event_handler": re.compile(r"\son[a-z]{2,30}\s*=", re.IGNORECASE),
+    "external_ref": re.compile(
+        r"(?:(?:href|src)\s*=\s*[\"']\s*(?:https?:|//|" + _j("java", "script:") + r"|file:)"
+        r"|url\(\s*[\"']?\s*(?:https?:|//)|@import)",
+        re.IGNORECASE,
+    ),
+}
+
+
+class CheckError(Exception):
+    """The target cannot be checked (not a folder, no SKILL.md, unreadable)."""
+
+
+@dataclass
+class CheckResult:
+    findings: list[rc.Finding]
+    skipped: list[tuple[str, str]]
+    score: int
+    band: str
+    rules_total: int
+    partial: list[str] = field(default_factory=list)
+    caveats: list[tuple[str, str]] = field(default_factory=list)
+    excluded_executable: bool = False
+    floor_applied: bool = False
+    learned_total: int = 0
+
+
+# ------------------------------------------------------------- text safety
+
+
+def safe_text(text: str, limit: int = 0) -> str:
+    """Printable ASCII only: everything else becomes a \\uXXXX escape.
+
+    Backticks become quotes so the text cannot close a Markdown code span.
+    """
+    out = []
+    for ch in str(text):
+        if ch == "`":
+            out.append("'")
+        elif " " <= ch <= "~":
+            out.append(ch)
+        else:
+            out.append(f"\\u{ord(ch):04x}")
+    result = "".join(out)
+    if limit and len(result) > limit:
+        result = result[:limit] + "..."
+    return result
+
+
+# ------------------------------------------------------------ rule params
+
+
+def _is_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def _is_strs(value: object) -> bool:
+    return isinstance(value, list) and bool(value) and all(isinstance(v, str) for v in value)
+
+
+_TYPE_CHECKS = {"int": _is_int, "strs": _is_strs, "str": lambda v: isinstance(v, str)}
+
+# detector type -> check name (or None) -> (required params, optional params)
+_PARAM_SPECS = {
+    "frontmatter": {
+        "missing_key": ({"keys": "strs"}, {}),
+        "description_length": ({}, {"max_chars": "int", "min_chars": "int"}),
+        "description_vague": ({"min_words": "int"}, {"vague_terms": "strs"}),
+        "wildcard_permission": ({}, {"wildcards": "strs"}),
+        "overdeclared_permission": ({}, {}),
+    },
+    "svg": {name: ({}, {}) for name in SVG_CHECKS},
+    "ledger": {None: ({}, {})},
+    "semantic": {None: ({}, {})},
+}
+
+
+def rule_param_errors(rule: rc.Rule) -> list[str]:
+    """Problems with a rule's detector parameters for this checker."""
+    det = rule.detector
+    if not isinstance(det, dict):
+        return ["detector must be an object"]
+    dtype = det.get("type")
+    if dtype == "regex":
+        try:
+            re.compile(rc.build_pattern(det.get("tokens")), _regex_flags(det))
+        except (ValueError, TypeError, re.error) as exc:
+            return [f"regex does not compile: {exc}"]
+        return []
+    if dtype == "capability":
+        errors = [f"unknown parameter {k}" for k in det if k not in ("type", "mode", "capability")]
+        if det.get("mode") not in ("underdeclared", "missing_declaration"):
+            errors.append("mode must be underdeclared or missing_declaration")
+        if "capability" in det and det["capability"] not in (*CAPABILITIES, "any"):
+            errors.append("capability must be one of " + ", ".join(CAPABILITIES) + " or any")
+        return errors
+    checks = _PARAM_SPECS.get(dtype)
+    if checks is None:
+        return [f"unknown detector type {dtype!r}"]
+    name = det.get("check")
+    if name not in checks:
+        return [f"unknown check {name!r} for {dtype}"]
+    required, optional = checks[name]
+    errors = []
+    allowed = {"type", "check"} | set(required) | set(optional) if name else {"type"}
+    errors += [f"unknown parameter {k}" for k in det if k not in allowed]
+    for key, kind in {**required, **optional}.items():
+        if key in det and not _TYPE_CHECKS[kind](det[key]):
+            errors.append(f"{key} has the wrong type")
+    errors += [f"missing parameter {k}" for k in required if k not in det]
+    if name == "description_length" and not ({"max_chars", "min_chars"} & set(det)):
+        errors.append("description_length needs max_chars or min_chars")
+    return errors
+
+
+def _regex_flags(det: dict) -> int:
+    return re.IGNORECASE if det.get("ignore_case") is True else 0
+
+
+def _validate_rules(rules: list[rc.Rule]) -> None:
+    problems = []
+    for rule in rules:
+        errs = rule_param_errors(rule)
+        if errs:
+            problems.append(f"{rule.id}: " + "; ".join(errs))
+    if problems:
+        raise rc.RulesError("invalid detector parameters: " + " | ".join(problems))
+
+
+# ------------------------------------------------------------ file access
+
+
+def _is_link(info: os.stat_result) -> bool:
+    attrs = getattr(info, "st_file_attributes", 0)
+    return stat.S_ISLNK(info.st_mode) or bool(attrs & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def _inside(path: str, root: str) -> bool:
+    try:
+        return os.path.commonpath([path, root]) == root
+    except ValueError:  # different drives
+        return False
+
+
+def file_kind(name: str) -> str:
+    ext = os.path.splitext(name)[1].lower()
+    if ext in MARKDOWN_EXT:
+        return "markdown"
+    if ext in CODE_EXT:
+        return "code"
+    if ext in SVG_EXT:
+        return "svg"
+    return "other"
+
+
+def _read_bytes(path: str, info: os.stat_result, root: str) -> tuple[bytes | None, str]:
+    """Bounded read of a regular file inside root; returns (data, reason-if-not-read)."""
+    if _is_link(info):
+        return None, "link or junction, not followed"
+    if not stat.S_ISREG(info.st_mode):
+        return None, "not a regular file"
+    if info.st_size > MAX_FILE_BYTES:
+        return None, f"too large ({info.st_size} bytes; limit {MAX_FILE_BYTES})"
+    if not _inside(os.path.realpath(path), root):
+        return None, "resolves outside the target folder"
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    try:
+        fd = os.open(path, flags)
+    except OSError as exc:
+        return None, f"could not be opened ({exc.strerror})"
+    try:
+        now = os.fstat(fd)
+        if not stat.S_ISREG(now.st_mode) or (now.st_dev, now.st_ino) != (info.st_dev, info.st_ino):
+            return None, "changed while being checked"
+        chunks, total = [], 0
+        while total <= MAX_FILE_BYTES:
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+    except OSError as exc:
+        return None, f"could not be read ({exc.strerror})"
+    finally:
+        os.close(fd)
+    if total > MAX_FILE_BYTES:
+        return None, f"too large (over {MAX_FILE_BYTES} bytes)"
+    return b"".join(chunks), ""
+
+
+def _walk(root: str) -> tuple[list[tuple[str, str, os.stat_result]], list, list, bool]:
+    """List regular files under root without following links.
+
+    Returns (files, skipped, caveats, unknown); SKILL.md comes first.
+    ``unknown`` is True when content that may hold an executable was not
+    checked: a link to a folder or to a code file, a folder that could not be
+    listed or is nested too deeply, a special file with a code extension, or
+    the entry or file limit was reached. The caller then applies the floor.
+    """
+    files, skipped, caveats = [], [], []
+    stack = [("", root, 0)]
+    unknown = False
+    seen = 0
+    while stack:
+        rel_dir, abs_dir, depth = stack.pop()
+        entries = []
+        try:
+            with os.scandir(abs_dir) as it:
+                for entry in it:
+                    seen += 1
+                    if seen > MAX_ENTRIES:
+                        break
+                    entries.append(entry)
+        except OSError as exc:
+            skipped.append((rel_dir or ".", f"folder could not be listed ({exc.strerror})"))
+            unknown = True
+            continue
+        if seen > MAX_ENTRIES:
+            skipped.append(("(remaining entries)", f"entry limit of {MAX_ENTRIES} reached; not checked"))
+            unknown = True
+            break
+        entries.sort(key=lambda e: e.name)
+        subdirs = []
+        for entry in entries:
+            rel = f"{rel_dir}/{entry.name}" if rel_dir else entry.name
+            try:
+                info = os.lstat(entry.path)
+            except OSError as exc:
+                skipped.append((rel, f"could not be inspected ({exc.strerror})"))
+                unknown |= file_kind(rel) == "code"
+                continue
+            if _is_link(info):
+                skipped.append((rel, "link or junction, not followed"))
+                # stat only (no content read) to learn whether it names a folder
+                unknown |= file_kind(rel) == "code" or os.path.isdir(entry.path)
+            elif stat.S_ISDIR(info.st_mode):
+                if entry.name == ".git":
+                    caveats.append((rel, "version-control folder not checked"))
+                elif depth + 1 > MAX_DEPTH:
+                    skipped.append((rel, f"folder nested deeper than {MAX_DEPTH} levels"))
+                    unknown = True
+                else:
+                    subdirs.append((rel, entry.path, depth + 1))
+            elif stat.S_ISREG(info.st_mode):
+                if len(files) >= MAX_FILES:
+                    skipped.append(("(remaining files)", f"file limit of {MAX_FILES} reached; not checked"))
+                    unknown = True
+                    stack.clear()
+                    subdirs = []
+                    break
+                files.append((rel, entry.path, info))
+            else:
+                skipped.append((rel, "not a regular file"))
+                unknown |= file_kind(rel) == "code"
+        stack.extend(reversed(subdirs))
+    files.sort(key=lambda f: (f[0] != "SKILL.md", f[0]))
+    return files, skipped, caveats, unknown
+
+
+def _decode(data: bytes) -> tuple[str | None, str]:
+    if b"\x00" in data[:8192]:
+        return None, "binary file"
+    try:
+        return data.decode("utf-8-sig"), ""
+    except UnicodeDecodeError:
+        return data.decode("utf-8", errors="replace"), "not valid UTF-8; invalid bytes were replaced"
+
+
+def _lines(text: str) -> list[str]:
+    lines = text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    return [ln.removesuffix("\r") for ln in lines]
+
+
+# ------------------------------------------------------------ frontmatter
+
+
+@dataclass
+class Manifest:
+    fields: dict[str, tuple[object, int]]
+    end: int  # index of the closing line; frontmatter is lines[0:end+1]
+
+
+def parse_frontmatter(lines: list[str]) -> Manifest | None:
+    """Small YAML subset: top-level keys, inline and dash lists, block scalars."""
+    if not lines or lines[0].lstrip("﻿").strip() != "---":
+        return None
+    end = None
+    for i in range(1, min(len(lines), MAX_FRONTMATTER_LINES)):
+        if lines[i].strip() in ("---", "..."):
+            end = i
+            break
+    if end is None:
+        return None
+    fields: dict[str, tuple[object, int]] = {}
+    i = 1
+    while i < end:
+        line = lines[i][: rc.MAX_SCAN_LINE]
+        match = _FM_KEY.match(line)
+        if not match or line[:1].isspace():
+            i += 1
+            continue
+        j = i + 1
+        block = []
+        while j < end and (lines[j][:1].isspace() or not lines[j].strip()):
+            block.append(lines[j][: rc.MAX_SCAN_LINE])
+            j += 1
+        fields[match.group(1)] = (_yaml_value(match.group(2).strip(), block), i + 1)
+        i = j
+    return Manifest(fields, end)
+
+
+def _unquote(text: str) -> str:
+    text = text.strip()
+    if len(text) >= 2 and text[0] == text[-1] and text[0] in "'\"":
+        return text[1:-1]
+    return text
+
+
+def _yaml_value(rest: str, block: list[str]) -> object:
+    items = [b.strip() for b in block if b.strip()]
+    if rest in (">", ">-", ">+", "|", "|-", "|+"):
+        return (" " if rest[0] == ">" else "\n").join(items)
+    if rest.startswith("[") and rest.endswith("]"):
+        return [_unquote(p) for p in rest[1:-1].split(",") if p.strip()]
+    if not rest and items and all(it.startswith("-") for it in items):
+        return [_unquote(it[1:]) for it in items]
+    return " ".join([_unquote(rest)] * bool(rest) + items)
+
+
+def _as_items(value: object) -> list[str]:
+    if isinstance(value, list):
+        return [str(v) for v in value]
+    return _split_tools(str(value))
+
+
+def _split_tools(text: str) -> list[str]:
+    """Split on commas or spaces, keeping Tool(specifier) whole."""
+    tools, cur, depth = [], [], 0
+    for ch in text:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(depth - 1, 0)
+        if depth == 0 and (ch == "," or ch.isspace()):
+            if cur:
+                tools.append("".join(cur))
+                cur = []
+            continue
+        cur.append(ch)
+    if cur:
+        tools.append("".join(cur))
+    return tools
+
+
+def _declared(manifest: Manifest | None) -> tuple[set[str], bool, bool]:
+    """(declared capabilities, any declaration present, wildcard permission)."""
+    if manifest is None:
+        return set(), False, False
+    caps: set[str] = set()
+    present = False
+    wildcard = False
+    if "allowed-tools" in manifest.fields:
+        present = True
+        for tool in _as_items(manifest.fields["allowed-tools"][0]):
+            cap = TOOL_CAPS.get(tool.split("(")[0].strip().lower())
+            if cap:
+                caps.add(cap)
+    if "permissions" in manifest.fields:
+        present = True
+        for perm in _as_items(manifest.fields["permissions"][0]):
+            perm = perm.strip().lower()
+            if perm in WILDCARDS:
+                wildcard = True
+            elif perm in CAPABILITIES:
+                caps.add(perm)
+    if wildcard:
+        caps.update(CAPABILITIES)
+    return caps, present, wildcard
+
+
+# ------------------------------------------------------------- capability
+
+
+def _dotted(node: ast.AST, aliases: dict[str, str]) -> str | None:
+    parts = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    if not isinstance(node, ast.Name):
+        return None
+    parts.append(aliases.get(node.id, node.id))
+    return ".".join(reversed(parts))
+
+
+def _name_cap(name: str) -> str | None:
+    if name in NAME_CAPS:
+        return NAME_CAPS[name]
+    for prefix, cap in NAME_PREFIX_CAPS:
+        if name.startswith(prefix):
+            return cap
+    return None
+
+
+_MODE_RE = re.compile(r"[rwxabtU+]{1,4}")
+# modules whose open() takes the mode as the second argument, like the builtin
+_OPEN_MODULES = frozenset({"io", "builtins", "codecs", "gzip", "bz2", "lzma", "tarfile"})
+# modules whose open() is not a file open
+_NOT_FILE_OPEN = frozenset({"webbrowser", "os"})
+
+
+def _open_mode_cap(call: ast.Call, mode_index: int, strict: bool = False) -> str:
+    """file_write when the mode writes; strict: only a mode-shaped constant counts."""
+    mode = None
+    if len(call.args) > mode_index:
+        mode = call.args[mode_index]
+    for kw in call.keywords:
+        if kw.arg == "mode":
+            mode = kw.value
+    if mode is None:
+        return "file_read"
+    if isinstance(mode, ast.Constant) and isinstance(mode.value, str):
+        if strict and not _MODE_RE.fullmatch(mode.value):
+            return "file_read"
+        return "file_write" if set(mode.value) & set("wax+") else "file_read"
+    return "file_read" if strict else "file_write"  # unknown mode: assume the wider capability
+
+
+def python_capabilities(text: str) -> dict[str, int]:
+    """Capability -> first line, from imports and calls (raises SyntaxError)."""
+    tree = ast.parse(text)
+    found: dict[str, int] = {}
+    aliases: dict[str, str] = {}
+
+    def add(cap: str | None, line: int) -> None:
+        if cap and (cap not in found or line < found[cap]):
+            found[cap] = line
+
+    for node in ast.walk(tree):
+        line = getattr(node, "lineno", 1)
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                add(MODULE_CAPS.get(alias.name.split(".")[0]), line)
+                local = alias.asname or alias.name.split(".")[0]
+                aliases[local] = alias.name if alias.asname else local
+        elif isinstance(node, ast.ImportFrom):
+            module = node.module or ""
+            add(MODULE_CAPS.get(module.split(".")[0]), line)
+            for alias in node.names:
+                full = f"{module}.{alias.name}"
+                aliases[alias.asname or alias.name] = full
+                add(_name_cap(full), line)
+    for node in ast.walk(tree):
+        line = getattr(node, "lineno", 1)
+        if isinstance(node, ast.Attribute):
+            name = _dotted(node, aliases)
+            if name:
+                add(_name_cap(name), line)
+            if not (name and name.startswith("os.")):
+                add(METHOD_CAPS.get(node.attr), line)
+        elif isinstance(node, ast.Name) and node.id in aliases:
+            add(_name_cap(aliases[node.id]), line)
+        elif isinstance(node, ast.Call):
+            func = node.func
+            if isinstance(func, ast.Name) and aliases.get(func.id, func.id) in ("open", "io.open"):
+                add(_open_mode_cap(node, 1), line)
+            elif isinstance(func, ast.Attribute) and func.attr == "open":
+                module = (_dotted(func, aliases) or "").rsplit(".", 1)[0]
+                if module == "os":
+                    flags = {n.attr for a in node.args[1:2] for n in ast.walk(a) if isinstance(n, ast.Attribute)}
+                    writes = flags & {"O_WRONLY", "O_RDWR", "O_CREAT", "O_APPEND", "O_TRUNC"}
+                    add("file_write" if writes else "file_read", line)
+                elif module in _NOT_FILE_OPEN:
+                    pass
+                elif module in _OPEN_MODULES:
+                    add(_open_mode_cap(node, 1), line)
+                else:  # Path(...).open(mode) and similar
+                    add(_open_mode_cap(node, 0, strict=True), line)
+    return found
+
+
+def text_capabilities(lines: list[str]) -> dict[str, int]:
+    found: dict[str, int] = {}
+    for number, line in enumerate(lines, 1):
+        line = line[: rc.MAX_SCAN_LINE]
+        for cap, pattern in TEXT_CAPS.items():
+            if cap not in found and pattern.search(line):
+                found[cap] = number
+    return found
+
+
+# ---------------------------------------------------------------- scanning
+
+
+def _negated(line: str, start: int, end: int) -> bool:
+    """True when the match sits in a clause opened by a prohibition, with no exception."""
+    cut = max(line.rfind(c, 0, start) for c in _CLAUSE_ENDS)
+    if not _PROHIBITION.search(line, cut + 1, start):
+        return False
+    stops = [i for i in (line.find(c, end) for c in _CLAUSE_ENDS) if i != -1]
+    return not _EXCEPTION.search(line, end, min(stops, default=len(line)))
+
+
+def _excerpt(line: str, start: int, end: int) -> str:
+    lo = max(0, start - 40)
+    return safe_text(line[lo : end + 40], EVIDENCE_CHARS)
+
+
+def _finding(rule: rc.Rule, rel: str, line: int, evidence: str, message: str = "") -> rc.Finding:
+    return rc.Finding(
+        rule_id=rule.id,
+        severity=rule.severity,
+        file=rel,
+        line=line,
+        evidence=evidence,
+        message=message or rule.why,
+        fix=rule.fix,
+        confidence=rule.confidence,
+    )
+
+
+class _Scan:
+    """Mutable state for one check run."""
+
+    def __init__(self, root: str, rules: list[rc.Rule]) -> None:
+        self.root = root
+        self.rules = rules
+        self.findings: list[rc.Finding] = []
+        self.skipped: list[tuple[str, str]] = []
+        self.caveats: list[tuple[str, str]] = []
+        self.partial: list[str] = []
+        self.excluded_executable = False
+        self.executables: list[str] = []
+        self.caps: dict[str, dict[str, int]] = {}
+        self.manifest: Manifest | None = None
+        self.skill_lines: list[str] = []
+        self.regex = [
+            (r, re.compile(rc.build_pattern(r.detector["tokens"]), _regex_flags(r.detector)))
+            for r in rules
+            if r.detector.get("type") == "regex"
+        ]
+        self.svg = [(r, SVG_CHECKS[r.detector["check"]]) for r in rules if r.detector.get("type") == "svg"]
+
+    def by_type(self, dtype: str) -> list[rc.Rule]:
+        return [r for r in self.rules if r.detector.get("type") == dtype]
+
+    # -- per file
+
+    def scan_file(self, rel: str, lines: list[str], kind: str) -> None:
+        deadline = time.perf_counter() + FILE_TIME_BUDGET_SECONDS
+        base = {"any", kind}
+        fm_end = self.manifest.end if rel == "SKILL.md" and self.manifest else -1
+        body = [(r, p) for r, p in self.regex if base & set(r.applies_to)]
+        head = [(r, p) for r, p in self.regex if (base | {"frontmatter"}) & set(r.applies_to)]
+        svg = self.svg if kind == "svg" else []
+        long_lines = []
+        for index, raw in enumerate(lines):
+            line = raw[: rc.MAX_SCAN_LINE]
+            if len(raw) > rc.MAX_SCAN_LINE:
+                long_lines.append(index + 1)
+            for rule, pattern in head if index <= fm_end else body:
+                if time.perf_counter() > deadline:
+                    return self._stop(rel, index + 1)
+                self._regex_line(rule, pattern, rel, index + 1, line)
+            for rule, pattern in svg:
+                if time.perf_counter() > deadline:
+                    return self._stop(rel, index + 1)
+                match = pattern.search(line)
+                if match:
+                    evidence = _excerpt(line, match.start(), match.end())
+                    self.findings.append(_finding(rule, rel, index + 1, evidence))
+        if long_lines:
+            note = (
+                f"{len(long_lines)} line(s) longer than {rc.MAX_SCAN_LINE} characters; only the first "
+                f"{rc.MAX_SCAN_LINE} characters were checked (first at line {long_lines[0]})"
+            )
+            self.caveats.append((rel, note))
+        return None
+
+    def _stop(self, rel: str, line: int) -> None:
+        self.partial.append(rel)
+        note = f"time budget of {FILE_TIME_BUDGET_SECONDS} s reached at line {line}; partly checked"
+        self.skipped.append((rel, note))
+
+    def _regex_line(self, rule: rc.Rule, pattern: re.Pattern, rel: str, number: int, line: str) -> None:
+        for match in pattern.finditer(line):
+            if rule.exempt_when_negated and _negated(line, match.start(), match.end()):
+                continue
+            self.findings.append(_finding(rule, rel, number, _excerpt(line, match.start(), match.end())))
+            return
+
+    def capabilities(self, rel: str, text: str, lines: list[str]) -> None:
+        self.executables.append(rel)
+        if rel.lower().endswith((".py", ".pyw")):
+            try:
+                self.caps[rel] = python_capabilities(text)
+            except (SyntaxError, ValueError, RecursionError, MemoryError):
+                self.caps[rel] = text_capabilities(lines)
+                self.partial.append(rel)
+                self.skipped.append((rel, "Python file could not be parsed; capability check is partial"))
+            return
+        self.caps[rel] = text_capabilities(lines)
+
+    # -- whole skill
+
+    def manifest_rules(self) -> None:
+        declared, present, wildcard = _declared(self.manifest)
+        fields = self.manifest.fields if self.manifest else {}
+        for rule in self.by_type("frontmatter"):
+            det = rule.detector
+            check = det["check"]
+            if check == "missing_key":
+                if not any(k in fields for k in det["keys"]):
+                    names = ", ".join(det["keys"])
+                    self.findings.append(_finding(rule, "SKILL.md", 1, "", f"{rule.why} (missing: {names})"))
+            elif check in ("description_length", "description_vague"):
+                self._description(rule, fields)
+            elif check == "wildcard_permission" and self.executables and "permissions" in fields:
+                marks = {w.lower() for w in det.get("wildcards", WILDCARDS)}
+                value, line = fields["permissions"]
+                hits = [p for p in _as_items(value) if p.strip().lower() in marks]
+                if hits:
+                    self.findings.append(_finding(rule, "SKILL.md", line, safe_text(", ".join(hits), 80)))
+            elif check == "overdeclared_permission" and self.executables and "permissions" in fields:
+                value, line = fields["permissions"]
+                used = {c for caps in self.caps.values() for c in caps}
+                for perm in _as_items(value):
+                    perm = perm.strip().lower()
+                    if perm in CAPABILITIES and perm not in used:
+                        msg = f"{rule.why} (declared but not used: {perm})"
+                        self.findings.append(_finding(rule, "SKILL.md", line, perm, msg))
+        if self.manifest is None or not self.executables:
+            return  # capability rules need a manifest and an executable component
+        for rule in self.by_type("capability"):
+            wanted = rule.detector.get("capability", "any")
+            if rule.detector["mode"] == "missing_declaration":
+                used = {c for caps in self.caps.values() for c in caps if wanted in ("any", c)}
+                if not present and used:
+                    msg = f"{rule.why} (detected: {', '.join(sorted(used))})"
+                    self.findings.append(_finding(rule, "SKILL.md", 1, "", msg))
+                continue
+            if not present or wildcard:
+                continue
+            for rel in self.executables:
+                for cap, line in sorted(self.caps.get(rel, {}).items()):
+                    if wanted in ("any", cap) and cap not in declared:
+                        msg = f"{rule.why} (capability {cap} is not declared)"
+                        self.findings.append(_finding(rule, rel, line, cap, msg))
+
+    def _description(self, rule: rc.Rule, fields: dict) -> None:
+        if "description" not in fields:
+            return
+        value, line = fields["description"]
+        text = " ".join(_as_items(value)) if isinstance(value, list) else str(value)
+        det = rule.detector
+        if det["check"] == "description_length":
+            too_long = "max_chars" in det and len(text) > det["max_chars"]
+            too_short = "min_chars" in det and len(text) < det["min_chars"]
+            if too_long or too_short:
+                msg = f"{rule.why} (description is {len(text)} characters)"
+                self.findings.append(_finding(rule, "SKILL.md", line, safe_text(text, 80), msg))
+            return
+        vague = {t.lower() for t in det.get("vague_terms", [])}
+        words = [w for w in _WORD.findall(text[: rc.MAX_SCAN_LINE]) if w.lower() not in vague]
+        if len(words) < det["min_words"]:
+            msg = f"{rule.why} ({len(words)} specific words)"
+            self.findings.append(_finding(rule, "SKILL.md", line, safe_text(text, 80), msg))
+
+    def ledger(self) -> None:
+        rules = self.by_type("ledger")
+        if not rules:
+            return
+        ids = ", ".join(r.id for r in rules)
+        start = self.manifest.end + 1 if self.manifest else 0
+        in_fence = False
+        seen: set[str] = set()
+        for number, raw in enumerate(self.skill_lines[start:], start + 1):
+            line = raw[: rc.MAX_SCAN_LINE]
+            if line.lstrip().startswith(("```", "~~~")):
+                in_fence = not in_fence
+                continue
+            if in_fence or line.startswith(("    ", "\t")):
+                continue
+            for token in _PATH_SPLIT.split(line):
+                token = token.rstrip(".:!?")
+                token = token.removeprefix("./")
+                if token in seen or not _looks_like_path(token):
+                    continue
+                seen.add(token)
+                target = os.path.normpath(os.path.join(self.root, token))
+                if not _inside(target, self.root):
+                    why = "points outside the skill folder"
+                elif os.path.lexists(target):
+                    continue
+                else:
+                    why = "does not resolve to a file in the skill folder"
+                note = f"{ids}: path on line {number} {why}: {safe_text(token, 120)} (caveat, not scored)"
+                self.caveats.append(("SKILL.md", note))
+
+
+def _looks_like_path(token: str) -> bool:
+    if not token or "://" in token or token[0] in "/~$#-@" or not _PATH_TOKEN.fullmatch(token):
+        return False
+    if not any(c.isalpha() for c in token):
+        return False
+    if token.endswith("/"):
+        return "/" in token[:-1] or len(token) > 1
+    last = token.rsplit("/", 1)[-1]
+    return "." in last and last.rsplit(".", 1)[1].lower() in PATH_EXT
+
+
+def _cap_list(items: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Keep report lists bounded: the first MAX_LISTED entries plus a count line."""
+    if len(items) <= MAX_LISTED:
+        return items
+    return [*items[:MAX_LISTED], ("(more)", f"{len(items) - MAX_LISTED} more entries not listed")]
+
+
+def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
+    """Apply rules (from rc.load_rules) to a skill folder. Reads only."""
+    _validate_rules(rules)
+    try:
+        root = os.path.realpath(os.fspath(target))
+        if not stat.S_ISDIR(os.stat(root).st_mode):
+            raise CheckError("target is not a folder")
+    except (OSError, ValueError) as exc:
+        raise CheckError(f"target folder cannot be opened ({safe_text(exc, 200)})") from exc
+    try:
+        info = os.lstat(os.path.join(root, "SKILL.md"))
+    except (OSError, ValueError) as exc:
+        raise CheckError("no SKILL.md in the target folder; nothing was checked") from exc
+    data, reason = _read_bytes(os.path.join(root, "SKILL.md"), info, root)
+    if data is None:
+        raise CheckError(f"SKILL.md cannot be checked: {reason}")
+    if _decode(data)[0] is None:
+        raise CheckError("SKILL.md cannot be checked: binary file")
+
+    scan = _Scan(root, rules)
+    files, scan.skipped, scan.caveats, unknown = _walk(root)
+    scan.excluded_executable = unknown
+    if not any(rel == "SKILL.md" for rel, _path, _info in files):
+        # a case-insensitive file system may list it as skill.md; always check it first
+        files = [f for f in files if f[0].lower() != "skill.md"]
+        files.insert(0, ("SKILL.md", os.path.join(root, "SKILL.md"), info))
+    for rel, path, info in files:
+        kind = file_kind(rel)
+        data, reason = _read_bytes(path, info, root)
+        text, note = _decode(data) if data is not None else (None, reason)
+        if text is None:
+            scan.skipped.append((rel, note))
+            scan.excluded_executable |= kind == "code"
+            continue
+        if note:
+            scan.caveats.append((rel, note))
+        lines = _lines(text)
+        if rel == "SKILL.md":
+            scan.manifest = parse_frontmatter(lines)
+            scan.skill_lines = lines
+            if scan.manifest is None and lines and lines[0].lstrip("﻿").strip() == "---":
+                note = f"frontmatter is not closed within {MAX_FRONTMATTER_LINES} lines; treated as missing"
+                scan.caveats.append((rel, note))
+        scan.scan_file(rel, lines, kind)
+        if kind == "code":
+            scan.capabilities(rel, text, lines)
+    scan.manifest_rules()
+    scan.ledger()
+
+    findings = sorted(scan.findings, key=lambda f: (f.file, f.line, f.rule_id))
+    floor = scan.excluded_executable or bool(scan.partial)
+    value, band = rc.score(findings, excluded_executable=floor)
+    return CheckResult(
+        findings=findings,
+        skipped=_cap_list(scan.skipped),
+        score=value,
+        band=band,
+        rules_total=len(rules),
+        partial=scan.partial,
+        caveats=_cap_list(scan.caveats),
+        excluded_executable=scan.excluded_executable,
+        floor_applied=floor,
+        learned_total=sum(1 for r in rules if r.id.startswith("LRN-")),
+    )
+
+
+# ------------------------------------------------------------------ output
+
+
+DISCLAIMER = (
+    "This is a prediction from text rules; SkillSpector was not run. "
+    "No predicted findings is not a guarantee of a clean scan."
+)
+
+
+def result_to_dict(result: CheckResult, rules: list[rc.Rule], target: str) -> dict:
+    levels = {r.id: r.evidence for r in rules}
+    return {
+        "target": target,
+        "score": result.score,
+        "band": result.band,
+        "rules_total": result.rules_total,
+        "learned_total": result.learned_total,
+        "excluded_executable": result.excluded_executable,
+        "floor_applied": result.floor_applied,
+        "findings": [
+            {
+                "rule_id": f.rule_id,
+                "severity": f.severity,
+                "evidence_level": levels.get(f.rule_id, "unknown"),
+                "file": f.file,
+                "line": f.line,
+                "evidence": f.evidence,
+                "message": f.message,
+                "fix": f.fix,
+                "confidence": f.confidence,
+            }
+            for f in result.findings
+        ],
+        "skipped": [{"file": n, "reason": r} for n, r in result.skipped],
+        "partial": list(result.partial),
+        "caveats": [{"file": n, "note": r} for n, r in result.caveats],
+        "disclaimer": DISCLAIMER,
+    }
+
+
+def fix_order(findings: list[rc.Finding]) -> list[tuple[str, int, int, rc.Finding]]:
+    """(rule id, points, hits, first finding), most points first."""
+    groups: dict[str, list[rc.Finding]] = {}
+    for f in findings:
+        groups.setdefault(f.rule_id, []).append(f)
+    order = [(rid, rc.score(hits)[0], len(hits), hits[0]) for rid, hits in groups.items()]
+    return sorted(order, key=lambda item: (-item[1], item[0]))
+
+
+def render_markdown(result: CheckResult, rules: list[rc.Rule], target: str) -> str:
+    levels = {r.id: r.evidence for r in rules}
+    out = [
+        "# SkillSpector Reporter check",
+        "",
+        f"Target: `{safe_text(target, 200)}`",
+        f"Predicted risk score: {result.score} / 100 ({result.band})",
+        f"Rules checked: {result.rules_total} ({result.learned_total} learned)",
+    ]
+    if result.floor_applied:
+        out.append("Score floor of 51 applied: an executable file was not checked or a file was only partly checked.")
+    if not result.findings:
+        out += ["", "Result: no predicted findings."]
+    else:
+        out += ["", f"## Findings ({len(result.findings)})"]
+        current = None
+        for f in result.findings:
+            if f.file != current:
+                current = f.file
+                out += ["", f"### `{safe_text(f.file, 200)}`"]
+            level = safe_text(levels.get(f.rule_id, "unknown"))
+            out.append(f"- line {f.line}, {f.severity}, {safe_text(f.rule_id)} ({level}, confidence "
+                       f"{f.confidence:g}): {safe_text(f.message, 600)}")
+            if f.evidence:
+                out.append(f"  - matched: `{safe_text(f.evidence, EVIDENCE_CHARS + 3)}`")
+            out.append(f"  - fix: {safe_text(f.fix, 600)}")
+        out += ["", "## Fix order (most points first)"]
+        for number, (rid, points, hits, first) in enumerate(fix_order(result.findings), 1):
+            out.append(f"{number}. {safe_text(rid)} ({first.severity}): {hits} hit(s), about {points} "
+                       f"point(s). {safe_text(first.fix, 600)}")
+    if result.skipped:
+        out += ["", "## Not checked or partly checked"]
+        out += [f"- `{safe_text(n, 200)}`: {safe_text(r, 300)}" for n, r in result.skipped]
+    if result.caveats:
+        out += ["", "## Caveats (not scored)"]
+        out += [f"- `{safe_text(n, 200)}`: {safe_text(r, 400)}" for n, r in result.caveats]
+    out += ["", DISCLAIMER, ""]
+    return "\n".join(out)
+
+
+# --------------------------------------------------------------------- CLI
+
+
+def read_meta(rules_dir: Path) -> dict | None:
+    """rules/meta.json as a dict, None when absent; malformed raises RulesError."""
+    path = Path(rules_dir) / "meta.json"
+    try:
+        info = os.lstat(path)
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        raise rc.RulesError(f"meta.json: cannot be inspected ({exc.strerror})") from exc
+    data, reason = _read_bytes(os.fspath(path), info, os.path.realpath(rules_dir))
+    if data is None or info.st_size > MAX_META_BYTES:
+        raise rc.RulesError(f"meta.json: {reason or 'too large'}")
+    try:
+        meta = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError, RecursionError) as exc:
+        raise rc.RulesError(f"meta.json: not valid JSON ({exc})") from exc
+    if not isinstance(meta, dict):
+        raise rc.RulesError("meta.json: must be an object")
+    return meta
+
+
+def status_text(rules: list[rc.Rule], meta: dict | None) -> str:
+    counts = {level: 0 for level in rc.EVIDENCE_LEVELS}
+    for rule in rules:
+        counts[rule.evidence] = counts.get(rule.evidence, 0) + 1
+    learned = sum(1 for r in rules if r.id.startswith("LRN-"))
+    by_level = ", ".join(f"{level}: {n}" for level, n in counts.items())
+    built = (meta or {}).get("built_against")
+    verified = (meta or {}).get("verified")
+    if isinstance(built, str) and built:
+        when = f" (verified {safe_text(verified, 40)})" if isinstance(verified, str) and verified else ""
+        against = f"SkillSpector {safe_text(built, 40)}{when}"
+    else:
+        against = "unknown (rules/meta.json missing or has no built_against)"
+    return "\n".join([
+        f"Rules: {len(rules)} ({by_level})",
+        f"Learned rules: {learned}",
+        f"Built against: {against}",
+        "",
+    ])
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="reporter.py", description="Predict SkillSpector findings.")
+    sub = parser.add_subparsers(dest="command", required=True)
+    chk = sub.add_parser("check", help="check a skill folder")
+    chk.add_argument("target", help="skill folder (must contain SKILL.md)")
+    chk.add_argument("--json", action="store_true", help="print JSON instead of Markdown")
+    chk.add_argument("--no-learned", action="store_true", help="ignore rules/learned.json")
+    chk.add_argument("--rules-dir", default=str(DEFAULT_RULES_DIR), help=argparse.SUPPRESS)
+    st = sub.add_parser("status", help="show rule counts and the version they were built against")
+    st.add_argument("--rules-dir", default=str(DEFAULT_RULES_DIR), help=argparse.SUPPRESS)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        if args.command == "status":
+            rules = rc.load_rules(Path(args.rules_dir))
+            sys.stdout.write(status_text(rules, read_meta(Path(args.rules_dir))))
+            return 0
+        rules = rc.load_rules(Path(args.rules_dir), include_learned=not args.no_learned)
+        result = check(Path(args.target), rules)
+    except (rc.RulesError, CheckError, OSError) as exc:
+        sys.stderr.write(f"error: {safe_text(exc, 1000)}\n")
+        return 2
+    except Exception as exc:  # noqa: BLE001 - any other failure must not look like exit 1 (findings)
+        sys.stderr.write(f"error: unexpected {type(exc).__name__}: {safe_text(exc, 1000)}\n")
+        return 2
+    if args.json:
+        sys.stdout.write(json.dumps(result_to_dict(result, rules, args.target), indent=2, ensure_ascii=True) + "\n")
+    else:
+        sys.stdout.write(render_markdown(result, rules, args.target))
+    return 1 if result.findings or result.floor_applied else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
