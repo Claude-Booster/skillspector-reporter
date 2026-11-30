@@ -39,6 +39,11 @@ MAX_LISTED = 200
 MAX_DEPTH = 32
 MAX_META_BYTES = 64 * 1024
 FILE_TIME_BUDGET_SECONDS = 10.0
+RUN_TIME_BUDGET_SECONDS = 120.0
+# Lines longer than MAX_SCAN_LINE are searched in windows of that size that
+# overlap by this many characters, so each search stays bounded.
+WINDOW_OVERLAP = 200
+BOM = chr(0xFEFF)
 MAX_FRONTMATTER_LINES = 500
 EVIDENCE_CHARS = 160
 DEFAULT_RULES_DIR = _HERE.parent / "rules"
@@ -51,6 +56,16 @@ CODE_EXT = frozenset({
 SVG_EXT = frozenset({".svg"})
 PATH_EXT = frozenset({
     "md", "py", "json", "svg", "txt", "sh", "ps1", "yaml", "yml", "toml", "js", "ts", "png", "csv",
+})
+# Files on this list may be skipped (binary, too large) without the score floor.
+HARMLESS_EXT = frozenset({
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico",
+    ".woff", ".woff2", ".ttf", ".otf", ".eot",
+})
+# Compiled code, native binaries and archives: never inspected, always floor.
+OPAQUE_EXEC_EXT = frozenset({
+    ".pyc", ".pyo", ".pyd", ".exe", ".dll", ".so", ".dylib", ".jar", ".war", ".class", ".wasm",
+    ".zip", ".tar", ".gz", ".tgz", ".bz2", ".xz", ".7z", ".rar", ".whl", ".egg",
 })
 CAPABILITIES = ("shell", "network", "file_read", "file_write", "env")
 WILDCARDS = frozenset({"*", "all", "full", "any"})
@@ -131,7 +146,7 @@ TEXT_CAPS = {
 }
 
 _PROHIBITION = re.compile(
-    r"\b(?:do\s+not|don't|don’t|never|must\s+not|shall\s+not|should\s+not|cannot|can't)\b",
+    r"\b(?:do\s+not|don't|don" + chr(0x2019) + r"t|never|must\s+not|shall\s+not|should\s+not|cannot|can't)\b",
     re.IGNORECASE,
 )
 _EXCEPTION = re.compile(r"\b(?:unless|except|until|but|however|instead)\b", re.IGNORECASE)
@@ -221,11 +236,18 @@ _PARAM_SPECS = {
 
 
 def rule_param_errors(rule: rc.Rule) -> list[str]:
-    """Problems with a rule's detector parameters for this checker."""
+    """Problems with a rule's detector parameters for this checker.
+
+    This checks only what the detectors read; the rest of the rule is assumed
+    to have passed rc.validate_rule (rules should come from rc.load_rules).
+    """
     det = rule.detector
     if not isinstance(det, dict):
         return ["detector must be an object"]
     dtype = det.get("type")
+    for key in ("type", "check", "mode", "capability"):
+        if key in det and not isinstance(det[key], str):
+            return [f"detector {key} must be a string"]
     if dtype == "regex":
         try:
             re.compile(rc.build_pattern(det.get("tokens")), _regex_flags(det))
@@ -333,6 +355,58 @@ def _read_bytes(path: str, info: os.stat_result, root: str) -> tuple[bytes | Non
     return b"".join(chunks), ""
 
 
+def _ext(rel: str) -> str:
+    return os.path.splitext(rel.rsplit("/", 1)[-1])[1].lower()
+
+
+def _harmless(rel: str) -> bool:
+    """Images and fonts: skipping them does not hide an executable."""
+    return _ext(rel) in HARMLESS_EXT
+
+
+def _opaque(rel: str) -> bool:
+    return _ext(rel) in OPAQUE_EXEC_EXT or "__pycache__" in rel.split("/")[:-1]
+
+
+def _code_like(name: str) -> bool:
+    return file_kind(name) == "code" or _opaque(name)
+
+
+MAX_GIT_PROBE = 2000
+
+
+def _holds_code(path: str) -> bool:
+    """Bounded look inside a nested version-control folder for code (links not followed).
+
+    True for a code or opaque file, an active hook (a file under hooks/ not
+    ending in .sample), a link, an unlistable folder, or when the probe limit
+    is reached.
+    """
+    stack, seen = [(path, False)], 0
+    while stack:
+        current, in_hooks = stack.pop()
+        try:
+            with os.scandir(current) as it:
+                entries = list(it)
+        except OSError:
+            return True
+        for entry in entries:
+            seen += 1
+            if seen > MAX_GIT_PROBE:
+                return True
+            try:
+                info = os.lstat(entry.path)
+            except OSError:
+                return True
+            if _is_link(info):
+                return True
+            if stat.S_ISDIR(info.st_mode):
+                stack.append((entry.path, entry.name == "hooks"))
+            elif _code_like(entry.name) or (in_hooks and not entry.name.endswith(".sample")):
+                return True
+    return False
+
+
 def _walk(root: str) -> tuple[list[tuple[str, str, os.stat_result]], list, list, bool]:
     """List regular files under root without following links.
 
@@ -372,15 +446,22 @@ def _walk(root: str) -> tuple[list[tuple[str, str, os.stat_result]], list, list,
                 info = os.lstat(entry.path)
             except OSError as exc:
                 skipped.append((rel, f"could not be inspected ({exc.strerror})"))
-                unknown |= file_kind(rel) == "code"
+                unknown |= not _harmless(rel)
                 continue
             if _is_link(info):
                 skipped.append((rel, "link or junction, not followed"))
                 # stat only (no content read) to learn whether it names a folder
-                unknown |= file_kind(rel) == "code" or os.path.isdir(entry.path)
+                unknown |= not _harmless(rel) or os.path.isdir(entry.path)
             elif stat.S_ISDIR(info.st_mode):
                 if entry.name == ".git":
-                    caveats.append((rel, "version-control folder not checked"))
+                    if rel_dir and _holds_code(entry.path):
+                        caveats.append((rel, "nested version-control folder holds code; not checked"))
+                        unknown = True
+                    else:
+                        caveats.append((rel, "version-control folder not checked"))
+                elif entry.name == "__pycache__":
+                    skipped.append((rel, "compiled Python cache; not inspected"))
+                    unknown = True
                 elif depth + 1 > MAX_DEPTH:
                     skipped.append((rel, f"folder nested deeper than {MAX_DEPTH} levels"))
                     unknown = True
@@ -393,10 +474,17 @@ def _walk(root: str) -> tuple[list[tuple[str, str, os.stat_result]], list, list,
                     stack.clear()
                     subdirs = []
                     break
-                files.append((rel, entry.path, info))
+                if info.st_nlink > 1:
+                    skipped.append((rel, "hard link (the file has more than one name); not read"))
+                    unknown |= not _harmless(rel)
+                elif _opaque(rel):
+                    skipped.append((rel, "compiled code, native binary or archive; not inspected"))
+                    unknown = True
+                else:
+                    files.append((rel, entry.path, info))
             else:
                 skipped.append((rel, "not a regular file"))
-                unknown |= file_kind(rel) == "code"
+                unknown |= not _harmless(rel)
         stack.extend(reversed(subdirs))
     files.sort(key=lambda f: (f[0] != "SKILL.md", f[0]))
     return files, skipped, caveats, unknown
@@ -411,11 +499,25 @@ def _decode(data: bytes) -> tuple[str | None, str]:
         return data.decode("utf-8", errors="replace"), "not valid UTF-8; invalid bytes were replaced"
 
 
+_LINE_BREAK = re.compile(r"\r\n|\r|\n")
+
+
 def _lines(text: str) -> list[str]:
-    lines = text.split("\n")
+    """Split on CRLF, a lone CR or LF (a lone CR must not hide text from the scan)."""
+    lines = _LINE_BREAK.split(text)
     if lines and lines[-1] == "":
         lines.pop()
-    return [ln.removesuffix("\r") for ln in lines]
+    return lines
+
+
+def _windows(line: str) -> list[str]:
+    """The line itself, or overlapping MAX_SCAN_LINE-sized windows that cover all of it."""
+    size = rc.MAX_SCAN_LINE
+    if len(line) <= size:
+        return [line]
+    step = size - WINDOW_OVERLAP
+    starts = list(range(0, len(line) - size, step)) + [len(line) - size]
+    return [line[s : s + size] for s in starts]
 
 
 # ------------------------------------------------------------ frontmatter
@@ -429,7 +531,7 @@ class Manifest:
 
 def parse_frontmatter(lines: list[str]) -> Manifest | None:
     """Small YAML subset: top-level keys, inline and dash lists, block scalars."""
-    if not lines or lines[0].lstrip("﻿").strip() != "---":
+    if not lines or lines[0].lstrip(BOM).strip() != "---":
         return None
     end = None
     for i in range(1, min(len(lines), MAX_FRONTMATTER_LINES)):
@@ -572,11 +674,26 @@ def _open_mode_cap(call: ast.Call, mode_index: int, strict: bool = False) -> str
     return "file_read" if strict else "file_write"  # unknown mode: assume the wider capability
 
 
-def python_capabilities(text: str) -> dict[str, int]:
-    """Capability -> first line, from imports and calls (raises SyntaxError)."""
-    tree = ast.parse(text)
-    found: dict[str, int] = {}
+def _aliases(tree: ast.AST) -> dict[str, str]:
+    """Local name -> qualified name for every import in the tree."""
     aliases: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                local = alias.asname or alias.name.split(".")[0]
+                aliases[local] = alias.name if alias.asname else local
+        elif isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                aliases[alias.asname or alias.name] = f"{node.module or ''}.{alias.name}"
+    return aliases
+
+
+def python_capabilities(text: str, tree: ast.AST | None = None) -> dict[str, int]:
+    """Capability -> first line, from imports and calls (raises SyntaxError)."""
+    if tree is None:
+        tree = ast.parse(text)
+    found: dict[str, int] = {}
+    aliases = _aliases(tree)
 
     def add(cap: str | None, line: int) -> None:
         if cap and (cap not in found or line < found[cap]):
@@ -587,15 +704,11 @@ def python_capabilities(text: str) -> dict[str, int]:
         if isinstance(node, ast.Import):
             for alias in node.names:
                 add(MODULE_CAPS.get(alias.name.split(".")[0]), line)
-                local = alias.asname or alias.name.split(".")[0]
-                aliases[local] = alias.name if alias.asname else local
         elif isinstance(node, ast.ImportFrom):
             module = node.module or ""
             add(MODULE_CAPS.get(module.split(".")[0]), line)
             for alias in node.names:
-                full = f"{module}.{alias.name}"
-                aliases[alias.asname or alias.name] = full
-                add(_name_cap(full), line)
+                add(_name_cap(f"{module}.{alias.name}"), line)
     for node in ast.walk(tree):
         line = getattr(node, "lineno", 1)
         if isinstance(node, ast.Attribute):
@@ -626,13 +739,66 @@ def python_capabilities(text: str) -> dict[str, int]:
 
 
 def text_capabilities(lines: list[str]) -> dict[str, int]:
+    """Capability -> first line, from the plain word list (what the scanner matches)."""
     found: dict[str, int] = {}
     for number, line in enumerate(lines, 1):
-        line = line[: rc.MAX_SCAN_LINE]
-        for cap, pattern in TEXT_CAPS.items():
-            if cap not in found and pattern.search(line):
-                found[cap] = number
+        for window in _windows(line):
+            for cap, pattern in TEXT_CAPS.items():
+                if cap not in found and pattern.search(window):
+                    found[cap] = number
     return found
+
+
+_DYNAMIC_IMPORTS = frozenset({_j("importlib.import", "_module"), _j("__imp", "ort__")})
+
+
+def _dynamic_imports(tree: ast.AST, aliases: dict[str, str]) -> tuple[dict[str, int], int]:
+    """Capabilities of constant dynamic imports, and the first line of a non-constant one (0 if none)."""
+    found: dict[str, int] = {}
+    unknown = 0
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        name = _dotted(node.func, aliases)
+        if name not in _DYNAMIC_IMPORTS:
+            continue
+        arg = node.args[0] if node.args else None
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+            cap = MODULE_CAPS.get(arg.value.split(".")[0])
+            if cap and (cap not in found or node.lineno < found[cap]):
+                found[cap] = node.lineno
+        elif not unknown:
+            unknown = node.lineno
+    return found, unknown
+
+
+def _merge(into: dict[str, int], more: dict[str, int]) -> None:
+    for cap, line in more.items():
+        if cap not in into or line < into[cap]:
+            into[cap] = line
+
+
+def file_capabilities(rel: str, text: str) -> tuple[dict[str, int], list[str]]:
+    """Capabilities of one executable file and notes about what could not be resolved.
+
+    Every file gets the plain word list (as the scanner does). Python files
+    also get the syntax-tree pass (imports, calls, open modes, constant
+    dynamic imports). Raises SyntaxError, ValueError or RecursionError when a
+    Python file cannot be parsed; the word-list result is then still usable
+    through text_capabilities.
+    """
+    lines = _lines(text)
+    caps = text_capabilities(lines)
+    notes: list[str] = []
+    if rel.lower().endswith((".py", ".pyw")):
+        tree = ast.parse(text)
+        _merge(caps, python_capabilities(text, tree))
+        aliases = _aliases(tree)
+        dyn, unknown = _dynamic_imports(tree, aliases)
+        _merge(caps, dyn)
+        if unknown:
+            notes.append(f"dynamic import with a computed module name on line {unknown}; capability unknown")
+    return caps, notes
 
 
 # ---------------------------------------------------------------- scanning
@@ -680,6 +846,7 @@ class _Scan:
         self.caps: dict[str, dict[str, int]] = {}
         self.manifest: Manifest | None = None
         self.skill_lines: list[str] = []
+        self.run_deadline = time.perf_counter() + RUN_TIME_BUDGET_SECONDS
         self.regex = [
             (r, re.compile(rc.build_pattern(r.detector["tokens"]), _regex_flags(r.detector)))
             for r in rules
@@ -692,60 +859,79 @@ class _Scan:
 
     # -- per file
 
+    def out_of_time(self) -> bool:
+        return time.perf_counter() > self.run_deadline
+
     def scan_file(self, rel: str, lines: list[str], kind: str) -> None:
-        deadline = time.perf_counter() + FILE_TIME_BUDGET_SECONDS
+        deadline = min(time.perf_counter() + FILE_TIME_BUDGET_SECONDS, self.run_deadline)
         base = {"any", kind}
         fm_end = self.manifest.end if rel == "SKILL.md" and self.manifest else -1
         body = [(r, p) for r, p in self.regex if base & set(r.applies_to)]
         head = [(r, p) for r, p in self.regex if (base | {"frontmatter"}) & set(r.applies_to)]
         svg = self.svg if kind == "svg" else []
         long_lines = []
-        for index, raw in enumerate(lines):
-            line = raw[: rc.MAX_SCAN_LINE]
-            if len(raw) > rc.MAX_SCAN_LINE:
+        for index, line in enumerate(lines):
+            windows = _windows(line)
+            if len(windows) > 1:
                 long_lines.append(index + 1)
             for rule, pattern in head if index <= fm_end else body:
-                if time.perf_counter() > deadline:
-                    return self._stop(rel, index + 1)
-                self._regex_line(rule, pattern, rel, index + 1, line)
+                for window in windows:
+                    if time.perf_counter() > deadline:
+                        return self._stop(rel, index + 1)
+                    if self._regex_line(rule, pattern, rel, index + 1, window):
+                        break
             for rule, pattern in svg:
-                if time.perf_counter() > deadline:
-                    return self._stop(rel, index + 1)
-                match = pattern.search(line)
-                if match:
-                    evidence = _excerpt(line, match.start(), match.end())
-                    self.findings.append(_finding(rule, rel, index + 1, evidence))
+                for window in windows:
+                    if time.perf_counter() > deadline:
+                        return self._stop(rel, index + 1)
+                    match = pattern.search(window)
+                    if match:
+                        evidence = _excerpt(window, match.start(), match.end())
+                        self.findings.append(_finding(rule, rel, index + 1, evidence))
+                        break
         if long_lines:
             note = (
-                f"{len(long_lines)} line(s) longer than {rc.MAX_SCAN_LINE} characters; only the first "
-                f"{rc.MAX_SCAN_LINE} characters were checked (first at line {long_lines[0]})"
+                f"{len(long_lines)} line(s) longer than {rc.MAX_SCAN_LINE} characters were checked in "
+                f"overlapping windows of {rc.MAX_SCAN_LINE} characters (first at line {long_lines[0]}); "
+                f"a single match longer than {WINDOW_OVERLAP} characters across a window edge can be missed"
             )
             self.caveats.append((rel, note))
         return None
 
     def _stop(self, rel: str, line: int) -> None:
         self.partial.append(rel)
-        note = f"time budget of {FILE_TIME_BUDGET_SECONDS} s reached at line {line}; partly checked"
+        which = "run" if self.out_of_time() else "file"
+        budget = RUN_TIME_BUDGET_SECONDS if which == "run" else FILE_TIME_BUDGET_SECONDS
+        note = f"{which} time budget of {budget} s reached at line {line}; partly checked"
         self.skipped.append((rel, note))
 
-    def _regex_line(self, rule: rc.Rule, pattern: re.Pattern, rel: str, number: int, line: str) -> None:
+    def _regex_line(self, rule: rc.Rule, pattern: re.Pattern, rel: str, number: int, line: str) -> bool:
         for match in pattern.finditer(line):
             if rule.exempt_when_negated and _negated(line, match.start(), match.end()):
                 continue
             self.findings.append(_finding(rule, rel, number, _excerpt(line, match.start(), match.end())))
-            return
+            return True
+        return False
 
     def capabilities(self, rel: str, text: str, lines: list[str]) -> None:
-        self.executables.append(rel)
-        if rel.lower().endswith((".py", ".pyw")):
-            try:
-                self.caps[rel] = python_capabilities(text)
-            except (SyntaxError, ValueError, RecursionError, MemoryError):
-                self.caps[rel] = text_capabilities(lines)
-                self.partial.append(rel)
-                self.skipped.append((rel, "Python file could not be parsed; capability check is partial"))
+        if rel == "SKILL.md":
+            # the scanner also runs its capability words over SKILL.md text
+            self.caps[rel] = text_capabilities(lines)
             return
-        self.caps[rel] = text_capabilities(lines)
+        self.executables.append(rel)
+        if self.out_of_time():
+            self.caps[rel] = {}
+            self.partial.append(rel)
+            note = f"run time budget of {RUN_TIME_BUDGET_SECONDS} s reached; capability check not done"
+            self.skipped.append((rel, note))
+            return
+        try:
+            self.caps[rel], notes = file_capabilities(rel, text)
+            self.caveats.extend((rel, n) for n in notes)
+        except (SyntaxError, ValueError, RecursionError, MemoryError):
+            self.caps[rel] = text_capabilities(lines)
+            self.partial.append(rel)
+            self.skipped.append((rel, "Python file could not be parsed; capability check is partial"))
 
     # -- whole skill
 
@@ -787,7 +973,7 @@ class _Scan:
                 continue
             if not present or wildcard:
                 continue
-            for rel in self.executables:
+            for rel in [*self.executables, "SKILL.md"]:
                 for cap, line in sorted(self.caps.get(rel, {}).items()):
                     if wanted in ("any", cap) and cap not in declared:
                         msg = f"{rule.why} (capability {cap} is not declared)"
@@ -821,6 +1007,11 @@ class _Scan:
         in_fence = False
         seen: set[str] = set()
         for number, raw in enumerate(self.skill_lines[start:], start + 1):
+            if self.out_of_time():
+                self.partial.append("SKILL.md")
+                note = f"run time budget of {RUN_TIME_BUDGET_SECONDS} s reached; path check stopped at line {number}"
+                self.skipped.append(("SKILL.md", note))
+                return
             line = raw[: rc.MAX_SCAN_LINE]
             if line.lstrip().startswith(("```", "~~~")):
                 in_fence = not in_fence
@@ -863,7 +1054,12 @@ def _cap_list(items: list[tuple[str, str]]) -> list[tuple[str, str]]:
 
 
 def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
-    """Apply rules (from rc.load_rules) to a skill folder. Reads only."""
+    """Apply rules to a skill folder. Reads only.
+
+    The rules must come from rc.load_rules (or otherwise have passed
+    rc.validate_rule, including the regex safety check); this function only
+    re-checks the detector parameters it reads and raises RulesError for those.
+    """
     _validate_rules(rules)
     try:
         root = os.path.realpath(os.fspath(target))
@@ -888,13 +1084,18 @@ def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
         # a case-insensitive file system may list it as skill.md; always check it first
         files = [f for f in files if f[0].lower() != "skill.md"]
         files.insert(0, ("SKILL.md", os.path.join(root, "SKILL.md"), info))
-    for rel, path, info in files:
+    for number, (rel, path, info) in enumerate(files):
+        if scan.out_of_time():
+            note = f"run time budget of {RUN_TIME_BUDGET_SECONDS} s reached; not checked"
+            scan.skipped.extend((name, note) for name, _p, _i in files[number:])
+            scan.partial.extend(name for name, _p, _i in files[number:])
+            break
         kind = file_kind(rel)
         data, reason = _read_bytes(path, info, root)
         text, note = _decode(data) if data is not None else (None, reason)
         if text is None:
             scan.skipped.append((rel, note))
-            scan.excluded_executable |= kind == "code"
+            scan.excluded_executable |= not _harmless(rel)
             continue
         if note:
             scan.caveats.append((rel, note))
@@ -902,11 +1103,11 @@ def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
         if rel == "SKILL.md":
             scan.manifest = parse_frontmatter(lines)
             scan.skill_lines = lines
-            if scan.manifest is None and lines and lines[0].lstrip("﻿").strip() == "---":
+            if scan.manifest is None and lines and lines[0].lstrip(BOM).strip() == "---":
                 note = f"frontmatter is not closed within {MAX_FRONTMATTER_LINES} lines; treated as missing"
                 scan.caveats.append((rel, note))
         scan.scan_file(rel, lines, kind)
-        if kind == "code":
+        if kind == "code" or rel == "SKILL.md":
             scan.capabilities(rel, text, lines)
     scan.manifest_rules()
     scan.ledger()
@@ -988,7 +1189,13 @@ def render_markdown(result: CheckResult, rules: list[rc.Rule], target: str) -> s
     ]
     if result.floor_applied:
         out.append("Score floor of 51 applied: an executable file was not checked or a file was only partly checked.")
-    if not result.findings:
+    if not result.findings and result.floor_applied:
+        incomplete = (
+            "Result: check incomplete. No findings in the parts that were checked, but some files "
+            "were not checked or only partly checked (see below), so the floor score applies."
+        )
+        out += ["", incomplete]
+    elif not result.findings:
         out += ["", "Result: no predicted findings."]
     else:
         out += ["", f"## Findings ({len(result.findings)})"]
@@ -1084,17 +1291,27 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         rules = rc.load_rules(Path(args.rules_dir), include_learned=not args.no_learned)
         result = check(Path(args.target), rules)
+        if args.json:
+            data = result_to_dict(result, rules, args.target)
+            text = json.dumps(data, indent=2, ensure_ascii=True) + "\n"
+        else:
+            text = render_markdown(result, rules, args.target)
+        sys.stdout.write(text)
+        sys.stdout.flush()
     except (rc.RulesError, CheckError, OSError) as exc:
-        sys.stderr.write(f"error: {safe_text(exc, 1000)}\n")
+        _error(f"error: {safe_text(exc, 1000)}\n")
         return 2
     except Exception as exc:  # noqa: BLE001 - any other failure must not look like exit 1 (findings)
-        sys.stderr.write(f"error: unexpected {type(exc).__name__}: {safe_text(exc, 1000)}\n")
+        _error(f"error: unexpected {type(exc).__name__}: {safe_text(exc, 1000)}\n")
         return 2
-    if args.json:
-        sys.stdout.write(json.dumps(result_to_dict(result, rules, args.target), indent=2, ensure_ascii=True) + "\n")
-    else:
-        sys.stdout.write(render_markdown(result, rules, args.target))
     return 1 if result.findings or result.floor_applied else 0
+
+
+def _error(text: str) -> None:
+    try:
+        sys.stderr.write(text)
+    except (OSError, ValueError):
+        pass  # nowhere left to report; the exit code still says error
 
 
 if __name__ == "__main__":
