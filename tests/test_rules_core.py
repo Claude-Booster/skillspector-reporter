@@ -722,5 +722,17 @@ class ReviewRound4Tests(unittest.TestCase):
             self.assertIn(ch, rc._EXTRA_PROBE_CHARS)
 
 
+class ReviewRound5Tests(unittest.TestCase):
+    # Verdict-only checks: none of the rejected patterns is ever searched here.
+
+    def test_zero_minimum_repeat_does_not_end_chain(self):
+        for pat in (
+            "(?:1 )+-{0,2}(?:1 )+-*(?:1 )+x",
+            r"(?:\d )+-{0,2}(?:\d )+-*(?:\d )+x",
+            "(?:1 )+-{0,2}(?:1 )+x",
+        ):
+            self.assertFalse(rc.is_safe_regex(pat), pat)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -377,7 +377,9 @@ class _Chains:
         if (node.low, node.high) == (0, 1):
             return states | self.once(node, states)
         if node.high > node.low:
-            return self.member(self.chars(node), node.high == _INF, states)
+            out = self.member(self.chars(node), node.high == _INF, states)
+            # a repeat that may match nothing does not end the chain
+            return states | out if node.low == 0 else out
         return self.once(node, states)
 
     def once(self, node: _Node, states: set) -> set:
