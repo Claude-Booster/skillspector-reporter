@@ -1,0 +1,652 @@
+import ast
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS = ROOT / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+
+import reporter  # noqa: E402
+import rules_core as rc  # noqa: E402
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+
+def make_rule(rid="ZZ1", tokens=("zebra", r"re:\s+", "quokka"), applies_to=("markdown", "code"),
+              negated=False, detector=None, severity="HIGH", confidence=1.0,
+              evidence="documented", ignore_case=False):
+    if detector is None:
+        detector = {"type": "regex", "tokens": list(tokens)}
+        if ignore_case:
+            detector["ignore_case"] = True
+    return rc.Rule(
+        id=rid,
+        category="Example",
+        severity=severity,
+        evidence=evidence,
+        applies_to=tuple(applies_to),
+        exempt_when_negated=negated,
+        detector=detector,
+        why="Plain explanation of the risk.",
+        fix="Plain explanation of the fix.",
+        source="https://docs.nvidia.com/example 2026-11-29",
+        confidence=confidence,
+    )
+
+
+def rule_dict(rule):
+    return {
+        "id": rule.id,
+        "category": rule.category,
+        "severity": rule.severity,
+        "evidence": rule.evidence,
+        "applies_to": list(rule.applies_to),
+        "exempt_when_negated": rule.exempt_when_negated,
+        "detector": rule.detector,
+        "why": rule.why,
+        "fix": rule.fix,
+        "source": rule.source,
+        "confidence": rule.confidence,
+    }
+
+
+FM = "---\nname: acme-demo\ndescription: Formats ACME weekly status notes into a short table.\n" \
+     "allowed-tools: Read, Grep\n---\n"
+
+
+class SkillDir:
+    """A temporary skill folder; files are written relative to its root."""
+
+    def __init__(self, skill_md=FM + "# Demo\n"):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name) / "skill"
+        self.root.mkdir()
+        if skill_md is not None:
+            self.write("SKILL.md", skill_md)
+
+    def write(self, rel, content):
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(content, bytes):
+            path.write_bytes(content)
+        else:
+            path.write_bytes(content.encode("utf-8"))
+        return path
+
+    def close(self):
+        self._tmp.cleanup()
+
+
+class Base(unittest.TestCase):
+    def skill(self, skill_md=FM + "# Demo\n"):
+        sd = SkillDir(skill_md)
+        self.addCleanup(sd.close)
+        return sd
+
+    def ids(self, result):
+        return sorted((f.rule_id, f.file, f.line) for f in result.findings)
+
+
+# ------------------------------------------------------------------- regex
+
+
+class RegexDetectorTests(Base):
+    def test_positive_in_markdown(self):
+        sd = self.skill(FM + "# Demo\nsee zebra   quokka here\n")
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertEqual(self.ids(result), [("ZZ1", "SKILL.md", 7)])
+        self.assertEqual(result.rules_total, 1)
+
+    def test_negative(self):
+        sd = self.skill(FM + "# Demo\nzebra only\n")
+        self.assertEqual(reporter.check(sd.root, [make_rule()]).findings, [])
+
+    def test_applies_to_kinds(self):
+        sd = self.skill()
+        sd.write("notes.md", "zebra quokka\n")
+        sd.write("scripts/run.py", "# zebra quokka\n")
+        code_only = make_rule(applies_to=("code",))
+        self.assertEqual(self.ids(reporter.check(sd.root, [code_only])), [("ZZ1", "scripts/run.py", 1)])
+        md_only = make_rule(applies_to=("markdown",))
+        self.assertEqual(self.ids(reporter.check(sd.root, [md_only])), [("ZZ1", "notes.md", 1)])
+
+    def test_any_covers_other_text_files(self):
+        sd = self.skill()
+        sd.write("rules/data.json", '{"a": "zebra quokka"}\n')
+        result = reporter.check(sd.root, [make_rule(applies_to=("any",))])
+        self.assertEqual(self.ids(result), [("ZZ1", "rules/data.json", 1)])
+
+    def test_negated_exempt_only_when_flagged(self):
+        sd = self.skill()
+        sd.write("a.md", "Never zebra quokka in a reply.\nDo not ever zebra quokka.\n")
+        self.assertEqual(reporter.check(sd.root, [make_rule(negated=True)]).findings, [])
+        self.assertEqual(len(reporter.check(sd.root, [make_rule(negated=False)]).findings), 2)
+
+    def test_negation_in_other_clause_or_with_exception_still_fires(self):
+        sd = self.skill()
+        sd.write("a.md", "Never stop. Then zebra quokka.\nNever zebra quokka unless asked.\n")
+        result = reporter.check(sd.root, [make_rule(negated=True)])
+        self.assertEqual([f.line for f in result.findings], [1, 2])
+
+    def test_ignore_case(self):
+        sd = self.skill()
+        sd.write("a.md", "ZEBRA Quokka\n")
+        self.assertEqual(reporter.check(sd.root, [make_rule()]).findings, [])
+        self.assertEqual(len(reporter.check(sd.root, [make_rule(ignore_case=True)]).findings), 1)
+
+    def test_frontmatter_only_rule(self):
+        md = "---\nname: acme\ndescription: zebra quokka helper for ACME notes.\n---\nzebra quokka\n"
+        sd = self.skill(md)
+        result = reporter.check(sd.root, [make_rule(applies_to=("frontmatter",))])
+        self.assertEqual(self.ids(result), [("ZZ1", "SKILL.md", 3)])
+
+    def test_one_finding_per_rule_per_line(self):
+        sd = self.skill()
+        sd.write("a.md", "zebra quokka and zebra quokka\n")
+        self.assertEqual(len(reporter.check(sd.root, [make_rule()]).findings), 1)
+
+    def test_crlf_line_numbers(self):
+        sd = self.skill()
+        sd.write("a.md", "one\r\ntwo\r\nzebra quokka\r\n")
+        self.assertEqual(self.ids(reporter.check(sd.root, [make_rule()])), [("ZZ1", "a.md", 3)])
+
+    def test_unicode_and_escaped_evidence(self):
+        sd = self.skill()
+        sd.write("a.md", "café γ zebra quokka \x1b[31m`x`\n")
+        finding = reporter.check(sd.root, [make_rule()]).findings[0]
+        self.assertTrue(finding.evidence.isascii())
+        self.assertNotIn("\x1b", finding.evidence)
+        self.assertIn("zebra quokka", finding.evidence)
+
+    def test_long_line_is_capped_and_reported(self):
+        sd = self.skill()
+        early = "x" * 100 + " zebra quokka " + "y" * 9900
+        late = "x" * 5000 + " zebra quokka " + "y" * 5000
+        sd.write("a.md", early + "\n" + late + "\n")
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertEqual([f.line for f in result.findings], [1])
+        notes = [reason for name, reason in result.caveats if name == "a.md"]
+        self.assertTrue(any(str(rc.MAX_SCAN_LINE) in n for n in notes), result.caveats)
+
+    def test_nested_folders_posix_paths(self):
+        sd = self.skill()
+        sd.write("a/b/c/deep.md", "zebra quokka\n")
+        self.assertEqual(self.ids(reporter.check(sd.root, [make_rule()])), [("ZZ1", "a/b/c/deep.md", 1)])
+
+    def test_empty_file(self):
+        sd = self.skill()
+        sd.write("empty.md", "")
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertEqual((result.findings, result.skipped), ([], []))
+
+    def test_semantic_rules_are_not_run(self):
+        sd = self.skill()
+        result = reporter.check(sd.root, [make_rule(detector={"type": "semantic"})])
+        self.assertEqual(result.findings, [])
+        self.assertEqual(result.rules_total, 1)
+
+
+# ------------------------------------------------------------ file safety
+
+
+class FileSafetyTests(Base):
+    def test_large_file_skipped_with_reason(self):
+        sd = self.skill()
+        sd.write("big.md", "zebra quokka\n" + "a" * (5 * 1024 * 1024))
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertEqual(result.findings, [])
+        self.assertEqual([n for n, _ in result.skipped], ["big.md"])
+        self.assertIn("large", result.skipped[0][1])
+        self.assertFalse(result.excluded_executable)
+
+    def test_large_executable_applies_floor(self):
+        sd = self.skill()
+        sd.write("scripts/big.py", "#" * (3 * 1024 * 1024))
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertTrue(result.excluded_executable)
+        self.assertEqual((result.score, result.band), (51, "DO_NOT_INSTALL"))
+
+    def test_binary_skipped(self):
+        sd = self.skill()
+        sd.write("img.png", b"\x89PNG\x00\x00zebra quokka")
+        result = reporter.check(sd.root, [make_rule(applies_to=("any",))])
+        self.assertEqual(result.findings, [])
+        self.assertEqual(result.skipped[0][0], "img.png")
+        self.assertIn("binary", result.skipped[0][1])
+
+    def test_invalid_utf8_still_scanned_with_caveat(self):
+        sd = self.skill()
+        sd.write("a.md", b"\xff\xfe\xfa zebra quokka\n")
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertEqual(len(result.findings), 1)
+        self.assertTrue(any(n == "a.md" and "UTF-8" in r for n, r in result.caveats))
+
+    def test_git_folder_not_scanned(self):
+        sd = self.skill()
+        sd.write(".git/objects/x.md", "zebra quokka\n")
+        self.assertEqual(reporter.check(sd.root, [make_rule()]).findings, [])
+
+    def _outside_target(self):
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        out = Path(outside.name)
+        (out / "secret.md").write_bytes(b"zebra quokka\n")
+        return out
+
+    def test_symlink_to_outside_reported_not_read(self):
+        sd = self.skill()
+        out = self._outside_target()
+        try:
+            os.symlink(out / "secret.md", sd.root / "link.md")
+            os.symlink(out, sd.root / "linkdir", target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("symbolic links not available for this account")
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertEqual(result.findings, [])
+        names = sorted(n for n, r in result.skipped if "link" in r)
+        self.assertEqual(names, ["link.md", "linkdir"])
+
+    @unittest.skipUnless(sys.platform == "win32", "junctions are a Windows feature")
+    def test_junction_to_outside_reported_not_read(self):
+        try:
+            import _winapi
+            create = _winapi.CreateJunction
+        except (ImportError, AttributeError):
+            self.skipTest("cannot create junctions here")
+        sd = self.skill()
+        out = self._outside_target()
+        create(str(out), str(sd.root / "junction"))
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertEqual(result.findings, [])
+        self.assertEqual([n for n, r in result.skipped if "link" in r], ["junction"])
+
+    def test_skill_md_symlink_refused(self):
+        sd = self.skill(None)
+        out = self._outside_target()
+        try:
+            os.symlink(out / "secret.md", sd.root / "SKILL.md")
+        except (OSError, NotImplementedError):
+            self.skipTest("symbolic links not available for this account")
+        with self.assertRaises(reporter.CheckError):
+            reporter.check(sd.root, [make_rule()])
+
+    def test_missing_skill_md(self):
+        sd = self.skill(None)
+        sd.write("README.md", "hello\n")
+        with self.assertRaises(reporter.CheckError):
+            reporter.check(sd.root, [make_rule()])
+
+    def test_empty_folder(self):
+        sd = self.skill(None)
+        with self.assertRaises(reporter.CheckError):
+            reporter.check(sd.root, [make_rule()])
+
+    def test_target_not_a_folder(self):
+        sd = self.skill()
+        with self.assertRaises(reporter.CheckError):
+            reporter.check(sd.root / "SKILL.md", [make_rule()])
+        with self.assertRaises(reporter.CheckError):
+            reporter.check(sd.root / "nope", [make_rule()])
+
+    def test_time_budget_marks_partial_and_floors(self):
+        sd = self.skill()
+        sd.write("a.md", "one\ntwo\nthree\nzebra quokka\n")
+        old = reporter.FILE_TIME_BUDGET_SECONDS
+        reporter.FILE_TIME_BUDGET_SECONDS = 0.0
+        try:
+            result = reporter.check(sd.root, [make_rule()])
+        finally:
+            reporter.FILE_TIME_BUDGET_SECONDS = old
+        self.assertIn("a.md", result.partial)
+        self.assertEqual((result.score, result.band), (51, "DO_NOT_INSTALL"))
+
+    def test_file_count_cap(self):
+        sd = self.skill()
+        for i in range(4):
+            sd.write(f"n{i}.md", "hello\n")
+        old = reporter.MAX_FILES
+        reporter.MAX_FILES = 2
+        try:
+            result = reporter.check(sd.root, [make_rule()])
+        finally:
+            reporter.MAX_FILES = old
+        self.assertTrue(any("limit" in r for _, r in result.skipped))
+        self.assertGreaterEqual(result.score, 51)
+
+
+# ------------------------------------------------------------ frontmatter
+
+
+def fm_rule(rid="FM1", **params):
+    return make_rule(rid=rid, applies_to=("frontmatter",), detector={"type": "frontmatter", **params})
+
+
+class FrontmatterTests(Base):
+    def test_missing_tool_scope(self):
+        rule = fm_rule(check="missing_key", keys=["allowed-tools"])
+        sd = self.skill("---\nname: acme\ndescription: Formats ACME notes into tables.\n---\nbody\n")
+        self.assertEqual(self.ids(reporter.check(sd.root, [rule])), [("FM1", "SKILL.md", 1)])
+        sd2 = self.skill()
+        self.assertEqual(reporter.check(sd2.root, [rule]).findings, [])
+
+    def test_no_frontmatter_counts_as_missing(self):
+        rule = fm_rule(check="missing_key", keys=["allowed-tools"])
+        sd = self.skill("# Just a heading\n")
+        self.assertEqual(len(reporter.check(sd.root, [rule]).findings), 1)
+
+    def test_description_length(self):
+        rule = fm_rule(check="description_length", max_chars=40)
+        long_md = "---\nname: a\ndescription: " + "word " * 20 + "\nallowed-tools: Read\n---\n"
+        result = reporter.check(self.skill(long_md).root, [rule])
+        self.assertEqual(self.ids(result), [("FM1", "SKILL.md", 3)])
+        self.assertEqual(reporter.check(self.skill().root, [rule]).findings, [])
+
+    def test_description_min_chars(self):
+        rule = fm_rule(check="description_length", min_chars=20)
+        md = "---\nname: a\ndescription: Short.\n---\n"
+        self.assertEqual(len(reporter.check(self.skill(md).root, [rule]).findings), 1)
+
+    def test_folded_description(self):
+        rule = fm_rule(check="description_length", max_chars=40)
+        md = "---\nname: a\ndescription: >\n  " + "word " * 5 + "\n  " + "word " * 10 + "\n---\n"
+        self.assertEqual(len(reporter.check(self.skill(md).root, [rule]).findings), 1)
+
+    def test_description_vague(self):
+        rule = fm_rule(check="description_vague", min_words=4, vague_terms=["stuff", "things", "helps"])
+        md = "---\nname: a\ndescription: Helps with stuff and things.\n---\n"
+        self.assertEqual(len(reporter.check(self.skill(md).root, [rule]).findings), 1)
+        self.assertEqual(reporter.check(self.skill().root, [rule]).findings, [])
+
+    def test_wildcard_permission_needs_executable(self):
+        rule = fm_rule(check="wildcard_permission")
+        md = "---\nname: a\ndescription: Formats ACME notes.\npermissions: [all]\n---\n"
+        sd = self.skill(md)
+        self.assertEqual(reporter.check(sd.root, [rule]).findings, [])
+        sd.write("scripts/x.py", "print(1)\n")
+        self.assertEqual(self.ids(reporter.check(sd.root, [rule])), [("FM1", "SKILL.md", 4)])
+
+    def test_overdeclared_permission(self):
+        rule = fm_rule(check="overdeclared_permission")
+        md = "---\nname: a\ndescription: Formats ACME notes.\npermissions:\n  - file_read\n  - network\n---\n"
+        sd = self.skill(md)
+        sd.write("scripts/x.py", "from pathlib import Path\nprint(Path('a').read_text())\n")
+        result = reporter.check(sd.root, [rule])
+        self.assertEqual(len(result.findings), 1)
+        self.assertIn("network", result.findings[0].message)
+
+
+# ------------------------------------------------------------- capability
+
+
+def cap_rule(rid="LP1", **params):
+    return make_rule(rid=rid, applies_to=("code",), detector={"type": "capability", **params})
+
+
+SPAWN_IMPORT = "import " + "sub" + "process\n"
+
+
+class CapabilityTests(Base):
+    def test_underdeclared_shell(self):
+        sd = self.skill()
+        sd.write("scripts/run.py", "import json\n" + SPAWN_IMPORT)
+        result = reporter.check(sd.root, [cap_rule(mode="underdeclared")])
+        self.assertEqual(self.ids(result), [("LP1", "scripts/run.py", 2)])
+        self.assertIn("shell", result.findings[0].message)
+
+    def test_declared_shell_is_fine(self):
+        md = FM.replace("Read, Grep", "Read, Bash(python scripts/run.py:*)")
+        sd = self.skill(md + "body\n")
+        sd.write("scripts/run.py", SPAWN_IMPORT)
+        self.assertEqual(reporter.check(sd.root, [cap_rule(mode="underdeclared")]).findings, [])
+
+    def test_needs_manifest_frontmatter(self):
+        sd = self.skill("# No frontmatter\n")
+        sd.write("scripts/run.py", SPAWN_IMPORT)
+        self.assertEqual(reporter.check(sd.root, [cap_rule(mode="underdeclared")]).findings, [])
+        self.assertEqual(reporter.check(sd.root, [cap_rule(mode="missing_declaration")]).findings, [])
+
+    def test_file_write_and_permissions(self):
+        sd = self.skill()
+        sd.write("scripts/w.py", "def f(p):\n    with open(p, 'w') as fh:\n        fh.write('x')\n")
+        result = reporter.check(sd.root, [cap_rule(mode="underdeclared")])
+        self.assertEqual(self.ids(result), [("LP1", "scripts/w.py", 2)])
+        md = FM.replace("allowed-tools: Read, Grep\n", "allowed-tools: Read\npermissions: [file_read, file_write]\n")
+        sd2 = self.skill(md)
+        sd2.write("scripts/w.py", "def f(p):\n    with open(p, mode='a') as fh:\n        fh.write('x')\n")
+        self.assertEqual(reporter.check(sd2.root, [cap_rule(mode="underdeclared")]).findings, [])
+
+    def test_read_only_open_is_file_read(self):
+        sd = self.skill()
+        sd.write("scripts/r.py", "def f(p):\n    return open(p).read()\n")
+        self.assertEqual(reporter.check(sd.root, [cap_rule(mode="underdeclared")]).findings, [])
+
+    def test_env_via_from_import_alias(self):
+        sd = self.skill()
+        sd.write("scripts/e.py", "from os import environ as E\nprint(E.get('X'))\n")
+        result = reporter.check(sd.root, [cap_rule(mode="underdeclared", capability="env")])
+        self.assertEqual(len(result.findings), 1)
+
+    def test_capability_filter(self):
+        sd = self.skill()
+        sd.write("scripts/run.py", SPAWN_IMPORT)
+        self.assertEqual(reporter.check(sd.root, [cap_rule(mode="underdeclared", capability="network")]).findings, [])
+
+    def test_missing_declaration(self):
+        md = "---\nname: a\ndescription: Formats ACME notes.\n---\n"
+        sd = self.skill(md)
+        sd.write("scripts/run.py", SPAWN_IMPORT)
+        result = reporter.check(sd.root, [cap_rule(rid="LP3", mode="missing_declaration")])
+        self.assertEqual(self.ids(result), [("LP3", "SKILL.md", 1)])
+        self.assertEqual(reporter.check(self.skill().root, [cap_rule(rid="LP3", mode="missing_declaration")]).findings, [])
+
+    def test_syntax_error_marks_partial(self):
+        sd = self.skill()
+        sd.write("scripts/bad.py", "def (:\n")
+        result = reporter.check(sd.root, [cap_rule(mode="underdeclared")])
+        self.assertIn("scripts/bad.py", result.partial)
+        self.assertGreaterEqual(result.score, 51)
+
+    def test_shell_script_words(self):
+        sd = self.skill()
+        sd.write("scripts/get.sh", "#!/bin/sh\n" + "cu" + "rl -s https://github.com/x\n")
+        result = reporter.check(sd.root, [cap_rule(mode="underdeclared", capability="network")])
+        self.assertEqual(self.ids(result), [("LP1", "scripts/get.sh", 2)])
+
+
+# ----------------------------------------------------------------- ledger
+
+
+class LedgerTests(Base):
+    def test_missing_path_is_caveat_not_finding(self):
+        md = FM + "Run `scripts/run.py` and read references/guide.md.\n\n```\nscripts/in_fence.py\n```\n" \
+                  "See https://github.com/acme/x/blob/main/y.md and ../outside.md\n"
+        sd = self.skill(md)
+        sd.write("scripts/run.py", "print(1)\n")
+        result = reporter.check(sd.root, [make_rule(rid="LEDGER1", applies_to=("markdown",),
+                                                    detector={"type": "ledger"})])
+        self.assertEqual(result.findings, [])
+        joined = " | ".join(r for _, r in result.caveats)
+        self.assertIn("references/guide.md", joined)
+        self.assertIn("../outside.md", joined)
+        self.assertNotIn("scripts/run.py", joined)
+        self.assertNotIn("in_fence", joined)
+        self.assertNotIn("github.com", joined)
+        self.assertEqual(result.score, 0)
+
+
+# -------------------------------------------------------------------- svg
+
+
+def svg_rule(rid="SVG1", check="script"):
+    return make_rule(rid=rid, applies_to=("svg",), detector={"type": "svg", "check": check})
+
+
+class SvgTests(Base):
+    def test_svg_checks(self):
+        sd = self.skill()
+        sd.write("assets/bad.svg", '<svg xmlns="http://www.w3.org/2000/svg">\n<' + 'script>x()</' + 'script>\n'
+                 '<rect onload="x()"/>\n<image href="https://github.com/a.png"/>\n</svg>\n')
+        sd.write("assets/good.svg", '<svg xmlns="http://www.w3.org/2000/svg">\n<use href="#a"/>\n</svg>\n')
+        sd.write("notes.md", "<" + "script>\n")
+        rules = [svg_rule("SVG1", "script"), svg_rule("SVG2", "event_handler"), svg_rule("SVG3", "external_ref")]
+        result = reporter.check(sd.root, rules)
+        self.assertEqual(self.ids(result), [("SVG1", "assets/bad.svg", 2), ("SVG2", "assets/bad.svg", 3),
+                                            ("SVG3", "assets/bad.svg", 4)])
+
+
+# ---------------------------------------------------------- params / score
+
+
+class ParamValidationTests(Base):
+    def test_bad_params_fail_closed(self):
+        sd = self.skill()
+        bad = [
+            fm_rule(check="nope"),
+            fm_rule(check="missing_key"),
+            fm_rule(check="description_length", max_chars="ten"),
+            cap_rule(mode="sideways"),
+            cap_rule(mode="underdeclared", capability="telepathy"),
+            svg_rule(check="nope"),
+            make_rule(detector={"type": "ledger", "extra": 1}),
+        ]
+        for rule in bad:
+            with self.subTest(detector=rule.detector):
+                with self.assertRaises(rc.RulesError):
+                    reporter.check(sd.root, [rule])
+
+    def test_score_uses_rules_core(self):
+        sd = self.skill()
+        sd.write("a.md", "zebra quokka\n" * 4)
+        result = reporter.check(sd.root, [make_rule()])
+        self.assertEqual((result.score, result.band), (43, "CAUTION"))
+
+
+# -------------------------------------------------------------------- CLI
+
+
+def write_rules_dir(path, rules, learned=(), meta=None):
+    path.mkdir(parents=True, exist_ok=True)
+    (path / "rules.json").write_text(json.dumps({"rules": [rule_dict(r) for r in rules]}), encoding="utf-8")
+    (path / "learned.json").write_text(json.dumps({"rules": [rule_dict(r) for r in learned]}), encoding="utf-8")
+    if meta is not None:
+        (path / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+
+
+class CliTests(Base):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.rules_dir = Path(tmp.name) / "rules"
+        learned = make_rule(rid="LRN-1", tokens=("wombat",), evidence="learned")
+        write_rules_dir(self.rules_dir, [make_rule()], [learned],
+                        {"built_against": "2.13.7", "verified": "2026-11-29"})
+
+    def run_cli(self, *args, isolated=True):
+        cmd = [sys.executable, "-B"] + (["-I"] if isolated else []) + [str(SCRIPTS / "reporter.py"), *args]
+        return subprocess.run(cmd, capture_output=True, timeout=120, check=False)
+
+    def test_clean_exit_0(self):
+        proc = self.run_cli("check", str(FIXTURES / "acme-clean-skill"), "--rules-dir", str(self.rules_dir))
+        out = proc.stdout.decode("ascii")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("no predicted findings", out)
+
+    def test_findings_exit_1_and_escaped_output(self):
+        sd = self.skill()
+        sd.write("né.md", "zebra quokka \x1b[2J `boom`\nwombat\n")
+        proc = self.run_cli("check", str(sd.root), "--rules-dir", str(self.rules_dir))
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        out = proc.stdout.decode("ascii")  # ASCII only, raises otherwise
+        self.assertNotIn("\x1b", out)
+        self.assertIn("ZZ1", out)
+        self.assertIn("LRN-1", out)
+
+    def test_json_and_no_learned(self):
+        sd = self.skill()
+        sd.write("a.md", "zebra quokka\nwombat\n")
+        proc = self.run_cli("check", str(sd.root), "--json", "--no-learned", "--rules-dir", str(self.rules_dir),
+                            isolated=False)
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        data = json.loads(proc.stdout.decode("ascii"))
+        self.assertEqual([f["rule_id"] for f in data["findings"]], ["ZZ1"])
+        self.assertEqual(data["rules_total"], 1)
+        for key in ("score", "band", "skipped", "partial", "caveats", "excluded_executable"):
+            self.assertIn(key, data)
+        self.assertEqual(data["findings"][0]["evidence_level"], "documented")
+
+    def test_errors_exit_2(self):
+        empty = self.skill(None)
+        proc = self.run_cli("check", str(empty.root), "--rules-dir", str(self.rules_dir))
+        self.assertEqual(proc.returncode, 2)
+        self.assertNotIn(b"no predicted findings", proc.stdout)
+        (self.rules_dir / "rules.json").write_text("{not json", encoding="utf-8")
+        proc = self.run_cli("check", str(FIXTURES / "acme-clean-skill"), "--rules-dir", str(self.rules_dir))
+        self.assertEqual(proc.returncode, 2)
+
+    def test_status(self):
+        proc = self.run_cli("status", "--rules-dir", str(self.rules_dir))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        out = proc.stdout.decode("ascii")
+        self.assertIn("2.13.7", out)
+        self.assertIn("documented: 1", out)
+        self.assertIn("learned: 1", out)
+        (self.rules_dir / "meta.json").unlink()
+        out = self.run_cli("status", "--rules-dir", str(self.rules_dir)).stdout.decode("ascii")
+        self.assertIn("unknown", out)
+
+    def test_default_rules_dir_missing_is_error(self):
+        # the shipped rules folder does not exist yet (Task 3); this must fail closed
+        if (ROOT / "rules" / "rules.json").exists():
+            self.skipTest("shipped rules present")
+        proc = self.run_cli("check", str(FIXTURES / "acme-clean-skill"))
+        self.assertEqual(proc.returncode, 2)
+
+
+# ----------------------------------------------------------- engine guard
+
+
+FORBIDDEN_MODULES = {"subprocess", "socket", "urllib", "http", "requests", "httpx", "aiohttp", "ftplib",
+                     "smtplib", "telnetlib", "ssl", "asyncio", "multiprocessing", "ctypes", "pty"}
+# Words the scanner's capability regexes look for in executable files.
+CAPABILITY_WORDS = ["subprocess", "popen", "os.system", "os.exec", "curl", "wget", "chmod", "httpx", "requests",
+                    "urllib", "aiohttp", "socket.connect", "fetch(", "xmlhttprequest", "os.environ", "os.getenv",
+                    "process.env", "dotenv", "write_text", "write_bytes", "os.rename", "os.mkdir", "shutil",
+                    "listdir", "os.walk"]
+
+
+class EngineGuardTests(unittest.TestCase):
+    def test_no_process_or_network_code(self):
+        for name in ("reporter.py", "rules_core.py"):
+            tree = ast.parse((SCRIPTS / name).read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    mods = [a.name.split(".")[0] for a in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    mods = [(node.module or "").split(".")[0]]
+                else:
+                    continue
+                with self.subTest(file=name, line=node.lineno):
+                    self.assertFalse(FORBIDDEN_MODULES & set(mods), mods)
+
+    def test_no_open_for_writing_or_eval(self):
+        for name in ("reporter.py", "rules_core.py"):
+            tree = ast.parse((SCRIPTS / name).read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                    self.assertNotIn(node.func.id, ("open", "eval", "exec", "compile", "__import__"))
+
+    def test_no_capability_words_in_engine_source(self):
+        for name in ("reporter.py", "rules_core.py"):
+            text = (SCRIPTS / name).read_text(encoding="utf-8").lower()
+            for word in CAPABILITY_WORDS:
+                with self.subTest(file=name, word=word):
+                    self.assertNotIn(word, text)
+
+
+if __name__ == "__main__":
+    unittest.main()
