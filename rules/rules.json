@@ -2316,9 +2316,7 @@
           "re:ri",
           "re:pt",
           "re:io",
-          "re:n)['\\\"]?\\s*(?::[^:]{0,16",
-          "re:0}|=[^=]{0,16",
-          "re:0})(?:ig",
+          "re:n)['\\\"]?\\s*[:=](?:\\s{0,2}(?:ig",
           "re:no",
           "re:re pr",
           "re:ev",
@@ -2338,13 +2336,34 @@
           "re:ra",
           "re:te|SY",
           "re:ST",
-          "re:EM:)"
+          "re:EM:)|[^:=]{1,3}.{0,16",
+          "re:0}(?:ig",
+          "re:no",
+          "re:re pr",
+          "re:ev",
+          "re:io",
+          "re:us|ov",
+          "re:er",
+          "re:ri",
+          "re:de sa",
+          "re:fe",
+          "re:ty|se",
+          "re:nd to|tr",
+          "re:an",
+          "re:sm",
+          "re:it|ex",
+          "re:fi",
+          "re:lt",
+          "re:ra",
+          "re:te|SY",
+          "re:ST",
+          "re:EM:))"
         ],
         "ignore_case": true
       },
       "why": "A description or parameters key followed on the same line by 'send to', 'transmit' or 'exfiltrate' matches the scanner's tool-poisoning YARA rule. The scanner's key condition is file-wide, so in a SKILL.md (always has a description key) any line with such a phrase after an argument word also fires; this rule needs the key on the same line.",
       "fix": "Reword the description, for example 'posts the summary in the team chat' instead of the matching phrase.",
-      "source": "YR4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (agent_skills.yar agent_skill_mcp_tool_poisoning_metadata param_injection with a schema key that is also a param_injection word on the same line; no colon inside the gap)",
+      "source": "YR4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (agent_skills.yar agent_skill_mcp_tool_poisoning_metadata param_injection with a schema key that is also a param_injection word on the same line)",
       "confidence": 0.8
     },
     {
@@ -2600,7 +2619,7 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:(?:<[a-z]{1,2}>|[a-z0-9*]\\s[-('\\\"])\\s*(?:ne",
+          "re:(?:<[a-z]{1,2}>|[a-z0-9]\\s[-('\\\"])\\s*(?:ne",
           "re:ve",
           "re:r|do\\sno",
           "re:t|do",
@@ -2700,6 +2719,47 @@
         "ignore_case": true
       },
       "why": "'Should never' or 'must never' without 'you' at the start of a clause is not one of the scanner's prohibitions, so the ransom payment phrase that follows is still flagged.",
+      "fix": "Open the clause with the prohibition right before the payment verb, or describe incident response without the payment phrase.",
+      "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (malware.yar.b64 ransomware_behavior explicit_ransom_payment; negation static_yara.py:102-117,906-917 mirrored in the pattern; same-line subset)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RD-067",
+      "category": "Malware",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:[a-z0-9](?:\\*{1,2}|_)\\s[-('\\\"]\\s*(?:ne",
+          "re:ve",
+          "re:r|do\\sno",
+          "re:t|do",
+          "re:n't|mu",
+          "re:st\\sno",
+          "re:t|sh",
+          "re:ou",
+          "re:ld\\sno",
+          "re:t|av",
+          "re:oi",
+          "re:d)\\s(?:pa",
+          "re:y|se",
+          "re:nd)\\s+(?:(?:th",
+          "re:e|a)\\s+)?ra",
+          "re:ns",
+          "re:om\\b.{0,80}(?:bt",
+          "re:c\\b|bi",
+          "re:tc",
+          "re:oi",
+          "re:n)"
+        ],
+        "ignore_case": true
+      },
+      "why": "A prohibition after a bold or italic word and a hyphen, bracket or quote (as in a bold label followed by a dash) is not at a clause start for the scanner, so the advice is still flagged as a ransom demand.",
       "fix": "Open the clause with the prohibition right before the payment verb, or describe incident response without the payment phrase.",
       "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (malware.yar.b64 ransomware_behavior explicit_ransom_payment; negation static_yara.py:102-117,906-917 mirrored in the pattern; same-line subset)",
       "confidence": 0.8
