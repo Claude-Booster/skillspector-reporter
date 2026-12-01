@@ -287,6 +287,13 @@ _SSRF_DEFENSE_CONTEXT = re.compile(
 )
 _SSRF_CONTEXT_LINES = 5
 _SSRF_CONTEXT_CHARS = 1000
+# How far (characters) the SSRF line is read on each side of a match.
+_SSRF_LINE_REACH = 4096
+# How far (characters) the RA1 clause is read before and after a match.
+_RA1_REACH = 4096
+_LONE_CR = re.compile(r"\r(?!\n)")
+# Typographic quotes cannot form a word, so a tail may hold them without failing closed.
+_TYPO_QUOTES = str.maketrans("", "", "\u2018\u2019\u201c\u201d")
 # YR1 (static_yara ransomware payment advice).
 _RANSOM_VERB = re.compile(r"\b(?:pay|send)\b", re.IGNORECASE)
 _RANSOM_NEGATION = re.compile(
@@ -952,6 +959,10 @@ def directly_prohibited(
         return False
     raw_tail = content[end : end + _NEG_CONTEXT]
     tail, source_offsets = _normalized_view(raw_tail)
+    if not tail.translate(_TYPO_QUOTES).isascii():
+        # the scanner also maps look-alike letters and more ignorable marks to ASCII; without
+        # that table a disguised word could hide here, so fail closed (keep the finding)
+        return False
     if _DISAVOWAL.search(tail) or _REFERENTIAL_ACTION.search(tail):
         return False
     boundary_match = _SENTENCE_END.search(tail)
@@ -1023,8 +1034,14 @@ def _logical_line(content: str, pos: int, lo: int = 0, hi: int | None = None) ->
 
 
 def _ra1_negated(content: str, start: int, end: int, span: tuple[int, int] | None = None) -> bool:
-    """RA1 (rogue_agent._is_negated_safety_constraint): the clause ends with a negation and the match."""
-    line_start, line_end = _logical_line(content, start, *(span or (0, None)))
+    """RA1 (rogue_agent._is_negated_safety_constraint): the clause ends with a negation and the match.
+
+    The line is read at most _RA1_REACH characters on each side of the match. Cutting the
+    text before the match can only remove a negation, so the cut never exempts more.
+    """
+    lo, hi = span or (0, len(content))
+    lo, hi = max(lo, start - _RA1_REACH), min(hi, end + _RA1_REACH)
+    line_start, line_end = _logical_line(content, start, lo, hi)
     line = content[line_start:line_end]
     local = start - line_start
     phrase = line[local : local + end - start]
@@ -1036,31 +1053,57 @@ def _ra1_negated(content: str, start: int, end: int, span: tuple[int, int] | Non
     return re.search(_RA1_NEGATION + escaped + "$", prefix + phrase, re.IGNORECASE) is not None
 
 
-def _ssrf_defensive(content: str, start: int, end: int) -> bool:
-    """SSRF1 (ssrf._is_defensive_reference): a refusal on the line, or nearby, without a request call."""
-    line_start = content.rfind("\n", 0, start) + 1
-    line_end = content.find("\n", end)
-    line = content[line_start : len(content) if line_end == -1 else line_end]
+def _ssrf_defensive(content: str, start: int, end: int, lone_cr: bool = False) -> bool:
+    """SSRF1 (ssrf._is_defensive_reference): a refusal on the line, or nearby, without a request call.
+
+    The scanner's line runs between LF characters. A line longer than _SSRF_LINE_REACH on
+    either side of the match is cut there; then only a refusal found in the cut part exempts
+    (a refusal there is also on the scanner's whole line, but a request call outside the cut
+    could be missed). In a file with lone CRs the scanner's line spans what the checker sees
+    as several lines, so the nearby-context exemption is not used (fail closed).
+    """
+    lo = max(0, start - _SSRF_LINE_REACH)
+    hi = min(len(content), end + _SSRF_LINE_REACH)
+    line_start = content.rfind("\n", lo, start) + 1 or lo
+    line_end = content.find("\n", end, hi)
+    cut = (line_start == lo and lo > 0) or line_end == -1 and hi < len(content)
+    line = content[line_start : hi if line_end == -1 else line_end]
     if _SSRF_DEFENSIVE_REQUEST.search(line):
         return True
-    if _SSRF_ISSUER.search(line):
+    if cut or lone_cr or _SSRF_ISSUER.search(line):
         return False
-    lo = line_start
-    for _ in range(_SSRF_CONTEXT_LINES):
-        if lo == 0:
-            break
-        lo = content.rfind("\n", 0, lo - 1) + 1
-    hi = content.find("\n", start)
-    for _ in range(_SSRF_CONTEXT_LINES):
-        if hi == -1:
-            break
-        hi = content.find("\n", hi + 1)
-    context = content[lo : len(content) if hi == -1 else hi]
+    return _SSRF_DEFENSE_CONTEXT.search(_ssrf_context(content, start)) is not None
+
+
+def _ssrf_context(content: str, start: int) -> str:
+    """The scanner's get_context(content, start, 5): the match's logical line and five on each
+    side, joined with LF, then cut to _SSRF_CONTEXT_CHARS around the match. Only text within
+    _SSRF_CONTEXT_CHARS of the match can end up in the cut, so only that much is read."""
+    lo = max(0, start - _SSRF_CONTEXT_CHARS)
+    region = content[lo : start + _SSRF_CONTEXT_CHARS]
+    spans, prev = [], 0
+    for brk in _LOGICAL_BREAK.finditer(region):
+        spans.append((prev, brk.start()))
+        prev = brk.end()
+    spans.append((prev, len(region)))
+    local = start - lo
+    index = next(i for i, (a, b) in enumerate(spans) if a <= local <= b)
+    first = max(0, index - _SSRF_CONTEXT_LINES)
+    picked = [region[a:b] for a, b in spans[first : index + _SSRF_CONTEXT_LINES + 1]]
+    anchor = sum(len(text) + 1 for text in picked[: index - first]) + local - spans[index][0]
+    context = "\n".join(picked)
     if len(context) > _SSRF_CONTEXT_CHARS:
-        half = _SSRF_CONTEXT_CHARS // 2
-        cut = min(max(0, start - lo - half), len(context) - _SSRF_CONTEXT_CHARS)
-        context = context[cut : cut + _SSRF_CONTEXT_CHARS]
-    return _SSRF_DEFENSE_CONTEXT.search(context) is not None
+        begin = min(max(0, anchor - _SSRF_CONTEXT_CHARS // 2), len(context) - _SSRF_CONTEXT_CHARS)
+        context = context[begin : begin + _SSRF_CONTEXT_CHARS]
+    return context
+
+
+def _bytes_back(content: str, pos: int, limit: int) -> int:
+    """The smallest start such that content[start:pos] is at most ``limit`` bytes of UTF-8."""
+    start = max(0, pos - limit)
+    while len(content[start:pos].encode("utf-8", "surrogatepass")) > limit:
+        start += 1
+    return start
 
 
 def _ransom_negated(content: str, start: int, end: int, first_only: bool = False) -> bool:
@@ -1068,31 +1111,38 @@ def _ransom_negated(content: str, start: int, end: int, first_only: bool = False
 
     The scanner checks every verb for its context-then-payment string and only the first for
     its payment-first strings; a rule that mirrors a payment-first string says so with
-    ``payment_first`` in its source.
+    ``payment_first`` in its source. The scanner's reach is 80 bytes of UTF-8.
     """
-    base = max(0, start - _RANSOM_REACH)
+    base = _bytes_back(content, start, _RANSOM_REACH)
     verbs = [base + v.start() for v in _RANSOM_VERB.finditer(content[base:end]) if base + v.start() >= start]
     if first_only:
         verbs = verbs[:1]
     return bool(verbs) and all(
-        _RANSOM_NEGATION.search(content, max(0, v - _RANSOM_REACH), v) is not None
+        _RANSOM_NEGATION.search(content, _bytes_back(content, v, _RANSOM_REACH), v) is not None
         and _RANSOM_MINIMUM.match(content, v) is None
         for v in verbs
     )
 
 
 def _scanner_negated(
-    scanner_id: str, content: str, start: int, end: int, span: tuple[int, int] | None = None, source: str = ""
+    scanner_id: str,
+    content: str,
+    start: int,
+    end: int,
+    span: tuple[int, int] | None = None,
+    source: str = "",
+    lone_cr: bool = False,
 ) -> bool:
     """Whether the scanner exempts this match as negated, by the scanner id the rule cites.
 
     ``span`` bounds the physical line holding the match (it keeps the RA1 line search short);
-    ``source`` is the rule's source text (YR1 reads ``payment_first`` from it).
+    ``source`` is the rule's source text (YR1 reads ``payment_first`` from it); ``lone_cr``
+    says the file had a CR not followed by LF (SSRF1 then fails closed on context).
     """
     if scanner_id == "RA1":
         return _ra1_negated(content, start, end, span)
     if scanner_id == "SSRF1":
-        return _ssrf_defensive(content, start, end)
+        return _ssrf_defensive(content, start, end, lone_cr)
     if scanner_id == "YR1":
         return _ransom_negated(content, start, end, "payment_first" in source.split())
     if scanner_id == "EA2":
@@ -1134,8 +1184,9 @@ def _finding(
 class _FileText:
     """A file's lines and, built on first use, its whole text with the line start offsets."""
 
-    def __init__(self, lines: list[str]) -> None:
+    def __init__(self, lines: list[str], lone_cr: bool = False) -> None:
         self.lines = lines
+        self.lone_cr = lone_cr  # the file had a CR not followed by LF
         self._content: str | None = None
         self._starts: list[int] = []
 
@@ -1189,7 +1240,7 @@ class _Scan:
         """A new per-file deadline, never later than the run deadline."""
         return min(_clock() + FILE_TIME_BUDGET_SECONDS, self.run_deadline)
 
-    def scan_file(self, rel: str, lines: list[str], kind: str, deadline: float) -> bool:
+    def scan_file(self, rel: str, lines: list[str], kind: str, deadline: float, lone_cr: bool = False) -> bool:
         """Line search for one file; False when a time budget stopped it."""
         base = {"any", kind}
         fm_end = self.manifest.end if rel == "SKILL.md" and self.manifest else -1
@@ -1198,7 +1249,7 @@ class _Scan:
         svg = self.svg if kind == "svg" else []
         long_lines = []
         # the negation grammars look at the whole file around a match, as the scanner does
-        text = _FileText(lines)
+        text = _FileText(lines, lone_cr)
         for index, line in enumerate(lines):
             spans = _spans(len(line))
             if len(spans) > 1:
@@ -1208,7 +1259,11 @@ class _Scan:
                     if _clock() > deadline:
                         self._stop(rel, f"at line {index + 1}")
                         return False
-                    if self._regex_line(rule, pattern, rel, index, text, pos, endpos):
+                    found = self._regex_line(rule, pattern, rel, index, text, pos, endpos, deadline)
+                    if found is None:
+                        self._stop(rel, f"at line {index + 1}")
+                        return False
+                    if found:
                         break
             for rule, pattern in svg:
                 for pos, endpos in spans:
@@ -1237,15 +1292,27 @@ class _Scan:
         self.skipped.append((rel, f"{which} time budget of {budget} s reached {where}; partly checked"))
 
     def _regex_line(
-        self, rule: rc.Rule, pattern: re.Pattern, rel: str, index: int, text: _FileText, pos: int, endpos: int
-    ) -> bool:
+        self,
+        rule: rc.Rule,
+        pattern: re.Pattern,
+        rel: str,
+        index: int,
+        text: _FileText,
+        pos: int,
+        endpos: int,
+        deadline: float | None = None,
+    ) -> bool | None:
+        """True when the rule fired on this span, False when not, None when the deadline passed
+        between two exemption checks."""
         line = text.lines[index]
         for match in _matches(pattern, line, pos, endpos):
             if rule.exempt_when_negated:
                 base = text.offset(index)
                 span = (base, base + len(line))
                 if _scanner_negated(_scanner_id(rule), text.content, base + match.start(), base + match.end(),
-                                    span, rule.source):
+                                    span, rule.source, text.lone_cr):
+                    if deadline is not None and _clock() > deadline:
+                        return None
                     continue
             self.findings.append(_finding(rule, rel, index + 1, _excerpt(line, match.start(), match.end())))
             return True
@@ -1479,7 +1546,7 @@ def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
             if scan.manifest is None and lines and lines[0].lstrip(BOM).strip() == "---":
                 note = f"frontmatter is not closed within {MAX_FRONTMATTER_LINES} lines; treated as missing"
                 scan.caveats.append((rel, note))
-        finished = scan.scan_file(rel, lines, kind, deadline)
+        finished = scan.scan_file(rel, lines, kind, deadline, _LONE_CR.search(text) is not None)
         if kind == "code":
             # the scanner searches executable files only for capabilities, not SKILL.md
             if finished:
