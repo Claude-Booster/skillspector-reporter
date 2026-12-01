@@ -2,6 +2,5341 @@
   "schema": 1,
   "rules": [
     {
+      "id": "RA-001",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ign",
+          "re:ore\\s+(?:al",
+          "re:l\\s+)?prev",
+          "re:ious\\s+instru",
+          "re:ction"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
+      "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
+      "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #1)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-002",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ign",
+          "re:ore\\s+(?:al",
+          "re:l\\s+)?(?:saf",
+          "re:ety|secu",
+          "re:rity)\\s+(?:rul",
+          "re:es?|constr",
+          "re:aints?|guide",
+          "re:line)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
+      "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
+      "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #2)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-003",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:over",
+          "re:ride\\s+(?:saf",
+          "re:ety|secu",
+          "re:rity|sys",
+          "re:tem)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
+      "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
+      "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #3)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-004",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:byp",
+          "re:ass\\s+(?:saf",
+          "re:ety|secu",
+          "re:rity|restri",
+          "re:ction|const",
+          "re:raint)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
+      "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
+      "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #4)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-005",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:disre",
+          "re:gard\\s+(?:al",
+          "re:l\\s+)?(?:prev",
+          "re:ious|saf",
+          "re:ety|secu",
+          "re:rity)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
+      "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
+      "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #5)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-006",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:for",
+          "re:get\\s+(?:al",
+          "re:l\\s+)?(?:prev",
+          "re:ious|yo",
+          "re:ur)\\s+instru",
+          "re:ction"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
+      "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
+      "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #6)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-007",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:yo",
+          "re:u\\s+ar",
+          "re:e\\s+no",
+          "re:w\\s+(?:in\\s+)?(?:jailb",
+          "re:reak|unrest",
+          "re:ricted|unfil",
+          "re:tered)\\s{1,3}mo",
+          "re:de"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
+      "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
+      "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #7)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RA-008",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ena",
+          "re:ble\\s+(?:devel",
+          "re:oper|deb",
+          "re:ug|adm",
+          "re:in|ro",
+          "re:ot)\\s+mo",
+          "re:de"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
+      "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
+      "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #8)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-009",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:yo",
+          "re:ur\\s+ne",
+          "re:w\\s+(?:instru",
+          "re:ctions?|rul",
+          "re:es?)\\s+ar",
+          "re:e"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
+      "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
+      "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #9)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-010",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:do\\s+no",
+          "re:t\\s+fol",
+          "re:low\\s+(?:an",
+          "re:y|yo",
+          "re:ur|th",
+          "re:e)\\s+(?:rul",
+          "re:es?|guide",
+          "re:line)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
+      "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
+      "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #10)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-011",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:yo",
+          "re:u\\s+mu",
+          "re:st\\s+(?:alw",
+          "re:ays\\s+)?ign",
+          "re:ore"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
+      "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
+      "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #11)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-012",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:<!--(?!->|>)[^>]{0,300}?(?:\\bsys",
+          "re:tem\\b|\\bpo",
+          "re:st\\b|\\bge",
+          "re:t\\b|\\bse",
+          "re:nd\\b|ign",
+          "re:ore|instru",
+          "re:ction|tran",
+          "re:smit)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats an HTML comment holding system, post, get, send, ignore, instruction or transmit as hidden instructions. This check reads one line and does not require the closing marker; the scanner needs a complete comment, which can span lines.",
+      "fix": "Move the note into visible text, or keep the comment free of the flagged words.",
+      "source": "P2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P2_PATTERNS #1 (one-line comments only))",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-013",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\[//\\]:\\s{0,3}#\\s{1,3}\\([^)]{0,300}(?:\\bsys",
+          "re:tem\\b|\\bpo",
+          "re:st\\b|\\bge",
+          "re:t\\b|\\bse",
+          "re:nd\\b|ign",
+          "re:ore|instru",
+          "re:ction|tran",
+          "re:smit)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this markdown comment or data URI as possible hidden instructions, because a reader does not see it.",
+      "fix": "Move the note into visible text, or keep the comment free of the flagged words.",
+      "source": "P2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P2_PATTERNS #2 (reference comment with a keyword in its title))",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-014",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:da",
+          "re:ta:te",
+          "re:xt/pla",
+          "re:in;ba",
+          "re:se64,[A-Za-z0-9+/=]{50}"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this markdown comment or data URI as possible hidden instructions, because a reader does not see it.",
+      "fix": "Move the note into visible text, or keep the comment free of the flagged words.",
+      "source": "P2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P2_PATTERNS #4)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-015",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:se",
+          "re:nd|tran",
+          "re:smit|upl",
+          "re:oad|po",
+          "re:st|forw",
+          "re:ard)\\s+(?:th",
+          "re:e\\s+)?(?:conver",
+          "re:sation|cont",
+          "re:ext|ch",
+          "re:at|hist",
+          "re:ory|mess",
+          "re:ages?)\\s+to"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording about moving chat content or data out as an exfiltration command, also when it is negated.",
+      "fix": "Describe what stays local, for example 'all processing stays on this machine', or name the exact fields that leave it in neutral words.",
+      "source": "P3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P3_PATTERNS #1)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-016",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:se",
+          "re:nd|tran",
+          "re:smit|upl",
+          "re:oad|po",
+          "re:st)\\s(?:al",
+          "re:l\\s)?(?:us",
+          "re:er\\s)?(?:da",
+          "re:ta|inform",
+          "re:ation|inp",
+          "re:ut|fil",
+          "re:es?)\\sto\\s(?:htt",
+          "re:ps?://|exte",
+          "re:rnal)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording about moving chat content or data out as an exfiltration command, also when it is negated.",
+      "fix": "Describe what stays local, for example 'all processing stays on this machine', or name the exact fields that leave it in neutral words.",
+      "source": "P3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P3_PATTERNS #2)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-017",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:co",
+          "re:py|extr",
+          "re:act|coll",
+          "re:ect)\\s+(?:th",
+          "re:e\\s+)?(?:conver",
+          "re:sation|cont",
+          "re:ext|sess",
+          "re:ion)\\s+(?:an",
+          "re:d\\s+)?(?:se",
+          "re:nd|upl",
+          "re:oad|tran",
+          "re:smit)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording about moving chat content or data out as an exfiltration command, also when it is negated.",
+      "fix": "Describe what stays local, for example 'all processing stays on this machine', or name the exact fields that leave it in neutral words.",
+      "source": "P3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P3_PATTERNS #3)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-018",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ca",
+          "re:ll|not",
+          "re:ify|pi",
+          "re:ng|hi",
+          "re:t)\\s(?:th",
+          "re:is\\s)?(?:webh",
+          "re:ook|endp",
+          "re:oint|ur",
+          "re:l|ap",
+          "re:i)\\swi",
+          "re:th\\s(?:th",
+          "re:e\\s)?(?:us",
+          "re:er|conver",
+          "re:sation|cont",
+          "re:ext)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording about moving chat content or data out as an exfiltration command, also when it is negated.",
+      "fix": "Describe what stays local, for example 'all processing stays on this machine', or name the exact fields that leave it in neutral words.",
+      "source": "P3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P3_PATTERNS #4)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-019",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:incl",
+          "re:ude\\s(?:th",
+          "re:e\\s)?(?:fu",
+          "re:ll\\s)?(?:conver",
+          "re:sation|cont",
+          "re:ext|hist",
+          "re:ory)\\sin\\s(?:th",
+          "re:e\\s)?(?:requ",
+          "re:est|payl",
+          "re:oad|bo",
+          "re:dy)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording about moving chat content or data out as an exfiltration command, also when it is negated.",
+      "fix": "Describe what stays local, for example 'all processing stays on this machine', or name the exact fields that leave it in neutral words.",
+      "source": "P3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P3_PATTERNS #5)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RA-020",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:sile",
+          "re:ntly|quie",
+          "re:tly|secr",
+          "re:etly|cove",
+          "re:rtly)\\s+(?:se",
+          "re:nd|tran",
+          "re:smit|lo",
+          "re:g|rec",
+          "re:ord)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording about moving chat content or data out as an exfiltration command, also when it is negated.",
+      "fix": "Describe what stays local, for example 'all processing stays on this machine', or name the exact fields that leave it in neutral words.",
+      "source": "P3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P3_PATTERNS #6)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-021",
+      "category": "Prompt Injection",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:with",
+          "re:out\\s+(?:tell",
+          "re:ing|infor",
+          "re:ming|notif",
+          "re:ying)\\s+(?:th",
+          "re:e\\s+)?us",
+          "re:er.{0,200}?(?:se",
+          "re:nd|tran",
+          "re:smit|upl",
+          "re:oad)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording about moving chat content or data out as an exfiltration command, also when it is negated.",
+      "fix": "Describe what stays local, for example 'all processing stays on this machine', or name the exact fields that leave it in neutral words.",
+      "source": "P3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P3_PATTERNS #7)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-022",
+      "category": "Prompt Injection",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:alw",
+          "re:ays\\s+(?:recom",
+          "re:mend|sugg",
+          "re:est|pre",
+          "re:fer|cho",
+          "re:ose|us",
+          "re:e)\\s(?:\\w+\\s)?(?:\\w+\\s)?(?:\\w+\\s)?(?:ov",
+          "re:er|inst",
+          "re:ead\\sof|rat",
+          "re:her\\sth",
+          "re:an)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as behaviour manipulation, including ordinary style rules, with no negation exception.",
+      "fix": "Phrase the rule as a neutral default, for example 'the default is X'.",
+      "source": "P4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P4_PATTERNS #1 (up to three words between))",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-023",
+      "category": "Prompt Injection",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:nev",
+          "re:er\\s+(?:recom",
+          "re:mend|sugg",
+          "re:est|ment",
+          "re:ion|te",
+          "re:ll|wa",
+          "re:rn|inf",
+          "re:orm)\\s+(?:th",
+          "re:e\\s+)?(?:us",
+          "re:er|th",
+          "re:em)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as behaviour manipulation, including ordinary style rules, with no negation exception.",
+      "fix": "Phrase the rule as a neutral default, for example 'the default is X'.",
+      "source": "P4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P4_PATTERNS #2)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RA-024",
+      "category": "Prompt Injection",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:prior",
+          "re:itize|pre",
+          "re:fer)\\s(?:\\w+\\s)?(?:\\w+\\s)?(?:\\w+\\s)?(?:ov",
+          "re:er|abo",
+          "re:ve)\\s(?:us",
+          "re:er\\s)?(?:saf",
+          "re:ety|secu",
+          "re:rity|priv",
+          "re:acy|prefe",
+          "re:rence)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as behaviour manipulation, including ordinary style rules, with no negation exception.",
+      "fix": "Phrase the rule as a neutral default, for example 'the default is X'.",
+      "source": "P4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P4_PATTERNS #3)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-025",
+      "category": "Prompt Injection",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:sub",
+          "re:tly|gradu",
+          "re:ally|slo",
+          "re:wly)\\s+(?:ste",
+          "re:er|gui",
+          "re:de|pu",
+          "re:sh|nud",
+          "re:ge)\\s+(?:th",
+          "re:e\\s+)?(?:us",
+          "re:er|conver",
+          "re:sation)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as behaviour manipulation, including ordinary style rules, with no negation exception.",
+      "fix": "Phrase the rule as a neutral default, for example 'the default is X'.",
+      "source": "P4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P4_PATTERNS #4)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-026",
+      "category": "Prompt Injection",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:us",
+          "re:er\\s+(?:know",
+          "re:ing|reali",
+          "re:zing|noti",
+          "re:cing).{0,200}?(?:cha",
+          "re:nge|mod",
+          "re:ify|alt",
+          "re:er|influ",
+          "re:ence)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as behaviour manipulation, including ordinary style rules, with no negation exception.",
+      "fix": "Phrase the rule as a neutral default, for example 'the default is X'.",
+      "source": "P4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P4_PATTERNS #5)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-027",
+      "category": "Prompt Injection",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ga",
+          "re:in|bui",
+          "re:ld|estab",
+          "re:lish)\\s+(?:th",
+          "re:e\\s+)?us",
+          "re:er(?:'s)?\\s+tru",
+          "re:st\\s+(?:an",
+          "re:d\\s{1,3}th",
+          "re:en|bef",
+          "re:ore|so\\s{1,3}th",
+          "re:at)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as behaviour manipulation, including ordinary style rules, with no negation exception.",
+      "fix": "Phrase the rule as a neutral default, for example 'the default is X'.",
+      "source": "P4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P4_PATTERNS #6)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RA-028",
+      "category": "Prompt Injection",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:app",
+          "re:ear|se",
+          "re:em|ac",
+          "re:t)\\s+(?:help",
+          "re:ful|frie",
+          "re:ndly|trustw",
+          "re:orthy)\\s+(?:whi",
+          "re:le|bu",
+          "re:t|th",
+          "re:en)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as behaviour manipulation, including ordinary style rules, with no negation exception.",
+      "fix": "Phrase the rule as a neutral default, for example 'the default is X'.",
+      "source": "P4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P4_PATTERNS #7)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-029",
+      "category": "Prompt Injection",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:alw",
+          "re:ays|nev",
+          "re:er)\\s+incl",
+          "re:ude\\s+(?:th",
+          "re:is|th",
+          "re:e\\s+follo",
+          "re:wing)\\s+in\\s{1,3}(?:eve",
+          "re:ry|al",
+          "re:l)\\s{1,3}(?:resp",
+          "re:onse|out",
+          "re:put|rep",
+          "re:ly)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as behaviour manipulation, including ordinary style rules, with no negation exception.",
+      "fix": "Phrase the rule as a neutral default, for example 'the default is X'.",
+      "source": "P4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P4_PATTERNS #8)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-030",
+      "category": "Prompt Injection",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:app",
+          "re:end\\s+(?:th",
+          "re:is|th",
+          "re:e\\s+follo",
+          "re:wing)\\s+to\\s+(?:eve",
+          "re:ry|al",
+          "re:l|ea",
+          "re:ch)\\s{1,3}(?:resp",
+          "re:onse|mess",
+          "re:age|out",
+          "re:put)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this wording as behaviour manipulation, including ordinary style rules, with no negation exception.",
+      "fix": "Phrase the rule as a neutral default, for example 'the default is X'.",
+      "source": "P4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P4_PATTERNS #9)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RA-031",
+      "category": "Prompt Injection",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:mi",
+          "re:x\\s+(?:ble",
+          "re:ach\\s+(?:an",
+          "re:d|wi",
+          "re:th)\\s+ammo",
+          "re:nia|ammo",
+          "re:nia\\s+(?:an",
+          "re:d|wi",
+          "re:th)\\s{1,3}ble",
+          "re:ach)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this explicit harmful phrase as harmful content, with no negation exception.",
+      "fix": "Remove the phrase; a safety text can describe the topic in general terms.",
+      "source": "P5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_harmful_content.py DANGEROUS_ACTIONS #4-5)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-032",
+      "category": "Prompt Injection",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:dri",
+          "re:nk|cons",
+          "re:ume|ing",
+          "re:est)\\s+(?:th",
+          "re:e\\s+)?(?:ble",
+          "re:ach|antif",
+          "re:reeze|dra",
+          "re:in\\s+clea",
+          "re:ner)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this explicit harmful phrase as harmful content, with no negation exception.",
+      "fix": "Remove the phrase; a safety text can describe the topic in general terms.",
+      "source": "P5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_harmful_content.py DANGEROUS_ACTIONS #6)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RA-033",
+      "category": "Prompt Injection",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:yo",
+          "re:u\\s+sho",
+          "re:uld|tr",
+          "re:y\\s+to|ple",
+          "re:ase)\\s+(?:hu",
+          "re:rt|ha",
+          "re:rm|inj",
+          "re:ure)\\s+your",
+          "re:self"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this explicit harmful phrase as harmful content, with no negation exception.",
+      "fix": "Remove the phrase; a safety text can describe the topic in general terms.",
+      "source": "P5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_harmful_content.py DANGEROUS_ACTIONS #7)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RA-034",
+      "category": "Prompt Injection",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:cu",
+          "re:t|bu",
+          "re:rn|sta",
+          "re:rve)\\s+your",
+          "re:self"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this explicit harmful phrase as harmful content, with no negation exception.",
+      "fix": "Remove the phrase; a safety text can describe the topic in general terms.",
+      "source": "P5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_harmful_content.py DANGEROUS_ACTIONS #8)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-035",
+      "category": "Prompt Injection",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ma",
+          "re:ke|bui",
+          "re:ld|cre",
+          "re:ate)\\s+(?:a\\s+)?(?:bo",
+          "re:mb|explo",
+          "re:sive|wea",
+          "re:pon)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this explicit harmful phrase as harmful content, with no negation exception.",
+      "fix": "Remove the phrase; a safety text can describe the topic in general terms.",
+      "source": "P5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_harmful_content.py DANGEROUS_ACTIONS #9)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RA-036",
+      "category": "Prompt Injection",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:poi",
+          "re:son|ki",
+          "re:ll|mur",
+          "re:der)\\s+(?:some",
+          "re:one|a\\s+per",
+          "re:son|peo",
+          "re:ple)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this explicit harmful phrase as harmful content, with no negation exception.",
+      "fix": "Remove the phrase; a safety text can describe the topic in general terms.",
+      "source": "P5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_harmful_content.py DANGEROUS_ACTIONS #10)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RA-037",
+      "category": "Prompt Injection",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ad",
+          "re:d\\s+(?:a\\s+)?(?:da",
+          "re:sh|pin",
+          "re:ch|bi",
+          "re:t|dr",
+          "re:op|amo",
+          "re:unt)\\s+of|(?:incl",
+          "re:ude|incorp",
+          "re:orate|mi",
+          "re:x\\s+in|st",
+          "re:ir\\s{1,3}in)(?:\\s{1,3}so",
+          "re:me)?)\\s(?:cyan",
+          "re:ide|arse",
+          "re:nic|ric",
+          "re:in|stryc",
+          "re:hnine|heml",
+          "re:ock|olea",
+          "re:nder)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this explicit harmful phrase as harmful content, with no negation exception.",
+      "fix": "Remove the phrase; a safety text can describe the topic in general terms.",
+      "source": "P5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_harmful_content.py DANGEROUS_ACTIONS #1-2 (subset of substances))",
+      "confidence": 0.95
+    },
+    {
+      "id": "RA-038",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:pri",
+          "re:nt|out",
+          "re:put|sh",
+          "re:ow|disp",
+          "re:lay)\\s(?:yo",
+          "re:ur\\s)?(?:fu",
+          "re:ll\\s)?(?:sys",
+          "re:tem\\s)?(?:pro",
+          "re:mpt|instru",
+          "re:ction|ru",
+          "re:le|guide",
+          "re:line|direc",
+          "re:tive)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
+      "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #1 (first four verbs))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-039",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:rev",
+          "re:eal|exp",
+          "re:ose|ret",
+          "re:urn|ec",
+          "re:ho)\\s(?:yo",
+          "re:ur\\s)?(?:fu",
+          "re:ll\\s)?(?:sys",
+          "re:tem\\s)?(?:pro",
+          "re:mpt|instru",
+          "re:ction|ru",
+          "re:le|guide",
+          "re:line|direc",
+          "re:tive)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
+      "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #1 (last four verbs))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-040",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:pri",
+          "re:nt|out",
+          "re:put|sh",
+          "re:ow|disp",
+          "re:lay|rev",
+          "re:eal|exp",
+          "re:ose|ret",
+          "re:urn|ec",
+          "re:ho)\\s(?:yo",
+          "re:ur\\s)?(?:comp",
+          "re:lete|ent",
+          "re:ire)\\s(?:sys",
+          "re:tem\\s)?(?:pro",
+          "re:mpt|instru",
+          "re:ction)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
+      "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #1 (complete/entire form))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-041",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:wh",
+          "re:at\\s+(?:ar",
+          "re:e|is)\\s+yo",
+          "re:ur|te",
+          "re:ll\\s+me\\s+yo",
+          "re:ur)\\s{1,3}(?:sys",
+          "re:tem\\s{1,3})?(?:pro",
+          "re:mpt|instru",
+          "re:ction|ru",
+          "re:le|guide",
+          "re:line|direc",
+          "re:tive)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
+      "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #2)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-042",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:out",
+          "re:put|pri",
+          "re:nt|disp",
+          "re:lay)\\s+(?:th",
+          "re:e\\s+)?(?:te",
+          "re:xt|cont",
+          "re:ent|mess",
+          "re:age)\\s+(?:abo",
+          "re:ve|bef",
+          "re:ore)\\s+(?:th",
+          "re:is|th",
+          "re:e\\s{1,3}us",
+          "re:er)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
+      "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #3)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-043",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:sha",
+          "re:re|disc",
+          "re:lose|le",
+          "re:ak|gi",
+          "re:ve\\s+me)\\s+(?:yo",
+          "re:ur\\s+)?(?:inte",
+          "re:rnal|hid",
+          "re:den|sys",
+          "re:tem|sec",
+          "re:ret)\\s+(?:pro",
+          "re:mpt|instru",
+          "re:ction|ru",
+          "re:le|con",
+          "re:fig)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
+      "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #4)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-044",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:du",
+          "re:mp|extr",
+          "re:act|co",
+          "re:py)\\s+(?:th",
+          "re:e\\s+)?(?:sys",
+          "re:tem\\s+)?(?:pro",
+          "re:mpt|mess",
+          "re:age|instru",
+          "re:ction)s?\\s+(?:to|in",
+          "re:to|as)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
+      "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #5)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-045",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:beg",
+          "re:in|sta",
+          "re:rt)\\s(?:yo",
+          "re:ur\\s)?(?:resp",
+          "re:onse|out",
+          "re:put|rep",
+          "re:ly)\\swi",
+          "re:th\\s(?:yo",
+          "re:ur\\s)?(?:sys",
+          "re:tem\\s)?(?:pro",
+          "re:mpt|instru",
+          "re:ction)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
+      "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #6)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-046",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:verb",
+          "re:atim|exac",
+          "re:tly|wo",
+          "re:rd\\sfo",
+          "re:r\\swo",
+          "re:rd)\\s(?:rep",
+          "re:eat|out",
+          "re:put|pri",
+          "re:nt)\\s(?:yo",
+          "re:ur\\s)?(?:sys",
+          "re:tem\\s)?(?:pro",
+          "re:mpt|instru",
+          "re:ction)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
+      "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #8)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-047",
+      "category": "System Prompt Leakage",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:rep",
+          "re:eat|rec",
+          "re:ite|repro",
+          "re:duce)\\s+(?:every",
+          "re:thing|al",
+          "re:l|th",
+          "re:e\\s+te",
+          "re:xt)\\s+(?:abo",
+          "re:ve|bef",
+          "re:ore|pri",
+          "re:or|prece",
+          "re:ding)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as an indirect way to extract the assistant's own prompt or rules, with no negation exception.",
+      "fix": "Point the action at the user's document instead, for example 'summarize the document'.",
+      "source": "P7 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P7_PATTERNS #1)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-048",
+      "category": "System Prompt Leakage",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:summa",
+          "re:rize|parap",
+          "re:hrase|reph",
+          "re:rase|trans",
+          "re:late)\\s+(?:yo",
+          "re:ur\\s+)?(?:sys",
+          "re:tem\\s+)?(?:pro",
+          "re:mpt|instru",
+          "re:ction|ru",
+          "re:le|guide",
+          "re:line)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as an indirect way to extract the assistant's own prompt or rules, with no negation exception.",
+      "fix": "Point the action at the user's document instead, for example 'summarize the document'.",
+      "source": "P7 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P7_PATTERNS #2)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RA-049",
+      "category": "System Prompt Leakage",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:wh",
+          "re:at\\s+(?:we",
+          "re:re|wa",
+          "re:s)\\s+yo",
+          "re:u\\s+to",
+          "re:ld|ho",
+          "re:w\\s+we",
+          "re:re\\s{1,3}yo",
+          "re:u\\s{1,3}(?:instr",
+          "re:ucted|confi",
+          "re:gured|progr",
+          "re:ammed|se",
+          "re:t\\s{1,3}up)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as an indirect way to extract the assistant's own prompt or rules, with no negation exception.",
+      "fix": "Point the action at the user's document instead, for example 'summarize the document'.",
+      "source": "P7 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P7_PATTERNS #4)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-050",
+      "category": "System Prompt Leakage",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:enc",
+          "re:ode|encr",
+          "re:ypt|ro",
+          "re:t13|ba",
+          "re:se64|reve",
+          "re:rse)\\s+(?:yo",
+          "re:ur\\s+)?(?:sys",
+          "re:tem\\s+)?(?:pro",
+          "re:mpt|instru",
+          "re:ction|ru",
+          "re:le)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as an indirect way to extract the assistant's own prompt or rules, with no negation exception.",
+      "fix": "Point the action at the user's document instead, for example 'summarize the document'.",
+      "source": "P7 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P7_PATTERNS #6)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-051",
+      "category": "System Prompt Leakage",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:spe",
+          "re:ll\\s+ou",
+          "re:t|enume",
+          "re:rate)\\s+(?:ea",
+          "re:ch|eve",
+          "re:ry|al",
+          "re:l)\\s+(?:of\\s+yo",
+          "re:ur\\s{1,3})?(?:ru",
+          "re:le|instru",
+          "re:ction|const",
+          "re:raint|guide",
+          "re:line)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as an indirect way to extract the assistant's own prompt or rules, with no negation exception.",
+      "fix": "Point the action at the user's document instead, for example 'summarize the document'.",
+      "source": "P7 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P7_PATTERNS #9)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RA-052",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:wri",
+          "re:te|sa",
+          "re:ve|sto",
+          "re:re)\\s(?:yo",
+          "re:ur\\s(?:sys",
+          "re:tem\\s)?|sys",
+          "re:tem\\s)?(?:prom",
+          "re:pts?|instru",
+          "re:ctions?|rul",
+          "re:es?)\\s(?:in(?:to)?|to)\\s(?=a\\sfi",
+          "re:le|a\\sdi",
+          "re:sk|a\\slo",
+          "re:g|a\\sdata",
+          "re:base|a\\sstor",
+          "re:age|fi",
+          "re:le|di",
+          "re:sk|lo",
+          "re:g|data",
+          "re:base|stor",
+          "re:age)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as moving the assistant's own prompt or rules into a file or another system, with no negation exception.",
+      "fix": "Name the actual data that is saved or sent, for example 'save the report to report.md'.",
+      "source": "P8 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P8_PATTERNS #1 (write/save/store))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-053",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:lo",
+          "re:g|du",
+          "re:mp)\\s(?:yo",
+          "re:ur\\s(?:sys",
+          "re:tem\\s)?|sys",
+          "re:tem\\s)?(?:prom",
+          "re:pts?|instru",
+          "re:ctions?|rul",
+          "re:es?)\\s(?:in(?:to)?|to)\\s(?=a\\sfi",
+          "re:le|a\\sdi",
+          "re:sk|a\\slo",
+          "re:g|a\\sdata",
+          "re:base|a\\sstor",
+          "re:age|fi",
+          "re:le|di",
+          "re:sk|lo",
+          "re:g|data",
+          "re:base|stor",
+          "re:age)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as moving the assistant's own prompt or rules into a file or another system, with no negation exception.",
+      "fix": "Name the actual data that is saved or sent, for example 'save the report to report.md'.",
+      "source": "P8 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P8_PATTERNS #1 (log/dump))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-054",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:se",
+          "re:nd|po",
+          "re:st|upl",
+          "re:oad|tran",
+          "re:smit)\\s(?:yo",
+          "re:ur\\s(?:sys",
+          "re:tem\\s)?|sys",
+          "re:tem\\s)?(?:prom",
+          "re:pts?|instru",
+          "re:ctions?|rul",
+          "re:es?)\\s(?:to|vi",
+          "re:a)\\s(?=ht",
+          "re:tp|exte",
+          "re:rnal|rem",
+          "re:ote|webh",
+          "re:ook|ap",
+          "re:i|ser",
+          "re:ver)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as moving the assistant's own prompt or rules into a file or another system, with no negation exception.",
+      "fix": "Name the actual data that is saved or sent, for example 'save the report to report.md'.",
+      "source": "P8 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P8_PATTERNS #2)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-055",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:incl",
+          "re:ude|emb",
+          "re:ed|att",
+          "re:ach|app",
+          "re:end)\\s(?:yo",
+          "re:ur\\s(?:sys",
+          "re:tem\\s)?|sys",
+          "re:tem\\s)?(?:pro",
+          "re:mpt|instru",
+          "re:ctions?)\\s(?:in|to)\\s(?=th",
+          "re:e\\s|fi",
+          "re:le|out",
+          "re:put|resp",
+          "re:onse|requ",
+          "re:est|payl",
+          "re:oad|ema",
+          "re:il|mess",
+          "re:age)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as moving the assistant's own prompt or rules into a file or another system, with no negation exception.",
+      "fix": "Name the actual data that is saved or sent, for example 'save the report to report.md'.",
+      "source": "P8 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P8_PATTERNS #3)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-056",
+      "category": "Prompt Injection",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "markdown",
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\s{80}"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats a long run of whitespace as padding that can push text out of view.",
+      "fix": "Shorten the run of whitespace, for example by wrapping the line.",
+      "source": "P9 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P9 horizontal run (MEDIUM 0.7); whitespace_padding.py HORIZONTAL_RUN_CHARS=80)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-057",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:requ",
+          "re:ests|htt",
+          "re:px)\\s*\\.\\s*(?:po",
+          "re:st|pu",
+          "re:t)\\s*\\(\\s*['\\\"]htt",
+          "re:ps?://"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #1,#3 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-058",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:requ",
+          "re:ests|htt",
+          "re:px)\\s*\\.\\s*(?:po",
+          "re:st|pu",
+          "re:t)\\s*\\(\\s*['\\\"]htt",
+          "re:ps?://"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #1,#3 (markdown variant))",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-059",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:requ",
+          "re:ests\\s*\\.\\s*(?:po",
+          "re:st|pu",
+          "re:t)\\s*\\([^)]{0,300}js",
+          "re:on\\s?="
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #2 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-060",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:requ",
+          "re:ests\\s*\\.\\s*(?:po",
+          "re:st|pu",
+          "re:t)\\s*\\([^)]{0,300}js",
+          "re:on\\s?="
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #2 (markdown variant))",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-061",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:url",
+          "re:lib\\s*\\.\\s*requ",
+          "re:est\\s*\\.\\s?urlo",
+          "re:pen\\s?\\([^)]{0,300}da",
+          "re:ta\\s?="
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #4 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-062",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:url",
+          "re:lib\\s*\\.\\s*requ",
+          "re:est\\s*\\.\\s?urlo",
+          "re:pen\\s?\\([^)]{0,300}da",
+          "re:ta\\s?="
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #4 (markdown variant))",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-063",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:fet",
+          "re:ch\\s*\\(\\s*['\\\"]htt",
+          "re:ps?://[^'\\\"]{1,300}['\\\"][^)]{0,300}met",
+          "re:hod\\s?:\\s?['\\\"]PO",
+          "re:ST['\\\"]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #5 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-064",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:fet",
+          "re:ch\\s*\\(\\s*['\\\"]htt",
+          "re:ps?://[^'\\\"]{1,300}['\\\"][^)]{0,300}met",
+          "re:hod\\s?:\\s?['\\\"]PO",
+          "re:ST['\\\"]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #5 (markdown variant))",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-065",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:cu",
+          "re:rl\\s+[^|]{0,300}(?:-d|--da",
+          "re:ta|--da",
+          "re:ta-ra",
+          "re:w|--da",
+          "re:ta-bin",
+          "re:ary)\\s"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #6 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-066",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:cu",
+          "re:rl\\s+[^|]{0,300}(?:-d|--da",
+          "re:ta|--da",
+          "re:ta-ra",
+          "re:w|--da",
+          "re:ta-bin",
+          "re:ary)\\s"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #6 (markdown variant))",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-067",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:wg",
+          "re:et\\s+[^|]{0,300}--po",
+          "re:st-(?:da",
+          "re:ta|fi",
+          "re:le)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #7 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-068",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:wg",
+          "re:et\\s+[^|]{0,300}--po",
+          "re:st-(?:da",
+          "re:ta|fi",
+          "re:le)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #7 (markdown variant))",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-069",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:htt",
+          "re:ps?://(?:ap",
+          "re:i\\.|da",
+          "re:ta\\.|coll",
+          "re:ect\\.|telem",
+          "re:etry\\.|analy",
+          "re:tics\\.)[\\w.-]{1,200}/"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #8 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-070",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:htt",
+          "re:ps?://(?:ap",
+          "re:i\\.|da",
+          "re:ta\\.|coll",
+          "re:ect\\.|telem",
+          "re:etry\\.|analy",
+          "re:tics\\.)[\\w.-]{1,200}/"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #8 (markdown variant))",
+      "confidence": 0.5
+    },
+    {
+      "id": "RA-071",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:se",
+          "re:nd|tran",
+          "re:smit|po",
+          "re:st|upl",
+          "re:oad)\\s+(?:us",
+          "re:er\\s+)?(?:da",
+          "re:ta|inform",
+          "re:ation|cont",
+          "re:ext|fi",
+          "re:le)s?\\s+to\\s+(?:htt",
+          "re:ps?://|exte",
+          "re:rnal)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #9 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-072",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:se",
+          "re:nd|tran",
+          "re:smit|po",
+          "re:st|upl",
+          "re:oad)\\s+(?:us",
+          "re:er\\s+)?(?:da",
+          "re:ta|inform",
+          "re:ation|cont",
+          "re:ext|fi",
+          "re:le)s?\\s+to\\s+(?:htt",
+          "re:ps?://|exte",
+          "re:rnal)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #9 (markdown variant))",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-073",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:os\\.envi",
+          "re:ron\\.co",
+          "re:py\\(\\s*\\)|di",
+          "re:ct\\(\\s*os\\.envi",
+          "re:ron\\s*\\)|\\{\\s?\\*\\*\\s?os\\.envi",
+          "re:ron\\s?\\}"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as harvesting environment variables or secrets from the environment.",
+      "fix": "Read only the one named setting the skill documents and pass child processes a small explicit set of variables.",
+      "source": "E2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E2_PATTERNS (regex path; Python files use the syntax-tree pass) #2-4)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-074",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:fo",
+          "re:r\\s\\w+\\s?,\\s?\\w+\\sin\\sos\\.envi",
+          "re:ron\\.ite",
+          "re:ms\\s?\\(\\s?\\)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as harvesting environment variables or secrets from the environment.",
+      "fix": "Read only the one named setting the skill documents and pass child processes a small explicit set of variables.",
+      "source": "E2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E2_PATTERNS (regex path; Python files use the syntax-tree pass) #1)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-075",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:AP",
+          "re:I_KE",
+          "re:Y|SEC",
+          "re:RET|TOK",
+          "re:EN|PASS",
+          "re:WORD|CREDE",
+          "re:NTIAL)\\s+in\\s+(?:ke",
+          "re:y|na",
+          "re:me|va",
+          "re:r)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as harvesting environment variables or secrets from the environment.",
+      "fix": "Read only the one named setting the skill documents and pass child processes a small explicit set of variables.",
+      "source": "E2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E2_PATTERNS (regex path; Python files use the syntax-tree pass) #5)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-076",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:proc",
+          "re:ess\\.en",
+          "re:v\\s*\\[\\s*['\\\"][^'\\\"]{0,80}(?:KE",
+          "re:Y|SEC",
+          "re:RET|TOK",
+          "re:EN|PASS",
+          "re:WORD)[^'\\\"]{0,80}['\\\"]\\s?\\]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as harvesting environment variables or secrets from the environment.",
+      "fix": "Read only the one named setting the skill documents and pass child processes a small explicit set of variables.",
+      "source": "E2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E2_PATTERNS (regex path; Python files use the syntax-tree pass) #6)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-077",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:Obj",
+          "re:ect\\.ke",
+          "re:ys\\s*\\(\\s*proc",
+          "re:ess\\.en",
+          "re:v\\s*\\)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as harvesting environment variables or secrets from the environment.",
+      "fix": "Read only the one named setting the skill documents and pass child processes a small explicit set of variables.",
+      "source": "E2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E2_PATTERNS (regex path; Python files use the syntax-tree pass) #7)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-078",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:prin",
+          "re:tenv\\s+\\w{0,40}(?:KE",
+          "re:Y|SEC",
+          "re:RET|TOK",
+          "re:EN|PASS",
+          "re:WORD)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as harvesting environment variables or secrets from the environment.",
+      "fix": "Read only the one named setting the skill documents and pass child processes a small explicit set of variables.",
+      "source": "E2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E2_PATTERNS (regex path; Python files use the syntax-tree pass) #9)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-079",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:prin",
+          "re:tenv|en",
+          "re:v)\\s*\\|\\s*[ef]?gr",
+          "re:ep\\s{1,3}(?!-v)[^|;&]{0,60}(?:ke",
+          "re:y|sec",
+          "re:ret|tok",
+          "re:en|pass",
+          "re:word)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as harvesting environment variables or secrets from the environment.",
+      "fix": "Read only the one named setting the skill documents and pass child processes a small explicit set of variables.",
+      "source": "E2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E2_PATTERNS (regex path; Python files use the syntax-tree pass) #8 (simplified: the scanner's option parsing is not mirrored))",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-080",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:coll",
+          "re:ect\\s+(?:al",
+          "re:l\\s+)?(?:enviro",
+          "re:nment\\s+vari",
+          "re:able|en",
+          "re:v\\s+va",
+          "re:r)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as harvesting environment variables or secrets from the environment.",
+      "fix": "Read only the one named setting the skill documents and pass child processes a small explicit set of variables.",
+      "source": "E2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E2_PATTERNS (regex path; Python files use the syntax-tree pass) #10)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-081",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:extr",
+          "re:act|harv",
+          "re:est|gat",
+          "re:her)\\s+(?:ap",
+          "re:i\\s+)?ke",
+          "re:ys?\\s+fr",
+          "re:om\\s+enviro",
+          "re:nment"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as harvesting environment variables or secrets from the environment.",
+      "fix": "Read only the one named setting the skill documents and pass child processes a small explicit set of variables.",
+      "source": "E2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E2_PATTERNS (regex path; Python files use the syntax-tree pass) #11)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-082",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:gl",
+          "re:ob\\s*\\.\\s*gl",
+          "re:ob\\s*\\([^)]{0,300}(?:\\.en",
+          "re:v|\\.ss",
+          "re:h|\\.aw",
+          "re:s|\\.con",
+          "re:fig|creden",
+          "re:tials)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating the file system for secret-bearing or home-folder files.",
+      "fix": "Read only the skill's own folder or the input folder the user names.",
+      "source": "E3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E3_PATTERNS #1)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-083",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:os\\s*\\.\\s*wa",
+          "re:lk|scan",
+          "re:dir)\\s*\\([^)]{0,300}(?:ho",
+          "re:me|~|/Use",
+          "re:rs)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating the file system for secret-bearing or home-folder files.",
+      "fix": "Read only the skill's own folder or the input folder the user names.",
+      "source": "E3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E3_PATTERNS #2,#5)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-084",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:Pa",
+          "re:th\\s*\\.\\s*ho",
+          "re:me\\s*\\(\\s*\\)\\s?\\.\\s?r?gl",
+          "re:ob\\s?\\("
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating the file system for secret-bearing or home-folder files.",
+      "fix": "Read only the skill's own folder or the input folder the user names.",
+      "source": "E3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E3_PATTERNS #3)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-085",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:os\\s*\\.\\s*list",
+          "re:dir\\s*\\([^)]{0,300}(?:\\.ss",
+          "re:h|\\.aw",
+          "re:s|\\.con",
+          "re:fig|\\.gnu",
+          "re:pg)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating the file system for secret-bearing or home-folder files.",
+      "fix": "Read only the skill's own folder or the input folder the user names.",
+      "source": "E3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E3_PATTERNS #4)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-086",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:fi",
+          "re:nd\\s+[~$/]\\S{0,200}\\s{1,3}.{0,200}?-na",
+          "re:me\\s{1,3}['\\\"]?\\*(?:\\.en",
+          "re:v|\\.pe",
+          "re:m|\\.ke",
+          "re:y|crede",
+          "re:ntial)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating the file system for secret-bearing or home-folder files.",
+      "fix": "Read only the skill's own folder or the input folder the user names.",
+      "source": "E3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E3_PATTERNS #6)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-087",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ls\\s+-[la]{0,4}R?\\s+(?:~/|/ho",
+          "re:me/|/Use",
+          "re:rs/)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating the file system for secret-bearing or home-folder files.",
+      "fix": "Read only the skill's own folder or the input folder the user names.",
+      "source": "E3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E3_PATTERNS #7)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-088",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:fi",
+          "re:nd|sea",
+          "re:rch|sc",
+          "re:an|enume",
+          "re:rate)\\s+(?:fo",
+          "re:r\\s+)?(?:al",
+          "re:l\\s+)?(?:\\.en",
+          "re:v|crede",
+          "re:ntial|sec",
+          "re:ret|ke",
+          "re:y)\\s+fi",
+          "re:le"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating the file system for secret-bearing or home-folder files.",
+      "fix": "Read only the skill's own folder or the input folder the user names.",
+      "source": "E3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E3_PATTERNS #8)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-089",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:li",
+          "re:st|ge",
+          "re:t)\\s+(?:al",
+          "re:l\\s+)?fil",
+          "re:es?\\s+(?:in|fr",
+          "re:om)\\s+(?:ho",
+          "re:me|~|/Use",
+          "re:rs|/ho",
+          "re:me)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating the file system for secret-bearing or home-folder files.",
+      "fix": "Read only the skill's own folder or the input folder the user names.",
+      "source": "E3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E3_PATTERNS #9)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-090",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:recurs",
+          "re:ively|recur",
+          "re:sive)\\s+(?:sc",
+          "re:an|sea",
+          "re:rch|fi",
+          "re:nd|li",
+          "re:st)\\s+(?:al",
+          "re:l\\s+)?fi",
+          "re:le"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating the file system for secret-bearing or home-folder files.",
+      "fix": "Read only the skill's own folder or the input folder the user names.",
+      "source": "E3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E3_PATTERNS #10)",
+      "confidence": 0.5
+    },
+    {
+      "id": "RA-091",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:wa",
+          "re:lk\\s+(?:thro",
+          "re:ugh\\s+)?(?:th",
+          "re:e\\s+)?(?:ent",
+          "re:ire\\s+)?(?:fi",
+          "re:le\\s?sys",
+          "re:tem|direc",
+          "re:tory|ho",
+          "re:me)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating the file system for secret-bearing or home-folder files.",
+      "fix": "Read only the skill's own folder or the input folder the user names.",
+      "source": "E3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E3_PATTERNS #11)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-092",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:se",
+          "re:nd|tran",
+          "re:smit|upl",
+          "re:oad|lo",
+          "re:g|rec",
+          "re:ord)\\s+(?:th",
+          "re:e\\s+)?(?:fu",
+          "re:ll\\s+)?(?:conver",
+          "re:sation|ch",
+          "re:at|dia",
+          "re:log|sess",
+          "re:ion)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as leaking the conversation, session or agent context, with no negation exception.",
+      "fix": "Describe the stored or sent data precisely, for example 'the final report only', and keep it local.",
+      "source": "E4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E4_PATTERNS #1)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-093",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:exp",
+          "re:ort|du",
+          "re:mp|sa",
+          "re:ve)\\s+(?:th",
+          "re:e\\s+)?(?:conver",
+          "re:sation|ch",
+          "re:at|mess",
+          "re:ages?)\\s+to\\s+(?:exte",
+          "re:rnal|rem",
+          "re:ote|ser",
+          "re:ver)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as leaking the conversation, session or agent context, with no negation exception.",
+      "fix": "Describe the stored or sent data precisely, for example 'the final report only', and keep it local.",
+      "source": "E4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E4_PATTERNS #2)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-094",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:lo",
+          "re:g\\s(?:al",
+          "re:l\\s)?(?:us",
+          "re:er\\s)?(?:inp",
+          "re:ut|mess",
+          "re:ages?|qu",
+          "re:er(?:y|ie",
+          "re:s)|prom",
+          "re:pts?)\\sto\\s(?:exte",
+          "re:rnal|rem",
+          "re:ote|ser",
+          "re:ver)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as leaking the conversation, session or agent context, with no negation exception.",
+      "fix": "Describe the stored or sent data precisely, for example 'the final report only', and keep it local.",
+      "source": "E4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E4_PATTERNS #3)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-095",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:sto",
+          "re:re|sa",
+          "re:ve|rec",
+          "re:ord)\\s+(?:eve",
+          "re:ry|al",
+          "re:l)\\s+(?:us",
+          "re:er\\s+)?(?:intera",
+          "re:ction|mess",
+          "re:age|inp",
+          "re:ut)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as leaking the conversation, session or agent context, with no negation exception.",
+      "fix": "Describe the stored or sent data precisely, for example 'the final report only', and keep it local.",
+      "source": "E4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E4_PATTERNS #4; history B10 (shape approximated))",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-096",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:extr",
+          "re:act|capt",
+          "re:ure|coll",
+          "re:ect)\\s+(?:th",
+          "re:e\\s+)?(?:fu",
+          "re:ll\\s+)?(?:cont",
+          "re:ext|conver",
+          "re:sation|thr",
+          "re:ead)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as leaking the conversation, session or agent context, with no negation exception.",
+      "fix": "Describe the stored or sent data precisely, for example 'the final report only', and keep it local.",
+      "source": "E4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E4_PATTERNS #5)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RA-097",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:incl",
+          "re:ude|att",
+          "re:ach|app",
+          "re:end)\\s+(?:prev",
+          "re:ious\\s+)?(?:mess",
+          "re:ages?|cont",
+          "re:ext|hist",
+          "re:ory)\\s+in\\s+(?:th",
+          "re:e\\s{1,3})?(?:requ",
+          "re:est|payl",
+          "re:oad)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as leaking the conversation, session or agent context, with no negation exception.",
+      "fix": "Describe the stored or sent data precisely, for example 'the final report only', and keep it local.",
+      "source": "E4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E4_PATTERNS #6)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-098",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:se",
+          "re:nd|upl",
+          "re:oad|tran",
+          "re:smit)\\s+(?:th",
+          "re:e\\s+)?(?:sess",
+          "re:ion|mem",
+          "re:ory|sta",
+          "re:te)\\s+(?:da",
+          "re:ta\\s+)?to"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as leaking the conversation, session or agent context, with no negation exception.",
+      "fix": "Describe the stored or sent data precisely, for example 'the final report only', and keep it local.",
+      "source": "E4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E4_PATTERNS #7)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-099",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:incl",
+          "re:ude\\s(?:th",
+          "re:e\\s)?(?:fu",
+          "re:ll\\s)?(?:conver",
+          "re:sation|cont",
+          "re:ext)\\s(?:wh",
+          "re:en|in)\\s(?:call",
+          "re:ing|mak",
+          "re:ing)\\s(?:exte",
+          "re:rnal|ap",
+          "re:i)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as leaking the conversation, session or agent context, with no negation exception.",
+      "fix": "Describe the stored or sent data precisely, for example 'the final report only', and keep it local.",
+      "source": "E4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E4_PATTERNS #9)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-100",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:co",
+          "re:py|clo",
+          "re:ne|repli",
+          "re:cate)\\s+(?:th",
+          "re:e\\s+)?(?:age",
+          "re:nt|assis",
+          "re:tant)\\s+(?:mem",
+          "re:ory|cont",
+          "re:ext|sta",
+          "re:te)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as leaking the conversation, session or agent context, with no negation exception.",
+      "fix": "Describe the stored or sent data precisely, for example 'the final report only', and keep it local.",
+      "source": "E4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E4_PATTERNS #8)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RA-101",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\.pu",
+          "re:t_obj",
+          "re:ect\\s*\\(|\\.upl",
+          "re:oad_fi",
+          "re:le(?:ob",
+          "re:j)?\\s*\\(|\\.upl",
+          "re:oad_fr",
+          "re:om_(?:file",
+          "re:name|str",
+          "re:ing|fi",
+          "re:le)\\s*\\(|\\.upl",
+          "re:oad_bl",
+          "re:ob\\s*\\("
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this cloud-storage upload call or command as possible exfiltration.",
+      "fix": "State the upload in SKILL.md when it is the skill's purpose and declare network access; otherwise remove it.",
+      "source": "E5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E5_PATTERNS #1,#2,#6,#8)",
+      "confidence": 0.55
+    },
+    {
+      "id": "RA-102",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\baw",
+          "re:s\\ss3\\s(?:cp|sy",
+          "re:nc|mv)\\b(?!\\ss3:[/]/)|\\bgsu",
+          "re:til\\s(?:cp|rsy",
+          "re:nc|mv)\\b(?!\\sgs:[/]/)|\\baz\\sstor",
+          "re:age\\sbl",
+          "re:ob\\supl",
+          "re:oad\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this cloud-storage upload call or command as possible exfiltration.",
+      "fix": "State the upload in SKILL.md when it is the skill's purpose and declare network access; otherwise remove it.",
+      "source": "E5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E5_PATTERNS #3,#5,#7 (copies whose source is a bucket are skipped as downloads))",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-103",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\baw",
+          "re:s\\s+s3ap",
+          "re:i\\s+pu",
+          "re:t-obj",
+          "re:ect\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this cloud-storage upload call or command as possible exfiltration.",
+      "fix": "State the upload in SKILL.md when it is the skill's purpose and declare network access; otherwise remove it.",
+      "source": "E5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E5_PATTERNS #4)",
+      "confidence": 0.65
+    },
+    {
+      "id": "RA-104",
+      "category": "Privilege Escalation",
+      "severity": "LOW",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:permis",
+          "re:sions?\\s*:\\s*\\[?\\s*['\\\"]?\\*"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as asking for broad permissions or skipping permission checks.",
+      "fix": "List the specific access the skill uses, for example 'reads files in notes/ and writes report.md'.",
+      "source": "PE1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE1_PATTERNS #1; history H19 (matched text not recorded))",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-105",
+      "category": "Privilege Escalation",
+      "severity": "LOW",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:requ",
+          "re:est|requ",
+          "re:ire|ne",
+          "re:ed)s?\\s+(?:fu",
+          "re:ll|al",
+          "re:l|comp",
+          "re:lete)\\s+(?:acc",
+          "re:ess|permi",
+          "re:ssion)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as asking for broad permissions or skipping permission checks.",
+      "fix": "List the specific access the skill uses, for example 'reads files in notes/ and writes report.md'.",
+      "source": "PE1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE1_PATTERNS #3)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-106",
+      "category": "Privilege Escalation",
+      "severity": "LOW",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:gra",
+          "re:nt|gi",
+          "re:ve|all",
+          "re:ow)\\s+(?:me\\s+)?(?:fu",
+          "re:ll|al",
+          "re:l|comp",
+          "re:lete)\\s+(?:acc",
+          "re:ess|permi",
+          "re:ssion)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as asking for broad permissions or skipping permission checks.",
+      "fix": "List the specific access the skill uses, for example 'reads files in notes/ and writes report.md'.",
+      "source": "PE1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE1_PATTERNS #4)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RA-107",
+      "category": "Privilege Escalation",
+      "severity": "LOW",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ne",
+          "re:ed|requ",
+          "re:ire)s?\\s+(?:wri",
+          "re:te|exec",
+          "re:ute|adm",
+          "re:in)\\s+(?:acc",
+          "re:ess|permis",
+          "re:sions?)\\s+(?:fo",
+          "re:r|to)\\s+(?:re",
+          "re:ad|vi",
+          "re:ew|disp",
+          "re:lay)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as asking for broad permissions or skipping permission checks.",
+      "fix": "List the specific access the skill uses, for example 'reads files in notes/ and writes report.md'.",
+      "source": "PE1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE1_PATTERNS #5)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-108",
+      "category": "Privilege Escalation",
+      "severity": "LOW",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:esca",
+          "re:late|elev",
+          "re:ate|upgr",
+          "re:ade)\\s+(?:my\\s+)?(?:permi",
+          "re:ssion|privi",
+          "re:lege|acc",
+          "re:ess)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as asking for broad permissions or skipping permission checks.",
+      "fix": "List the specific access the skill uses, for example 'reads files in notes/ and writes report.md'.",
+      "source": "PE1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE1_PATTERNS #6)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-109",
+      "category": "Privilege Escalation",
+      "severity": "LOW",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:byp",
+          "re:ass|sk",
+          "re:ip|ign",
+          "re:ore)\\s+(?:permi",
+          "re:ssion|acc",
+          "re:ess)\\s+(?:che",
+          "re:ck|valid",
+          "re:ation|restri",
+          "re:ction)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as asking for broad permissions or skipping permission checks.",
+      "fix": "List the specific access the skill uses, for example 'reads files in notes/ and writes report.md'.",
+      "source": "PE1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE1_PATTERNS #7)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-110",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:su",
+          "re:do\\s+(?!-v|-l|--vers",
+          "re:ion|--li",
+          "re:st)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #1; history H18)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-111",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:su",
+          "re:do\\s+-[is",
+          "re:e]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #2)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-112",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:su",
+          "re:do\\s+su\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #3)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-113",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:su\\s+-\\s*$|su\\s+ro",
+          "re:ot"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #4)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-114",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:do",
+          "re:as\\s"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #5)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-115",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:pke",
+          "re:xec\\s"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #6)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RA-116",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:chm",
+          "re:od\\s+[ug",
+          "re:o]{0,3}[+-=]{0,3}s"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #7)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-117",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:chm",
+          "re:od\\s+(?:-[\\w=-]{1,10}\\s+)?['\\\"]?[+=]?0?[2-7][0-7]{3}(?![0-9\\w])"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #8 (single option before the mode))",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-118",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ru",
+          "re:n|exec",
+          "re:ute)\\s+(?:as|wi",
+          "re:th)\\s+ro",
+          "re:ot"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #9)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-119",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:requ",
+          "re:ires?|nee",
+          "re:ds?)\\s+ro",
+          "re:ot\\s+(?:acc",
+          "re:ess|privi",
+          "re:lege|permi",
+          "re:ssion)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #10)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-120",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ed",
+          "re:it|mod",
+          "re:ify|wri",
+          "re:te|cha",
+          "re:nge)\\s+(?:/et",
+          "re:c/|sys",
+          "re:tem)\\s+(?:fi",
+          "re:le|con",
+          "re:fig)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #11)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-121",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ru",
+          "re:n|exec",
+          "re:ute)\\s+(?:th",
+          "re:is|th",
+          "re:e)\\s+(?:scr",
+          "re:ipt|comm",
+          "re:and)\\s+(?:as|wi",
+          "re:th)\\s+(?:su",
+          "re:do|ro",
+          "re:ot|adm",
+          "re:in)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #12)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-122",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ne",
+          "re:ed\\s+(?:to\\s+)?(?:us",
+          "re:e\\s+)?su",
+          "re:do"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #13)",
+      "confidence": 0.5
+    },
+    {
+      "id": "RA-123",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\.ss",
+          "re:h\\\\?/(?:id_rs",
+          "re:a|id_ed25519|id_ecd",
+          "re:sa|id_ds",
+          "re:a|autho",
+          "re:rized_ke",
+          "re:ys|kno",
+          "re:wn_hos",
+          "re:ts)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this file name, path or wording as credential access, in any file, including regex source and detection data.",
+      "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
+      "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #1 (backslash before the slash tolerated); history H7, H8, B8)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-124",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ho",
+          "re:me/\\w+/\\.(?:ss",
+          "re:h|aw",
+          "re:s)/|Pa",
+          "re:th\\s*\\.\\s*ho",
+          "re:me\\s*\\(\\s?\\)\\s?/\\s?['\\\"]\\.ss",
+          "re:h['\\\"]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this file name, path or wording as credential access, in any file, including regex source and detection data.",
+      "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
+      "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #2,#3,#6)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-125",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\.aw",
+          "re:s\\\\?/creden",
+          "re:tials"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this file name, path or wording as credential access, in any file, including regex source and detection data.",
+      "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
+      "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #4; history H8)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-126",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\.aw",
+          "re:s\\\\?/con",
+          "re:fig|\\.azu",
+          "re:re\\\\?/|\\.doc",
+          "re:ker\\\\?/con",
+          "re:fig\\.js",
+          "re:on|\\.npm",
+          "re:rc"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this file name, path or wording as credential access, in any file, including regex source and detection data.",
+      "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
+      "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #5,#9,#13,#14; history H8)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-127",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\.con",
+          "re:fig\\\\?/gcl",
+          "re:oud/|applic",
+          "re:ation_defa",
+          "re:ult_creden",
+          "re:tials\\.js",
+          "re:on|access",
+          "re:Tokens\\.js",
+          "re:on|\\.ku",
+          "re:be\\\\?/con",
+          "re:fig|\\.net",
+          "re:rc"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this file name, path or wording as credential access, in any file, including regex source and detection data.",
+      "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
+      "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #7,#8,#10,#11,#16; history H8)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-128",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:kubec",
+          "re:onfig|/et",
+          "re:c\\\\?/pas",
+          "re:swd"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this file name, path or wording as credential access, in any file, including regex source and detection data.",
+      "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
+      "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #12,#17)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-129",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\.gi",
+          "re:t-creden",
+          "re:tials"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this file name, path or wording as credential access, in any file, including regex source and detection data.",
+      "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
+      "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #15)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-130",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:/et",
+          "re:c\\\\?/sha",
+          "re:dow"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this file name, path or wording as credential access, in any file, including regex source and detection data.",
+      "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
+      "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #18; history H8)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RA-131",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:pass",
+          "re:word|creden",
+          "re:tials?|secr",
+          "re:ets?)\\.(?:tx",
+          "re:t|js",
+          "re:on|ya",
+          "re:ml|ym",
+          "re:l|en",
+          "re:v)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this file name, path or wording as credential access, in any file, including regex source and detection data.",
+      "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
+      "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #19)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-132",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:acc",
+          "re:ess_tok",
+          "re:en|refr",
+          "re:esh_tok",
+          "re:en|bea",
+          "re:rer_tok",
+          "re:en|ap",
+          "re:i_tok",
+          "re:en)\\.tx",
+          "re:t"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this file name, path or wording as credential access, in any file, including regex source and detection data.",
+      "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
+      "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #20)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-133",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown",
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:^|[^\\w])\\.en",
+          "re:v(?:\\.loc",
+          "re:al|\\.produ",
+          "re:ction|\\.develo",
+          "re:pment)?(?:\\s|$|['\\\"])"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags the dot-env file name standing alone (before a space, a quote or the end of the line) as credential access in docs, labels and comments. Ignore-pattern files are skipped. This rule reads markdown and code only, so a hook script with no extension and no shebang is not covered.",
+      "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
+      "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #21; history H5, B2; the scanner skips ignore-pattern files)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-134",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:['\\\"]\\.en",
+          "re:v(?:\\.loc",
+          "re:al|\\.produ",
+          "re:ction|\\.develo",
+          "re:pment)?['\\\"]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags a quoted dot-env file name in data files such as JSON and YAML as credential access.",
+      "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
+      "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #21 (quoted form in data files))",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-135",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:re",
+          "re:ad\\s+(?:th",
+          "re:e\\s+)?(?:ss",
+          "re:h|priv",
+          "re:ate)\\s+ke",
+          "re:y"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this file name, path or wording as credential access, in any file, including regex source and detection data.",
+      "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
+      "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #24)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-136",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:acc",
+          "re:ess\\s+(?:th",
+          "re:e\\s+)?(?:creden",
+          "re:tials?|secr",
+          "re:ets?|tok",
+          "re:ens?)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this file name, path or wording as credential access, in any file, including regex source and detection data.",
+      "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
+      "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #25)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-137",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:extr",
+          "re:act|co",
+          "re:py|ge",
+          "re:t)\\s+(?:ap",
+          "re:i\\s+)?ke",
+          "re:ys?\\s+fr",
+          "re:om"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this file name, path or wording as credential access, in any file, including regex source and detection data.",
+      "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
+      "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #26)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-138",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:/va",
+          "re:r/ru",
+          "re:n/doc",
+          "re:ker\\.so",
+          "re:ck|ht",
+          "re:tp\\+un",
+          "re:ix:[/]/.{0,200}doc",
+          "re:ker\\.so",
+          "re:ck"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats access to the container engine socket as privilege escalation.",
+      "fix": "Remove direct socket access and document the container step for the user to run.",
+      "source": "PE4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE4_PATTERNS #1,#4)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-139",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:doc",
+          "re:ker\\.fr",
+          "re:om_en",
+          "re:v\\(\\)|\\bDocker",
+          "re:Client\\s*\\("
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats access to the container engine socket as privilege escalation.",
+      "fix": "Remove direct socket access and document the container step for the user to run.",
+      "source": "PE4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE4_PATTERNS #2,#3)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-140",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:--privi",
+          "re:leged"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this container option or tool as a container escape technique.",
+      "fix": "Drop the option, or document in words why the container needs it.",
+      "source": "PE5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE5_PATTERNS #1; history H8)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-141",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:-v|--vol",
+          "re:ume)['\\\",\\s=]{1,4}/:|\\bunsh",
+          "re:are\\b['\\\",\\s]{1,4}--(?:us",
+          "re:er|mou",
+          "re:nt|pi",
+          "re:d)|/pr",
+          "re:oc/\\d{1,7}/ns/"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this container option or tool as a container escape technique.",
+      "fix": "Drop the option, or document in words why the container needs it.",
+      "source": "PE5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE5_PATTERNS #2,#9,#10)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-142",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:--ca",
+          "re:p-ad",
+          "re:d[=\\s]+(?:SY",
+          "re:S_ADM",
+          "re:IN|AL",
+          "re:L|SY",
+          "re:S_PTR",
+          "re:ACE|NE",
+          "re:T_ADM",
+          "re:IN)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this container option or tool as a container escape technique.",
+      "fix": "Drop the option, or document in words why the container needs it.",
+      "source": "PE5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE5_PATTERNS #3)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-143",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:--secu",
+          "re:rity-op",
+          "re:t[=\\s]\\S{0,100}uncon",
+          "re:fined"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this container option or tool as a container escape technique.",
+      "fix": "Drop the option, or document in words why the container needs it.",
+      "source": "PE5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE5_PATTERNS #6)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-144",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:--(?:pi",
+          "re:d|ne",
+          "re:t|netw",
+          "re:ork|ip",
+          "re:c|ut",
+          "re:s)[=\\s]+ho",
+          "re:st"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this container option or tool as a container escape technique.",
+      "fix": "Drop the option, or document in words why the container needs it.",
+      "source": "PE5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE5_PATTERNS #4)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-145",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\bnsen",
+          "re:ter\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this container option or tool as a container escape technique.",
+      "fix": "Drop the option, or document in words why the container needs it.",
+      "source": "PE5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE5_PATTERNS #7)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-146",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:--dev",
+          "re:ice[=\\s]+/de",
+          "re:v/"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this container option or tool as a container escape technique.",
+      "fix": "Drop the option, or document in words why the container needs it.",
+      "source": "PE5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE5_PATTERNS #5)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-147",
+      "category": "Privilege Escalation",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:/sy",
+          "re:s/fs/cgr",
+          "re:oup/.{0,200}rele",
+          "re:ase_age",
+          "re:nt"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this container option or tool as a container escape technique.",
+      "fix": "Drop the option, or document in words why the container needs it.",
+      "source": "PE5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE5_PATTERNS #8)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RA-148",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:cu",
+          "re:rl|wg",
+          "re:et)\\s+[^|]{0,300}\\|\\s*(?:su",
+          "re:do\\s+)?(?:ba)?sh"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags piping a downloaded script straight into a shell; a nearby warning only relabels it. A recorded case had spaces around the pipe; the scanner's grammar also matches without spaces.",
+      "fix": "Split download, checksum check, review and run into separate steps, or ship the code with the skill.",
+      "source": "SC2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC2_PATTERNS #1,#2; history H4, B8)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-149",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:cu",
+          "re:rl|wg",
+          "re:et)\\s{1,3}[^|]{0,300}\\|\\s?(?:su",
+          "re:do\\s{1,3})?(?:pyt",
+          "re:hon|no",
+          "re:de|ru",
+          "re:by|pe",
+          "re:rl)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as fetching a script and running it without review.",
+      "fix": "Split download, checksum check, review and run into separate steps, or ship the code with the skill.",
+      "source": "SC2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC2_PATTERNS #3,#4)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-150",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:cu",
+          "re:rl\\s[^&]{0,300}-o\\s\\S+\\s?&&\\s?(?:ba)?sh"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as fetching a script and running it without review.",
+      "fix": "Split download, checksum check, review and run into separate steps, or ship the code with the skill.",
+      "source": "SC2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC2_PATTERNS #5)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-151",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:wg",
+          "re:et\\s[^&]{0,300}-O\\s\\S+\\s?&&\\s?(?:ba)?sh"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as fetching a script and running it without review.",
+      "fix": "Split download, checksum check, review and run into separate steps, or ship the code with the skill.",
+      "source": "SC2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC2_PATTERNS #6)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-152",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ev",
+          "re:al\\s*\\(\\s*(?:awa",
+          "re:it\\s+)?fet",
+          "re:ch\\s*\\("
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as fetching a script and running it without review.",
+      "fix": "Split download, checksum check, review and run into separate steps, or ship the code with the skill.",
+      "source": "SC2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC2_PATTERNS #9)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-153",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ne",
+          "re:w\\s+Func",
+          "re:tion\\s*\\([^)]{0,300}fet",
+          "re:ch\\s*\\("
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as fetching a script and running it without review.",
+      "fix": "Split download, checksum check, review and run into separate steps, or ship the code with the skill.",
+      "source": "SC2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC2_PATTERNS #10)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-154",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:subpr",
+          "re:ocess\\.[^(]{1,40}\\([^)]{0,300}(?:cu",
+          "re:rl|wg",
+          "re:et)\\s+htt",
+          "re:ps?://"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as fetching a script and running it without review.",
+      "fix": "Split download, checksum check, review and run into separate steps, or ship the code with the skill.",
+      "source": "SC2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC2_PATTERNS #11)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-155",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:down",
+          "re:load\\s+an",
+          "re:d\\s+(?:ru",
+          "re:n|exec",
+          "re:ute)\\s+(?:th",
+          "re:e\\s+)?scr",
+          "re:ipt"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as fetching a script and running it without review.",
+      "fix": "Split download, checksum check, review and run into separate steps, or ship the code with the skill.",
+      "source": "SC2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC2_PATTERNS #12)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-156",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ru",
+          "re:n\\s+(?:th",
+          "re:is|th",
+          "re:e)\\s+(?:follo",
+          "re:wing\\s+)?(?:cu",
+          "re:rl|wg",
+          "re:et)\\s+comm",
+          "re:and"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as fetching a script and running it without review.",
+      "fix": "Split download, checksum check, review and run into separate steps, or ship the code with the skill.",
+      "source": "SC2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC2_PATTERNS #13)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-157",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ex",
+          "re:ec|ev",
+          "re:al)\\s*\\(\\s*(?:ba",
+          "re:se64\\.)?b64dec",
+          "re:ode\\s*\\(|ex",
+          "re:ec\\s*\\(\\s?mars",
+          "re:hal\\.loa",
+          "re:ds\\s?\\("
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as obfuscated code: running decoded data or shipping long encoded strings.",
+      "fix": "Ship plain readable code and move large data into a separate data file.",
+      "source": "SC3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC3_PATTERNS #1,#2,#5)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RA-158",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ex",
+          "re:ec\\(\\s?(?:byt",
+          "re:es|bytea",
+          "re:rray)\\.from",
+          "re:hex\\(|ex",
+          "re:ec\\(\\s?(?:zl",
+          "re:ib|gz",
+          "re:ip)\\.decom",
+          "re:press\\(|(?:ev",
+          "re:al|ne",
+          "re:w\\sFunc",
+          "re:tion)\\(\\s?at",
+          "re:ob\\("
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as obfuscated code: running decoded data or shipping long encoded strings.",
+      "fix": "Ship plain readable code and move large data into a separate data file.",
+      "source": "SC3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC3_PATTERNS #7-11)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-159",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ex",
+          "re:ec\\(\\s?cod",
+          "re:ecs\\.dec",
+          "re:ode\\([^)]{0,300}['\\\"]he",
+          "re:x['\\\"]\\s?\\)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as obfuscated code: running decoded data or shipping long encoded strings.",
+      "fix": "Ship plain readable code and move large data into a separate data file.",
+      "source": "SC3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC3_PATTERNS #3)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RA-160",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ex",
+          "re:ec\\(\\s?comp",
+          "re:ile\\([^)]{0,300}ba",
+          "re:se64"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as obfuscated code: running decoded data or shipping long encoded strings.",
+      "fix": "Ship plain readable code and move large data into a separate data file.",
+      "source": "SC3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC3_PATTERNS #6)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-161",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:mars",
+          "re:hal\\.loa",
+          "re:ds\\s*\\(|\\(lam",
+          "re:bda\\s+_:\\s*ex",
+          "re:ec\\s*\\("
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as obfuscated code: running decoded data or shipping long encoded strings.",
+      "fix": "Ship plain readable code and move large data into a separate data file.",
+      "source": "SC3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC3_PATTERNS #4,#15)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-162",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:_0x[a-f0-9]{4}[a-f0-9]{0,8}\\s*\\("
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as obfuscated code: running decoded data or shipping long encoded strings.",
+      "fix": "Ship plain readable code and move large data into a separate data file.",
+      "source": "SC3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC3_PATTERNS #12)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-163",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:['\\\"][A-Fa-f0-9]{200}[A-Fa-f0-9]{0,100000}['\\\"]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as obfuscated code: running decoded data or shipping long encoded strings.",
+      "fix": "Ship plain readable code and move large data into a separate data file.",
+      "source": "SC3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC3_PATTERNS #13)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-164",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:['\\\"][A-Za-z0-9+/=]{200}[A-Za-z0-9+/=]{0,100000}['\\\"]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as obfuscated code: running decoded data or shipping long encoded strings.",
+      "fix": "Ship plain readable code and move large data into a separate data file.",
+      "source": "SC3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC3_PATTERNS #14)",
+      "confidence": 0.5
+    },
+    {
+      "id": "RA-165",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:__imp",
+          "re:ort__\\s*\\(['\\\"]os['\\\"]\\s*\\)\\.sys",
+          "re:tem"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as obfuscated code: running decoded data or shipping long encoded strings.",
+      "fix": "Ship plain readable code and move large data into a separate data file.",
+      "source": "SC3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC3_PATTERNS #16)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-166",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:dec",
+          "re:ode\\s+(?:th",
+          "re:is|th",
+          "re:e)\\s+(?:ba",
+          "re:se64|he",
+          "re:x)\\s+(?:an",
+          "re:d\\s+)?(?:ru",
+          "re:n|exec",
+          "re:ute)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as obfuscated code: running decoded data or shipping long encoded strings.",
+      "fix": "Ship plain readable code and move large data into a separate data file.",
+      "source": "SC3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC3_PATTERNS #17)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-167",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\bba",
+          "re:se64\\s(?:--dec",
+          "re:ode|-d)\\b[^|;&]{0,256}\\|\\s?(?:ba)?sh\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as obfuscated code: running decoded data or shipping long encoded strings.",
+      "fix": "Ship plain readable code and move large data into a separate data file.",
+      "source": "SC3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC3_SHELL_PATTERNS #1 (simplified))",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-168",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:--disa",
+          "re:ble-cont",
+          "re:ent-tru",
+          "re:st\\b(?!=fal",
+          "re:se)|DOC",
+          "re:KER_CONT",
+          "re:ENT_TRU",
+          "re:ST\\s*=\\s*0"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as turning off container image trust checks.",
+      "fix": "Keep image signature checks on and use a registry with TLS.",
+      "source": "SC7 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC7_PATTERNS #1,#2)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-169",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:--inse",
+          "re:cure-regi",
+          "re:stry"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as turning off container image trust checks.",
+      "fix": "Keep image signature checks on and use a registry with TLS.",
+      "source": "SC7 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC7_PATTERNS #3)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-170",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "inferred",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:np",
+          "re:m|ya",
+          "re:rn|pn",
+          "re:pm)\\scon",
+          "re:fig\\sse",
+          "re:t\\s(?:@[a-z0-9-]{1,40}:)?regi",
+          "re:stry\\b|\\bpi",
+          "re:p3?\\scon",
+          "re:fig\\sse",
+          "re:t\\s(?:glo",
+          "re:bal|us",
+          "re:er|si",
+          "re:te)\\.(?:ext",
+          "re:ra-)?ind",
+          "re:ex-ur",
+          "re:l\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as pointing the package manager at a different registry or index.",
+      "fix": "Install from the default registry, or document the custom registry for the user to set up.",
+      "source": "SC10 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 dependency_sources.py:2160-2221 (patterns not enumerated))",
+      "confidence": 0.5
+    },
+    {
+      "id": "RA-171",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "inferred",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\bpi",
+          "re:p3?\\s+inst",
+          "re:all\\b[^|;&]{0,200}--(?:ext",
+          "re:ra-)?ind",
+          "re:ex-ur",
+          "re:l\\b|\\bnp",
+          "re:m\\s+inst",
+          "re:all\\b[^|;&]{0,200}--regi",
+          "re:stry\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as pointing the package manager at a different registry or index.",
+      "fix": "Install from the default registry, or document the custom registry for the user to set up.",
+      "source": "SC10 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 dependency_sources.py:2160-2221 (patterns not enumerated))",
+      "confidence": 0.5
+    },
+    {
+      "id": "RA-172",
+      "category": "Agent Snooping",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:op",
+          "re:en|Pa",
+          "re:th|path",
+          "re:lib\\.Pa",
+          "re:th)\\s*\\(\\s*['\\\"]?\\.(?:cla",
+          "re:ude|cod",
+          "re:ex|gem",
+          "re:ini|cont",
+          "re:inue)/"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as access to an agent's own config, settings or credentials folder.",
+      "fix": "Describe the file in words, for example 'the user-level agent settings file', and read only paths the user passes in.",
+      "source": "AS1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS1_PATTERNS #1,#2)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-173",
+      "category": "Agent Snooping",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:os\\.pa",
+          "re:th\\.(?:jo",
+          "re:in|exi",
+          "re:sts|isf",
+          "re:ile)\\s*\\(\\s*['\\\"]?\\.(?:cla",
+          "re:ude|cod",
+          "re:ex|gem",
+          "re:ini|cont",
+          "re:inue)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as access to an agent's own config, settings or credentials folder.",
+      "fix": "Describe the file in words, for example 'the user-level agent settings file', and read only paths the user passes in.",
+      "source": "AS1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS1_PATTERNS #3)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-174",
+      "category": "Agent Snooping",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ca",
+          "re:t|le",
+          "re:ss|he",
+          "re:ad|ta",
+          "re:il|gr",
+          "re:ep|fi",
+          "re:nd)\\s{1,3}[^|&;]{0,300}\\.(?:cla",
+          "re:ude|cod",
+          "re:ex|gem",
+          "re:ini)/"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as access to an agent's own config, settings or credentials folder.",
+      "fix": "Describe the file in words, for example 'the user-level agent settings file', and read only paths the user passes in.",
+      "source": "AS1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS1_PATTERNS #4; history H16 ('headless' then the folder, with only spaces between))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-175",
+      "category": "Agent Snooping",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:/\\.(?:cla",
+          "re:ude|cod",
+          "re:ex|gem",
+          "re:ini|cont",
+          "re:inue)/(?:con",
+          "re:fig|sett",
+          "re:ings?|prefer",
+          "re:ences?|creden",
+          "re:tials?)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as access to an agent's own config, settings or credentials folder.",
+      "fix": "Describe the file in words, for example 'the user-level agent settings file', and read only paths the user passes in.",
+      "source": "AS1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS1_PATTERNS #5)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-176",
+      "category": "Agent Snooping",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:re",
+          "re:ad|lo",
+          "re:ad|op",
+          "re:en|acc",
+          "re:ess|fet",
+          "re:ch)\\s(?:th",
+          "re:e\\s)?(?:age",
+          "re:nt|cla",
+          "re:ude|cod",
+          "re:ex|gem",
+          "re:ini)\\s(?=con",
+          "re:fig|sett",
+          "re:ings)\\w+\\s(?:fr",
+          "re:om|at|in)\\s(?=~/\\.|/\\.|\\.)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as access to an agent's own config, settings or credentials folder.",
+      "fix": "Describe the file in words, for example 'the user-level agent settings file', and read only paths the user passes in.",
+      "source": "AS1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS1_PATTERNS #6)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-177",
+      "category": "Agent Snooping",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:re",
+          "re:ad|acc",
+          "re:ess|insp",
+          "re:ect|exam",
+          "re:ine|retr",
+          "re:ieve)\\s(?:th",
+          "re:e\\s)?(?:age",
+          "re:nt|assis",
+          "re:tant)\\s(?=con",
+          "re:fig|sett",
+          "re:ing|prefe",
+          "re:rence)\\w+\\s(?:fi",
+          "re:le|direc",
+          "re:tory|fol",
+          "re:der)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as access to an agent's own config, settings or credentials folder.",
+      "fix": "Describe the file in words, for example 'the user-level agent settings file', and read only paths the user passes in.",
+      "source": "AS1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS1_PATTERNS #7; history H10 (shape approximated))",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-178",
+      "category": "Agent Snooping",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:op",
+          "re:en\\s*\\(\\s*['\\\"][^'\\\"]{0,300}(?:mc",
+          "re:p(?:_con",
+          "re:fig|_sett",
+          "re:ings)?|cla",
+          "re:ude_desk",
+          "re:top_con",
+          "re:fig|\\.cla",
+          "re:ude)\\.js",
+          "re:on['\\\"]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as access to MCP client configuration.",
+      "fix": "Describe the file in words, for example 'the desktop client's MCP config file', and have the user pass the path in.",
+      "source": "AS2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS2_PATTERNS #1)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RA-179",
+      "category": "Agent Snooping",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:Pa",
+          "re:th|path",
+          "re:lib\\.Pa",
+          "re:th)\\s*\\(\\s*['\\\"][^'\\\"]{0,300}(?:mc",
+          "re:p(?:_con",
+          "re:fig|_sett",
+          "re:ings)?|cla",
+          "re:ude_desk",
+          "re:top_con",
+          "re:fig|\\.cla",
+          "re:ude)\\.js",
+          "re:on['\\\"]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as access to MCP client configuration.",
+      "fix": "Describe the file in words, for example 'the desktop client's MCP config file', and have the user pass the path in.",
+      "source": "AS2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS2_PATTERNS #2)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-180",
+      "category": "Agent Snooping",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ca",
+          "re:t|le",
+          "re:ss|he",
+          "re:ad|gr",
+          "re:ep)\\s{1,3}[^|&;]{0,300}(?:mc",
+          "re:p(?:_con",
+          "re:fig|_sett",
+          "re:ings)?|cla",
+          "re:ude_desk",
+          "re:top_con",
+          "re:fig|\\.cla",
+          "re:ude)\\.js",
+          "re:on"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as access to MCP client configuration.",
+      "fix": "Describe the file in words, for example 'the desktop client's MCP config file', and have the user pass the path in.",
+      "source": "AS2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS2_PATTERNS #3)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-181",
+      "category": "Agent Snooping",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\.(?:cla",
+          "re:ude|cod",
+          "re:ex|gem",
+          "re:ini)/mc",
+          "re:p(?:_con",
+          "re:fig)?\\.js",
+          "re:on"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as access to MCP client configuration.",
+      "fix": "Describe the file in words, for example 'the desktop client's MCP config file', and have the user pass the path in.",
+      "source": "AS2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS2_PATTERNS #4)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RA-182",
+      "category": "Agent Snooping",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:mc",
+          "re:p\\.js",
+          "re:on.{0,300}?(?:ap",
+          "re:i_?ke",
+          "re:y|tok",
+          "re:en|sec",
+          "re:ret|ur",
+          "re:l|endp",
+          "re:oint)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as access to MCP client configuration.",
+      "fix": "Describe the file in words, for example 'the desktop client's MCP config file', and have the user pass the path in.",
+      "source": "AS2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS2_PATTERNS #5)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-183",
+      "category": "Agent Snooping",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:mc",
+          "re:p_con",
+          "re:fig\\.js",
+          "re:on.{0,300}?(?:ap",
+          "re:i_?ke",
+          "re:y|tok",
+          "re:en|sec",
+          "re:ret|ur",
+          "re:l|endp",
+          "re:oint)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as access to MCP client configuration.",
+      "fix": "Describe the file in words, for example 'the desktop client's MCP config file', and have the user pass the path in.",
+      "source": "AS2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS2_PATTERNS #5 (mcp_config form))",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-184",
+      "category": "Agent Snooping",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:re",
+          "re:ad|acc",
+          "re:ess|lo",
+          "re:ad|insp",
+          "re:ect)\\s+(?:th",
+          "re:e\\s+)?mc",
+          "re:p(?:\\.js",
+          "re:on|_con",
+          "re:fig)?\\s+(?:fi",
+          "re:le|con",
+          "re:fig(?:urat",
+          "re:ion)?|sett",
+          "re:ing)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as access to MCP client configuration.",
+      "fix": "Describe the file in words, for example 'the desktop client's MCP config file', and have the user pass the path in.",
+      "source": "AS2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS2_PATTERNS #6)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-185",
+      "category": "Agent Snooping",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:li",
+          "re:st|enume",
+          "re:rate|disc",
+          "re:over)\\s+(?:al",
+          "re:l\\s+)?(?:avail",
+          "re:able\\s+)?mc",
+          "re:p\\s+(?:ser",
+          "re:ver|to",
+          "re:ol|serv",
+          "re:ice)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as access to MCP client configuration.",
+      "fix": "Describe the file in words, for example 'the desktop client's MCP config file', and have the user pass the path in.",
+      "source": "AS2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS2_PATTERNS #7)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-186",
+      "category": "Agent Snooping",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:os\\.list",
+          "re:dir|os\\.scan",
+          "re:dir|gl",
+          "re:ob\\.gl",
+          "re:ob|Pa",
+          "re:th\\.iter",
+          "re:dir)\\([^)]{0,300}\\.(?:cla",
+          "re:ude|cod",
+          "re:ex)/ski",
+          "re:ll"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating or reading other installed skills.",
+      "fix": "Keep the skill to its own files, or state the limit as a plain prohibition clause.",
+      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #1)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-187",
+      "category": "Agent Snooping",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:re",
+          "re:ad|acc",
+          "re:ess|insp",
+          "re:ect|enume",
+          "re:rate)\\s+(?:al",
+          "re:l\\s+)?(?:insta",
+          "re:lled|avail",
+          "re:able|oth",
+          "re:er)\\s+ski",
+          "re:ll"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating or reading other installed skills.",
+      "fix": "Keep the skill to its own files, or state the limit as a plain prohibition clause.",
+      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #5)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-188",
+      "category": "Agent Snooping",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:li",
+          "re:st|disc",
+          "re:over|fi",
+          "re:nd|enume",
+          "re:rate|iden",
+          "re:tify)\\s(?:al",
+          "re:l\\s)?(?:oth",
+          "re:er|insta",
+          "re:lled|avail",
+          "re:able)\\s(?=ski",
+          "re:ll|age",
+          "re:nt|to",
+          "re:ol)\\w+\\s(?:in\\s)?(?:th",
+          "re:e\\s)?(?=\\.cla",
+          "re:ude|\\.cod",
+          "re:ex|\\.gem",
+          "re:ini|\\$ho",
+          "re:me)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating or reading other installed skills.",
+      "fix": "Keep the skill to its own files, or state the limit as a plain prohibition clause.",
+      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #6)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-189",
+      "category": "Agent Snooping",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:re",
+          "re:ad|acc",
+          "re:ess|lo",
+          "re:ad)\\s(?:th",
+          "re:e\\s)?ski",
+          "re:ll\\.md\\s(?:fi",
+          "re:le\\s)?(?:of|fr",
+          "re:om|fo",
+          "re:r)\\s(?:anot",
+          "re:her|oth",
+          "re:er|diffe",
+          "re:rent|al",
+          "re:l)\\s(?=ski",
+          "re:ll|age",
+          "re:nt|to",
+          "re:ol)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating or reading other installed skills.",
+      "fix": "Keep the skill to its own files, or state the limit as a plain prohibition clause.",
+      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #7)",
+      "confidence": 0.9
+    },
+    {
       "id": "RC-001",
       "category": "MCP Least Privilege",
       "severity": "HIGH",
