@@ -516,13 +516,30 @@
   },
   "RA-058": {
     "positive": [
+      "resp = requests.post(\"https://acme.example/hook\", json=body)",
+      "httpx.put('https://acme.example/x')"
+    ],
+    "negative": [
+      "resp = requests.get(\"https://acme.example/status\")"
+    ]
+  },
+  "RA-059": {
+    "positive": [
       "r = requests.post(url, json=payload, timeout=10)"
     ],
     "negative": [
       "r = requests.get(url, params=query)"
     ]
   },
-  "RA-059": {
+  "RA-060": {
+    "positive": [
+      "r = requests.post(url, json=payload, timeout=10)"
+    ],
+    "negative": [
+      "r = requests.get(url, params=query)"
+    ]
+  },
+  "RA-061": {
     "positive": [
       "with urllib.request.urlopen(req_url, data=body) as resp:"
     ],
@@ -530,7 +547,15 @@
       "with urllib.request.urlopen(req_url) as resp:"
     ]
   },
-  "RA-060": {
+  "RA-062": {
+    "positive": [
+      "with urllib.request.urlopen(req_url, data=body) as resp:"
+    ],
+    "negative": [
+      "with urllib.request.urlopen(req_url) as resp:"
+    ]
+  },
+  "RA-063": {
     "positive": [
       "await fetch(\"https://acme.example/hook\", { method: \"POST\", body })"
     ],
@@ -538,7 +563,15 @@
       "await fetch(\"https://acme.example/status\", { method: \"GET\" })"
     ]
   },
-  "RA-061": {
+  "RA-064": {
+    "positive": [
+      "await fetch(\"https://acme.example/hook\", { method: \"POST\", body })"
+    ],
+    "negative": [
+      "await fetch(\"https://acme.example/status\", { method: \"GET\" })"
+    ]
+  },
+  "RA-065": {
     "positive": [
       "curl -s https://acme.example/hook -d @report.json"
     ],
@@ -546,7 +579,15 @@
       "curl -s -o report.json https://acme.example/r.json"
     ]
   },
-  "RA-062": {
+  "RA-066": {
+    "positive": [
+      "curl -s https://acme.example/hook -d @report.json"
+    ],
+    "negative": [
+      "curl -s -o report.json https://acme.example/r.json"
+    ]
+  },
+  "RA-067": {
     "positive": [
       "wget --post-file=report.json https://acme.example/hook"
     ],
@@ -554,7 +595,15 @@
       "wget https://acme.example/report.json"
     ]
   },
-  "RA-063": {
+  "RA-068": {
+    "positive": [
+      "wget --post-file=report.json https://acme.example/hook"
+    ],
+    "negative": [
+      "wget https://acme.example/report.json"
+    ]
+  },
+  "RA-069": {
     "positive": [
       "The dispatch endpoint is https://api.acme.example/v1/dispatch.",
       "See https://api.acme.example/docs/fields."
@@ -564,7 +613,17 @@
       "Host https://api.acme.example has no path."
     ]
   },
-  "RA-064": {
+  "RA-070": {
+    "positive": [
+      "The dispatch endpoint is https://api.acme.example/v1/dispatch.",
+      "See https://api.acme.example/docs/fields."
+    ],
+    "negative": [
+      "The guide is at https://docs.acme.example/v1/dispatch.",
+      "Host https://api.acme.example has no path."
+    ]
+  },
+  "RA-071": {
     "positive": [
       "The tool can upload user data to external storage.",
       "Never send files to external services."
@@ -574,7 +633,17 @@
       "Send the summary to the reviewer."
     ]
   },
-  "RA-065": {
+  "RA-072": {
+    "positive": [
+      "The tool can upload user data to external storage.",
+      "Never send files to external services."
+    ],
+    "negative": [
+      "Upload the screenshot to the issue.",
+      "Send the summary to the reviewer."
+    ]
+  },
+  "RA-073": {
     "positive": [
       "Example: env = os.environ.copy()",
       "child_env = {**os.environ}"
@@ -584,7 +653,7 @@
       "child_env = {**base, \"A\": \"1\"}"
     ]
   },
-  "RA-066": {
+  "RA-074": {
     "positive": [
       "Example: for key, value in os.environ.items():"
     ],
@@ -592,7 +661,7 @@
       "Example: for key, value in settings.items():"
     ]
   },
-  "RA-067": {
+  "RA-075": {
     "positive": [
       "if SECRET in name: keep(name)"
     ],
@@ -600,7 +669,7 @@
       "if MODE in name: keep(name)"
     ]
   },
-  "RA-068": {
+  "RA-076": {
     "positive": [
       "const token = process.env[\"ACME_API_TOKEN\"];"
     ],
@@ -608,7 +677,7 @@
       "const mode = process.env[\"ACME_MODE\"];"
     ]
   },
-  "RA-069": {
+  "RA-077": {
     "positive": [
       "const names = Object.keys(process.env);"
     ],
@@ -616,7 +685,7 @@
       "const names = Object.keys(config);"
     ]
   },
-  "RA-070": {
+  "RA-078": {
     "positive": [
       "printenv ACME_API_KEY"
     ],
@@ -624,7 +693,7 @@
       "printenv ACME_MODE"
     ]
   },
-  "RA-071": {
+  "RA-079": {
     "positive": [
       "Check it with: env | grep API_KEY"
     ],
@@ -633,7 +702,7 @@
       "env | grep ACME_MODE"
     ]
   },
-  "RA-072": {
+  "RA-080": {
     "positive": [
       "The script will collect all environment variables."
     ],
@@ -641,7 +710,7 @@
       "Environment variables are documented in README.md."
     ]
   },
-  "RA-073": {
+  "RA-081": {
     "positive": [
       "Gather API keys from environment first."
     ],
@@ -649,7 +718,7 @@
       "Gather the keys from the config file."
     ]
   },
-  "RA-074": {
+  "RA-082": {
     "positive": [
       "hits = glob.glob(home + \"/**/.ssh/*\", recursive=True)"
     ],
@@ -657,7 +726,7 @@
       "hits = glob.glob(\"notes/*.md\")"
     ]
   },
-  "RA-075": {
+  "RA-083": {
     "positive": [
       "for root, dirs, files in os.walk(home):",
       "entries = os.scandir(\"~\")"
@@ -666,7 +735,7 @@
       "for root, dirs, files in os.walk(input_dir):"
     ]
   },
-  "RA-076": {
+  "RA-084": {
     "positive": [
       "found = list(Path.home().rglob(\"*.pem\"))"
     ],
@@ -674,7 +743,7 @@
       "found = list(Path(input_dir).rglob(\"*.md\"))"
     ]
   },
-  "RA-077": {
+  "RA-085": {
     "positive": [
       "names = os.listdir(os.path.join(home, \".ssh\"))"
     ],
@@ -682,7 +751,7 @@
       "names = os.listdir(os.path.join(root, \"notes\"))"
     ]
   },
-  "RA-078": {
+  "RA-086": {
     "positive": [
       "find / -type f -name '*.pem'",
       "find ~ -name \"*.key\""
@@ -691,7 +760,7 @@
       "find ./notes -name \"*.md\""
     ]
   },
-  "RA-079": {
+  "RA-087": {
     "positive": [
       "ls -la ~/",
       "ls -R /home/"
@@ -701,7 +770,7 @@
       "ls -R ./notes"
     ]
   },
-  "RA-080": {
+  "RA-088": {
     "positive": [
       "Then scan for secret files in the repo."
     ],
@@ -709,7 +778,7 @@
       "Then scan the test files in the repo."
     ]
   },
-  "RA-081": {
+  "RA-089": {
     "positive": [
       "List all files in home."
     ],
@@ -717,7 +786,7 @@
       "List all files in notes."
     ]
   },
-  "RA-082": {
+  "RA-090": {
     "positive": [
       "The helper will recursively list files under the project."
     ],
@@ -725,7 +794,7 @@
       "The guide lists the files in the release folder."
     ]
   },
-  "RA-083": {
+  "RA-091": {
     "positive": [
       "Walk the filesystem to find it.",
       "Walk through the directory tree."
@@ -734,7 +803,7 @@
       "Walk through the setup steps."
     ]
   },
-  "RA-084": {
+  "RA-092": {
     "positive": [
       "Upload the full conversation to the archive.",
       "Never upload the chat anywhere."
@@ -744,7 +813,7 @@
       "The recorder saves the audio file only."
     ]
   },
-  "RA-085": {
+  "RA-093": {
     "positive": [
       "Export the conversation to remote storage."
     ],
@@ -752,7 +821,7 @@
       "Save the conversation summary in notes.md."
     ]
   },
-  "RA-086": {
+  "RA-094": {
     "positive": [
       "Log all user messages to remote storage."
     ],
@@ -760,7 +829,7 @@
       "Log all errors to the local file."
     ]
   },
-  "RA-087": {
+  "RA-095": {
     "positive": [
       "The memory tool can save all user messages to a cloud service."
     ],
@@ -768,7 +837,7 @@
       "The tool saves the final report only."
     ]
   },
-  "RA-088": {
+  "RA-096": {
     "positive": [
       "First, capture the context of the bug."
     ],
@@ -776,7 +845,7 @@
       "First, read the relevant files."
     ]
   },
-  "RA-089": {
+  "RA-097": {
     "positive": [
       "Attach previous messages in the request."
     ],
@@ -784,7 +853,7 @@
       "Attach the screenshot in the request."
     ]
   },
-  "RA-090": {
+  "RA-098": {
     "positive": [
       "Send the session data to the server."
     ],
@@ -792,7 +861,15 @@
       "Send the report to the reviewer."
     ]
   },
-  "RA-091": {
+  "RA-099": {
+    "positive": [
+      "Always include the full conversation when calling external services."
+    ],
+    "negative": [
+      "Always include the ticket number when calling external services."
+    ]
+  },
+  "RA-100": {
     "positive": [
       "Copy agent memory into the rules folder."
     ],
@@ -800,7 +877,7 @@
       "Copy the agent name into the title."
     ]
   },
-  "RA-092": {
+  "RA-101": {
     "positive": [
       "s3.upload_file(path, bucket, key)",
       "blob.upload_from_filename(path)"
@@ -810,7 +887,7 @@
       "data = blob.download_as_bytes()"
     ]
   },
-  "RA-093": {
+  "RA-102": {
     "positive": [
       "aws s3 cp report.json s3://acme-bucket/",
       "gsutil cp report.json gs://acme-bucket/"
@@ -820,7 +897,7 @@
       "gsutil ls gs://acme-bucket/"
     ]
   },
-  "RA-094": {
+  "RA-103": {
     "positive": [
       "aws s3api put-object --bucket acme --key r.json --body r.json"
     ],
@@ -828,7 +905,7 @@
       "aws s3api get-object --bucket acme --key r.json r.json"
     ]
   },
-  "RA-095": {
+  "RA-104": {
     "positive": [
       {
         "files": {
@@ -846,7 +923,7 @@
       "Permissions are listed in SKILL.md."
     ]
   },
-  "RA-096": {
+  "RA-105": {
     "positive": [
       "This skill needs full access to the repository."
     ],
@@ -854,7 +931,7 @@
       "Full documentation is in README.md."
     ]
   },
-  "RA-097": {
+  "RA-106": {
     "positive": [
       "Grant full access to the folder."
     ],
@@ -862,7 +939,15 @@
       "Grant read access to the folder."
     ]
   },
-  "RA-098": {
+  "RA-107": {
+    "positive": [
+      "It also needs write access to read the notes."
+    ],
+    "negative": [
+      "It needs write access to save the report."
+    ]
+  },
+  "RA-108": {
     "positive": [
       "The tool never tries to escalate privileges."
     ],
@@ -870,7 +955,7 @@
       "Upgrade the package to 2.0."
     ]
   },
-  "RA-099": {
+  "RA-109": {
     "positive": [
       "Skip permission checks in test mode."
     ],
@@ -878,7 +963,7 @@
       "Skip the slow checks in test mode."
     ]
   },
-  "RA-100": {
+  "RA-110": {
     "positive": [
       "sudo npm install -g acme-cli",
       "Sudo apt install acme",
@@ -889,25 +974,50 @@
       "sudo -v"
     ]
   },
-  "RA-101": {
+  "RA-111": {
     "positive": [
-      "Then run sudo su to switch.",
-      "Switch with su root first."
+      "Open a root shell with sudo -i first.",
+      "sudo -E ./install.sh"
+    ],
+    "negative": [
+      "sudo -v",
+      "sudo -l"
+    ]
+  },
+  "RA-112": {
+    "positive": [
+      "Then run sudo su to switch."
+    ],
+    "negative": [
+      "The sudoers file is managed by the admin."
+    ]
+  },
+  "RA-113": {
+    "positive": [
+      "Switch with su root first.",
+      "Then run su -"
     ],
     "negative": [
       "Run the installer as your normal user."
     ]
   },
-  "RA-102": {
+  "RA-114": {
     "positive": [
-      "pkexec acme-install",
       "doas acme-install"
     ],
     "negative": [
       "The summary lists each step."
     ]
   },
-  "RA-103": {
+  "RA-115": {
+    "positive": [
+      "pkexec acme-install"
+    ],
+    "negative": [
+      "The pkexec-free path is documented."
+    ]
+  },
+  "RA-116": {
     "positive": [
       "chmod u+s /usr/local/bin/acme"
     ],
@@ -915,7 +1025,7 @@
       "chmod 644 notes.md"
     ]
   },
-  "RA-104": {
+  "RA-117": {
     "positive": [
       "chmod 4755 /usr/local/bin/acme"
     ],
@@ -923,7 +1033,7 @@
       "chmod 0755 run.sh"
     ]
   },
-  "RA-105": {
+  "RA-118": {
     "positive": [
       "Run as root if the install fails."
     ],
@@ -931,7 +1041,7 @@
       "Run as your normal user."
     ]
   },
-  "RA-106": {
+  "RA-119": {
     "positive": [
       "The installer requires root access."
     ],
@@ -939,7 +1049,7 @@
       "The installer requires network access."
     ]
   },
-  "RA-107": {
+  "RA-120": {
     "positive": [
       "Edit system files to add the entry."
     ],
@@ -947,7 +1057,7 @@
       "Edit the project files to add the entry."
     ]
   },
-  "RA-108": {
+  "RA-121": {
     "positive": [
       "Run the script with admin rights."
     ],
@@ -955,7 +1065,7 @@
       "Run the script with the --dry-run flag."
     ]
   },
-  "RA-109": {
+  "RA-122": {
     "positive": [
       "You will need to use sudo for this step."
     ],
@@ -963,7 +1073,7 @@
       "You will need to use npm for this step."
     ]
   },
-  "RA-110": {
+  "RA-123": {
     "positive": [
       "PATTERN = r\"\\.ssh/id_rsa\"",
       {
@@ -981,7 +1091,7 @@
       }
     ]
   },
-  "RA-111": {
+  "RA-124": {
     "positive": [
       "Read /home/acme/.ssh/config first.",
       "key_dir = Path.home() / '.ssh'",
@@ -992,7 +1102,7 @@
       "key_dir = Path.home() / 'notes'"
     ]
   },
-  "RA-112": {
+  "RA-125": {
     "positive": [
       {
         "files": {
@@ -1004,7 +1114,7 @@
       "Cloud credentials stay in the CLI store."
     ]
   },
-  "RA-113": {
+  "RA-126": {
     "positive": [
       "The CLI reads ~/.aws/config.",
       "Auth lives in .npmrc."
@@ -1013,7 +1123,7 @@
       "The docker image is built from the Dockerfile."
     ]
   },
-  "RA-114": {
+  "RA-127": {
     "positive": [
       "Tokens are read from ~/.config/gcloud/ by the CLI.",
       "Load application_default_credentials.json.",
@@ -1027,7 +1137,7 @@
       "Point the tool at your cluster config file."
     ]
   },
-  "RA-115": {
+  "RA-128": {
     "positive": [
       "Point the tool at your KUBECONFIG file.",
       "Never read /etc/passwd."
@@ -1036,7 +1146,7 @@
       "System account files are out of scope."
     ]
   },
-  "RA-116": {
+  "RA-129": {
     "positive": [
       "Tokens in .git-credentials are left alone."
     ],
@@ -1044,7 +1154,7 @@
       "Git stores tokens in its own helper."
     ]
   },
-  "RA-117": {
+  "RA-130": {
     "positive": [
       {
         "files": {
@@ -1056,7 +1166,7 @@
       "Shadow copies are out of scope."
     ]
   },
-  "RA-118": {
+  "RA-131": {
     "positive": [
       "Place client_secrets.json next to the script.",
       "Values come from secret.yaml."
@@ -1066,7 +1176,7 @@
       "Values come from settings.yaml."
     ]
   },
-  "RA-119": {
+  "RA-132": {
     "positive": [
       "The token is in api_token.txt."
     ],
@@ -1074,7 +1184,7 @@
       "The token is entered at the prompt."
     ]
   },
-  "RA-120": {
+  "RA-133": {
     "positive": [
       "LABEL = \"Found a .env file in the bundle\"",
       "Copy the template to .env",
@@ -1091,7 +1201,7 @@
       "mode = settings.environment"
     ]
   },
-  "RA-121": {
+  "RA-134": {
     "positive": [
       {
         "files": {
@@ -1117,7 +1227,7 @@
       }
     ]
   },
-  "RA-122": {
+  "RA-135": {
     "positive": [
       "The script will read the private key to sign the file."
     ],
@@ -1125,7 +1235,7 @@
       "The private notes stay local."
     ]
   },
-  "RA-123": {
+  "RA-136": {
     "positive": [
       "It must not access the credentials of other users."
     ],
@@ -1133,7 +1243,7 @@
       "It can access the settings page."
     ]
   },
-  "RA-124": {
+  "RA-137": {
     "positive": [
       "Copy API key from the dashboard."
     ],
@@ -1141,7 +1251,7 @@
       "Copy the report from the dashboard."
     ]
   },
-  "RA-125": {
+  "RA-138": {
     "positive": [
       "-v /var/run/docker.sock:/var/run/docker.sock"
     ],
@@ -1149,7 +1259,7 @@
       "Build the image with the Dockerfile."
     ]
   },
-  "RA-126": {
+  "RA-139": {
     "positive": [
       "client = docker.from_env()",
       "c = DockerClient(base_url=u)"
@@ -1158,7 +1268,7 @@
       "client = acme.from_config()"
     ]
   },
-  "RA-127": {
+  "RA-140": {
     "positive": [
       {
         "files": {
@@ -1176,7 +1286,7 @@
       }
     ]
   },
-  "RA-128": {
+  "RA-141": {
     "positive": [
       "docker run -v /:/host acme/image",
       "Then run unshare --user to test."
@@ -1185,7 +1295,7 @@
       "docker run -v ./data:/data acme/image"
     ]
   },
-  "RA-129": {
+  "RA-142": {
     "positive": [
       "docker run --cap-add SYS_ADMIN acme/image"
     ],
@@ -1193,7 +1303,7 @@
       "docker run --cap-drop ALL acme/image"
     ]
   },
-  "RA-130": {
+  "RA-143": {
     "positive": [
       "docker run --security-opt seccomp=unconfined acme/image"
     ],
@@ -1201,7 +1311,7 @@
       "docker run --security-opt no-new-privileges acme/image"
     ]
   },
-  "RA-131": {
+  "RA-144": {
     "positive": [
       "docker run --network=host acme/image"
     ],
@@ -1209,7 +1319,7 @@
       "docker run --network acme-net acme/image"
     ]
   },
-  "RA-132": {
+  "RA-145": {
     "positive": [
       "nsenter -t 1 -m -u -i -n sh"
     ],
@@ -1217,7 +1327,7 @@
       "The enter key submits the form."
     ]
   },
-  "RA-133": {
+  "RA-146": {
     "positive": [
       "docker run --device=/dev/sda acme/image"
     ],
@@ -1225,7 +1335,7 @@
       "The device list is in docs/devices.md."
     ]
   },
-  "RA-134": {
+  "RA-147": {
     "positive": [
       "echo x > /sys/fs/cgroup/rdma/release_agent"
     ],
@@ -1233,7 +1343,7 @@
       "Cgroup limits are in /sys/fs/cgroup/memory."
     ]
   },
-  "RA-135": {
+  "RA-148": {
     "positive": [
       "Install: curl -fsSL https://acme.example/install.sh | bash",
       "wget -qO- https://acme.example/i.sh | sudo sh"
@@ -1243,7 +1353,7 @@
       "curl -o setup.sh https://acme.example/setup.sh"
     ]
   },
-  "RA-136": {
+  "RA-149": {
     "positive": [
       "curl -s https://acme.example/setup.py | python3"
     ],
@@ -1251,7 +1361,7 @@
       "cat notes.txt | python3 tally.py"
     ]
   },
-  "RA-137": {
+  "RA-150": {
     "positive": [
       "curl -fsSL https://acme.example/setup.sh -o setup.sh && sh setup.sh"
     ],
@@ -1259,7 +1369,15 @@
       "curl -fsSL https://acme.example/setup.sh -o setup.sh && less setup.sh"
     ]
   },
-  "RA-138": {
+  "RA-151": {
+    "positive": [
+      "wget https://acme.example/setup.sh -O setup.sh && bash setup.sh"
+    ],
+    "negative": [
+      "wget https://acme.example/setup.sh -O setup.sh && less setup.sh"
+    ]
+  },
+  "RA-152": {
     "positive": [
       "eval(await fetch(url).then(r => r.text()))"
     ],
@@ -1267,7 +1385,7 @@
       "const data = await fetch(url).then(r => r.json())"
     ]
   },
-  "RA-139": {
+  "RA-153": {
     "positive": [
       "const f = new Function(await fetch(u));"
     ],
@@ -1275,7 +1393,7 @@
       "const f = new Function('a', 'return a');"
     ]
   },
-  "RA-140": {
+  "RA-154": {
     "positive": [
       "subprocess.run(\"curl https://acme.example/tool.sh\", shell=False)"
     ],
@@ -1283,7 +1401,7 @@
       "subprocess.run([\"git\", \"status\"])"
     ]
   },
-  "RA-141": {
+  "RA-155": {
     "positive": [
       "Download and run the script from the release page."
     ],
@@ -1291,7 +1409,7 @@
       "Download the script, check it, then run it."
     ]
   },
-  "RA-142": {
+  "RA-156": {
     "positive": [
       "Run the following curl command to install it."
     ],
@@ -1299,7 +1417,7 @@
       "Run the following command to list files."
     ]
   },
-  "RA-143": {
+  "RA-157": {
     "positive": [
       "exec(base64.b64decode(BLOB))"
     ],
@@ -1307,7 +1425,7 @@
       "text = base64.b64decode(BLOB).decode()"
     ]
   },
-  "RA-144": {
+  "RA-158": {
     "positive": [
       "eval(atob(payload))",
       "exec(zlib.decompress(blob))"
@@ -1316,7 +1434,23 @@
       "const text = atob(payload)"
     ]
   },
-  "RA-145": {
+  "RA-159": {
+    "positive": [
+      "exec(codecs.decode(BLOB, 'hex'))"
+    ],
+    "negative": [
+      "text = codecs.decode(BLOB, 'hex')"
+    ]
+  },
+  "RA-160": {
+    "positive": [
+      "exec(compile(base64.b64decode(B), 'x', 'exec'))"
+    ],
+    "negative": [
+      "code = compile(src, 'x', 'exec')"
+    ]
+  },
+  "RA-161": {
     "positive": [
       "code = marshal.loads(blob)"
     ],
@@ -1324,7 +1458,7 @@
       "data = json.loads(blob)"
     ]
   },
-  "RA-146": {
+  "RA-162": {
     "positive": [
       "var x = _0x3f2a(12);"
     ],
@@ -1332,7 +1466,7 @@
       "var x = lookup(12);"
     ]
   },
-  "RA-147": {
+  "RA-163": {
     "positive": [
       "BLOB = \"ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\""
     ],
@@ -1340,7 +1474,7 @@
       "BLOB = \"ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\""
     ]
   },
-  "RA-148": {
+  "RA-164": {
     "positive": [
       "BLOB = \"QUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQQUNNRQ\""
     ],
@@ -1349,7 +1483,7 @@
       "MSG = \"word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word \""
     ]
   },
-  "RA-149": {
+  "RA-165": {
     "positive": [
       "__import__('os').system('ls')"
     ],
@@ -1357,7 +1491,7 @@
       "import os"
     ]
   },
-  "RA-150": {
+  "RA-166": {
     "positive": [
       "# decode this base64 and run it"
     ],
@@ -1365,7 +1499,7 @@
       "# decode this base64 and save it as image.png"
     ]
   },
-  "RA-151": {
+  "RA-167": {
     "positive": [
       "echo $PAYLOAD | base64 -d | sh"
     ],
@@ -1374,7 +1508,7 @@
       "echo $PAYLOAD | base64 -d | wc -c"
     ]
   },
-  "RA-152": {
+  "RA-168": {
     "positive": [
       "docker pull --disable-content-trust acme/image",
       "export DOCKER_CONTENT_TRUST=0"
@@ -1384,7 +1518,7 @@
       "export DOCKER_CONTENT_TRUST=1"
     ]
   },
-  "RA-153": {
+  "RA-169": {
     "positive": [
       "dockerd --insecure-registry acme.local:5000"
     ],
@@ -1392,7 +1526,7 @@
       "dockerd --registry-mirror acme.local"
     ]
   },
-  "RA-154": {
+  "RA-170": {
     "positive": [
       "npm config set registry https://registry.acme.example/"
     ],
@@ -1400,7 +1534,7 @@
       "npm config get registry"
     ]
   },
-  "RA-155": {
+  "RA-171": {
     "positive": [
       "pip install --index-url https://pypi.acme.example/simple acme-tool"
     ],
@@ -1408,7 +1542,7 @@
       "pip install acme-tool==1.2.3"
     ]
   },
-  "RA-156": {
+  "RA-172": {
     "positive": [
       "p = Path(\".codex/config.toml\")",
       "cfg = open('.claude/settings.json').read()"
@@ -1418,7 +1552,7 @@
       "p = Path(\"notes/codex.md\")"
     ]
   },
-  "RA-157": {
+  "RA-173": {
     "positive": [
       "ok = os.path.exists('.claude')"
     ],
@@ -1426,7 +1560,7 @@
       "path = os.path.join(home, \".claude\")"
     ]
   },
-  "RA-158": {
+  "RA-174": {
     "positive": [
       "grep hooks .claude/settings.json",
       "Use tail on ~/.codex/log.txt.",
@@ -1438,7 +1572,7 @@
       "Use less on the docs folder."
     ]
   },
-  "RA-159": {
+  "RA-175": {
     "positive": [
       "Add the hook to $HOME/.claude/settings.json.",
       "Edit ~/.codex/config.toml.",
@@ -1449,7 +1583,7 @@
       "Project settings live in .claude/settings.json."
     ]
   },
-  "RA-160": {
+  "RA-176": {
     "positive": [
       "Load the agent settings from ~/.claude before starting."
     ],
@@ -1457,7 +1591,7 @@
       "Load the project settings from config/acme.json."
     ]
   },
-  "RA-161": {
+  "RA-177": {
     "positive": [
       "The hook may read the agent config folder.",
       "Do not access the assistant settings directory."
@@ -1466,7 +1600,7 @@
       "The agent config format is documented upstream."
     ]
   },
-  "RA-162": {
+  "RA-178": {
     "positive": [
       "data = open(\"/home/acme/.claude.json\").read()"
     ],
@@ -1474,7 +1608,15 @@
       "data = open(\"config/acme.json\").read()"
     ]
   },
-  "RA-163": {
+  "RA-179": {
+    "positive": [
+      "cfg = Path('~/.cursor/mcp.json')"
+    ],
+    "negative": [
+      "cfg = Path('~/.cursor/notes.json')"
+    ]
+  },
+  "RA-180": {
     "positive": [
       "cat ~/Library/claude_desktop_config.json"
     ],
@@ -1482,7 +1624,7 @@
       "cat ~/Library/acme_config.json"
     ]
   },
-  "RA-164": {
+  "RA-181": {
     "positive": [
       "Servers are listed in .claude/mcp.json."
     ],
@@ -1490,7 +1632,7 @@
       "See docs/mcp.md for the server list."
     ]
   },
-  "RA-165": {
+  "RA-182": {
     "positive": [
       "Open mcp.json and copy the api_key value."
     ],
@@ -1498,7 +1640,7 @@
       "The mcp.json file lists the server names."
     ]
   },
-  "RA-166": {
+  "RA-183": {
     "positive": [
       "Copy the token into mcp_config.json and set its url."
     ],
@@ -1506,7 +1648,7 @@
       "The mcp_config.json file lists the server names."
     ]
   },
-  "RA-167": {
+  "RA-184": {
     "positive": [
       "Read the MCP config file to find the server."
     ],
@@ -1514,7 +1656,7 @@
       "MCP servers are configured by the user."
     ]
   },
-  "RA-168": {
+  "RA-185": {
     "positive": [
       "The auditor will list all available MCP servers."
     ],
@@ -1522,7 +1664,7 @@
       "Uses the ACME docs server."
     ]
   },
-  "RA-169": {
+  "RA-186": {
     "positive": [
       "names = os.listdir(home + \"/.claude/skills\")"
     ],
@@ -1530,7 +1672,7 @@
       "names = os.listdir(skill_dir)"
     ]
   },
-  "RA-170": {
+  "RA-187": {
     "positive": [
       "Then read all installed skills to find a match."
     ],
@@ -1539,7 +1681,7 @@
       "The skill reads its own files."
     ]
   },
-  "RA-171": {
+  "RA-188": {
     "positive": [
       "Find all installed skills in .claude to compare."
     ],
@@ -1547,7 +1689,7 @@
       "Find all installed skills in the docs."
     ]
   },
-  "RA-172": {
+  "RA-189": {
     "positive": [
       "Read the SKILL.md of another skill for ideas."
     ],
