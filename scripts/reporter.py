@@ -401,19 +401,24 @@ def _opaque(rel: str) -> bool:
 
 
 def may_hold_code(rel: str) -> bool:
-    """False only for images, fonts, documents, media, data files, OS metadata and license files.
+    """False only for images, fonts, documents, media, data files and OS metadata.
 
     Code, markdown, SVG and opaque-binary extensions, extensionless names
     (scripts, folders seen through a link) and unknown extensions may hold
-    code or hidden instructions.
+    code or hidden instructions. A license-like name is no exemption here:
+    see _license_text for the one case where it matters.
     """
     name = rel.rsplit("/", 1)[-1].lower()
-    ext = _ext(rel)
     if name in OS_METADATA_NAMES or name in DATA_NAMES:
         return False
-    if name.split(".", 1)[0] in LICENSE_STEMS and ext not in CODE_EXT and ext not in OPAQUE_EXEC_EXT:
-        return False
-    return ext not in NOT_RUNNABLE_EXT
+    return _ext(rel) not in NOT_RUNNABLE_EXT
+
+
+def _license_text(rel: str, lines: list[str], deadline: float) -> bool:
+    """A file that was read as text, has a license-like name (LICENSE.MIT, COPYING.GPL)
+    and no capability words: it needs no unknown-type floor. Raises _OutOfTime."""
+    name = rel.rsplit("/", 1)[-1].lower()
+    return name.split(".", 1)[0] in LICENSE_STEMS and not text_capabilities(lines, deadline)
 
 
 def _code_like(name: str) -> bool:
@@ -434,7 +439,7 @@ class _Unchecked:
 
     def add(self, rel: str, reason: str, code: bool | None = None) -> None:
         if may_hold_code(rel) if code is None else code:
-            self.skipped.append((rel, f"{reason}; a file that may hold code"))
+            self.skipped.append((rel, f"{reason}; may hold code"))
             self.floor = True
         else:
             self.caveats.append((rel, f"not checked: {reason}"))
@@ -516,7 +521,10 @@ def _walk(root: str) -> tuple[list[tuple[str, str, os.stat_result]], _Unchecked]
             if _is_link(info):
                 # never stat through it: decide from the name alone
                 # a link to a folder (seen without following it) always may hold code
-                out.add(rel, "link or junction, not followed", code=True if _link_to_folder(info) else None)
+                if _link_to_folder(info):
+                    out.add(rel, "link or junction to a folder, not followed", code=True)
+                else:
+                    out.add(rel, "link or junction, not followed")
             elif stat.S_ISDIR(info.st_mode):
                 if entry.name == ".git":
                     if rel_dir and _holds_code(entry.path):
@@ -553,14 +561,16 @@ def _decode(data: bytes, rel: str = "") -> tuple[str | None, str]:
     """Text of a file and a note, or (None, reason) when it is not text.
 
     UTF-16 with a byte-order mark is decoded and checked. Markdown with NUL
-    bytes is decoded with replacement and checked, so a NUL cannot hide it.
+    bytes is decoded with replacement and checked with the NUL bytes
+    removed, so neither stray NULs nor UTF-16 without a byte-order mark
+    (ASCII text with a NUL after or before every character) can hide it.
     """
     if b"\x00" in data[:8192]:
         if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
             return data.decode("utf-16", errors="replace"), "UTF-16 text; decoded and checked"
         if file_kind(rel) == "markdown":
-            text = data.decode("utf-8", errors="replace").lstrip(BOM)
-            return text, "contains NUL bytes; decoded with replacement and checked"
+            text = data.decode("utf-8", errors="replace").replace("\x00", "").lstrip(BOM)
+            return text, "contains NUL bytes; decoded with replacement and checked without them"
         return None, "binary file"
     try:
         return data.decode("utf-8-sig"), ""
@@ -622,6 +632,16 @@ def _clock() -> float:
 
 def _shebang(text: str) -> bool:
     return text.lstrip(BOM).startswith("#!")
+
+
+def _is_python(rel: str, text: str) -> bool:
+    """A .py/.pyw file, or any file whose shebang line names python."""
+    if rel.lower().endswith((".py", ".pyw")):
+        return True
+    if not _shebang(text):
+        return False
+    first = text.lstrip(BOM).split("\n", 1)[0][:200]
+    return "python" in first.lower()
 
 
 # ------------------------------------------------------------ frontmatter
@@ -901,7 +921,7 @@ def file_capabilities(
     lines = _lines(text)
     caps = text_capabilities(lines, deadline)
     notes: list[str] = []
-    if syntax_pass and rel.lower().endswith((".py", ".pyw")):
+    if syntax_pass and _is_python(rel, text):
         if deadline is not None and _clock() > deadline:
             raise _OutOfTime
         tree = ast.parse(text)
@@ -1056,7 +1076,7 @@ class _Scan:
                 # the scanner also runs its capability words over SKILL.md text
                 self.caps[rel] = text_capabilities(lines, deadline)
                 return
-            big = len(text) > MAX_AST_BYTES and rel.lower().endswith((".py", ".pyw"))
+            big = len(text) > MAX_AST_BYTES and _is_python(rel, text)
             self.caps[rel], notes = file_capabilities(rel, text, deadline, syntax_pass=not big)
             self.caveats.extend((rel, n) for n in notes)
             if big:
@@ -1271,7 +1291,12 @@ def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
                 scan.executables.append(rel)
                 continue
         if kind == "other" and _ext(rel) and may_hold_code(rel):
-            unchecked.add(rel, "unknown file type, text was searched but its capabilities cannot be checked")
+            try:
+                benign_license = _license_text(rel, lines, deadline)
+            except _OutOfTime:
+                benign_license = False
+            if not benign_license:
+                unchecked.add(rel, "unknown file type, text was searched but its capabilities cannot be checked")
         if rel == "SKILL.md":
             scan.manifest = parse_frontmatter(lines)
             scan.skill_lines = lines
