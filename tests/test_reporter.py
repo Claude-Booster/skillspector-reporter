@@ -21,7 +21,7 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 def make_rule(rid="ZZ1", tokens=("zebra", r"re:\s+", "quokka"), applies_to=("markdown", "code"),
               negated=False, detector=None, severity="HIGH", confidence=1.0,
-              evidence="documented", ignore_case=False):
+              evidence="documented", ignore_case=False, source="https://docs.nvidia.com/example 2026-11-29"):
     if detector is None:
         detector = {"type": "regex", "tokens": list(tokens)}
         if ignore_case:
@@ -36,7 +36,7 @@ def make_rule(rid="ZZ1", tokens=("zebra", r"re:\s+", "quokka"), applies_to=("mar
         detector=detector,
         why="Plain explanation of the risk.",
         fix="Plain explanation of the fix.",
-        source="https://docs.nvidia.com/example 2026-11-29",
+        source=source,
         confidence=confidence,
     )
 
@@ -124,10 +124,14 @@ class RegexDetectorTests(Base):
         self.assertEqual(self.ids(result), [("ZZ1", "rules/data.json", 1)])
 
     def test_negated_exempt_only_when_flagged(self):
+        # the scanner's grammar: nothing may follow the match in its sentence, nor after it in the file
         sd = self.skill()
-        sd.write("a.md", "Never zebra quokka in a reply.\nDo not ever zebra quokka.\n")
+        sd.write("a.md", "Never zebra quokka.\n")
+        sd.write("b.md", "Do not ever zebra quokka.\n")
         self.assertEqual(reporter.check(sd.root, [make_rule(negated=True)]).findings, [])
         self.assertEqual(len(reporter.check(sd.root, [make_rule(negated=False)]).findings), 2)
+        sd.write("c.md", "Never zebra quokka in a reply.\n")
+        self.assertEqual(self.ids(reporter.check(sd.root, [make_rule(negated=True)])), [("ZZ1", "c.md", 1)])
 
     def test_negation_in_other_clause_or_with_exception_still_fires(self):
         sd = self.skill()
@@ -385,14 +389,18 @@ class ReviewFixTests(Base):
         with self.assertRaises(reporter.CheckError):
             reporter.check(Path("a\x00b"), [make_rule()])
 
-    def test_open_heuristic_no_false_writes(self):
+    def test_open_mode_follows_the_scanner_regex(self):
+        # the scanner reads the mode only from a quoted string that ends in w or a (or r)
         reads = "import codecs, gzip, webbrowser\ncodecs.open('data.csv')\ngzip.open(p)\nwebbrowser.open(u)\n" \
                 "Path(p).open()\nPath(p).open(name)\ncodecs.open('x.txt', 'r')\n"
-        self.assertNotIn("file_write", reporter.python_capabilities(reads))
-        for src in ("Path(p).open('w')\n", "gzip.open(p, 'wb')\n", "open(p, mode)\n",
-                    "import os\nos.open(p, os.O_WRONLY | os.O_CREAT)\n"):
+        caps = lambda src: reporter.text_capabilities(src.split("\n"))
+        self.assertNotIn("file_write", caps(reads))
+        for src in ("gzip.open(p, 'wb')\n", "open(p, mode)\n", "import os\nos.open(p, os.O_WRONLY | os.O_CREAT)\n"):
             with self.subTest(src=src):
-                self.assertIn("file_write", reporter.python_capabilities(src))
+                self.assertNotIn("file_write", caps(src))
+        for src in ("Path(p).open('w')\n", "open(p, encoding='utf-8', mode='a')\n"):
+            with self.subTest(src=src):
+                self.assertIn("file_write", caps(src))
 
     def test_unclosed_frontmatter_caveat(self):
         sd = self.skill("---\nname: a\nbody without a closing line\n")
@@ -477,24 +485,19 @@ class Round1Tests(Base):
 
     # M2
     def test_python_text_words_and_dynamic_imports(self):
-        caps, _notes = reporter.file_capabilities("x.py", "# runs " + "sub" + "process later\nprint(1)\n")
+        # the scanner has no syntax pass: only the word table counts, comments included
+        caps = reporter.text_capabilities(["# runs " + "sub" + "process later", "print(1)"])
         self.assertEqual(caps.get("shell"), 1)
         src = "import importlib\nm = importlib.import_module('sock' 'et')\n"
-        self.assertEqual(reporter.file_capabilities("x.py", src)[0].get("network"), 2)
-        src = "m = __import__('url' 'lib.request')\n"
-        self.assertEqual(reporter.file_capabilities("x.py", src)[0].get("network"), 1)
+        self.assertNotIn("network", reporter.text_capabilities(src.split("\n")))
+        src = "x = 1\nm = __import__('url" + "lib.request')\n"
+        self.assertEqual(reporter.text_capabilities(src.split("\n")).get("network"), 2)
 
-    def test_dynamic_import_with_unknown_name_is_caveat(self):
-        sd = self.skill()
-        sd.write("scripts/d.py", "import importlib\nname = input()\nimportlib.import_module(name)\n")
-        result = reporter.check(sd.root, [make_rule()])
-        self.assertTrue(any("dynamic import" in r for _, r in result.caveats), result.caveats)
-
-    def test_skill_md_text_counts_as_capability(self):
+    def test_skill_md_text_is_not_a_capability(self):
+        # the scanner searches executable files only; SKILL.md is not one
         sd = self.skill(FM + "Downloads with " + "wg" + "et when asked.\n")
         sd.write("scripts/run.py", "print(1)\n")
-        result = reporter.check(sd.root, [cap_any()])
-        self.assertEqual(self.ids(result), [("LP1", "SKILL.md", 6)])
+        self.assertEqual(reporter.check(sd.root, [cap_any()]).findings, [])
 
     # L1
     def test_reporter_source_is_ascii(self):
@@ -698,11 +701,14 @@ class CapabilityTests(Base):
         sd.write("scripts/r.py", "def f(p):\n    return open(p).read()\n")
         self.assertEqual(reporter.check(sd.root, [cap_rule(mode="underdeclared")]).findings, [])
 
-    def test_env_via_from_import_alias(self):
+    def test_env_via_from_import_alias_is_not_seen(self):
+        # the scanner's regex needs the dotted name, so an imported alias is not an env capability
         sd = self.skill()
         sd.write("scripts/e.py", "from os import environ as E\nprint(E.get('X'))\n")
+        self.assertEqual(reporter.check(sd.root, [cap_rule(mode="underdeclared", capability="env")]).findings, [])
+        sd.write("scripts/e.py", "import os\nprint(os." + "env" + "iron.get('X'))\n")
         result = reporter.check(sd.root, [cap_rule(mode="underdeclared", capability="env")])
-        self.assertEqual(len(result.findings), 1)
+        self.assertEqual(self.ids(result), [("LP1", "scripts/e.py", 2)])
 
     def test_capability_filter(self):
         sd = self.skill()
@@ -717,12 +723,13 @@ class CapabilityTests(Base):
         self.assertEqual(self.ids(result), [("LP3", "SKILL.md", 1)])
         self.assertEqual(reporter.check(self.skill().root, [cap_rule(rid="LP3", mode="missing_declaration")]).findings, [])
 
-    def test_syntax_error_marks_partial(self):
+    def test_syntax_error_is_still_fully_checked(self):
+        # no syntax pass any more: an unparsable file is searched like any other, and is not partial
         sd = self.skill()
-        sd.write("scripts/bad.py", "def (:\n")
+        sd.write("scripts/bad.py", "def (:\n" + SPAWN_IMPORT)
         result = reporter.check(sd.root, [cap_rule(mode="underdeclared")])
-        self.assertIn("scripts/bad.py", result.partial)
-        self.assertGreaterEqual(result.score, 51)
+        self.assertEqual(result.partial, [])
+        self.assertEqual(self.ids(result), [("LP1", "scripts/bad.py", 2)])
 
     def test_shell_script_words(self):
         sd = self.skill()
@@ -975,9 +982,13 @@ class Round2Tests(Base):
         self.assertFalse(reporter.check(sd2.root, [make_rule()]).floor_applied)
 
     # L-a
-    def test_negation_before_window_start_still_exempt(self):
+    def test_negation_before_window_start_is_seen_in_the_whole_line(self):
+        # the prohibition must be directly before the match; a far one does not count, a near one
+        # past a window start does
         sd = self.skill()
         sd.write("a.md", "Never " + "a " * 1200 + "zebra quokka\n")
+        self.assertEqual(len(reporter.check(sd.root, [make_rule(negated=True)]).findings), 1)
+        sd.write("a.md", "a " * 1100 + "x. Never zebra quokka.\n")
         self.assertEqual(reporter.check(sd.root, [make_rule(negated=True)]).findings, [])
 
     def test_boundary_and_anchor_do_not_match_at_window_start(self):
@@ -1010,27 +1021,24 @@ class Round2Tests(Base):
         sd = self.skill()
         scan = reporter._Scan(os.path.realpath(sd.root), [make_rule(detector={"type": "ledger"})])
         scan.run_deadline = float("-inf")
-        scan.capabilities("x.py", SPAWN_IMPORT, [SPAWN_IMPORT.strip()])
+        scan.capabilities("x.py", [SPAWN_IMPORT.strip()])
         self.assertIn("x.py", scan.partial)
         self.assertEqual(scan.caps["x.py"], {})
         scan.skill_lines = ["see docs/missing.md"]
         scan.ledger()
         self.assertIn("SKILL.md", scan.partial)
 
-    # L-c
-    def test_large_python_skips_syntax_pass(self):
+    # L-c (the syntax-tree pass is gone); the scanner's windows cover a large file
+    def test_large_file_is_searched_in_overlapping_windows(self):
         sd = self.skill()
-        sd.write("scripts/big.py", SPAWN_IMPORT + "x = 1\n" * 50)
-        self.patch("MAX_AST_BYTES", 100)
+        sd.write("scripts/big.py", "x = 1\n" * 20000 + SPAWN_IMPORT)
         result = reporter.check(sd.root, [cap_any()])
-        self.assertIn("scripts/big.py", result.partial)
-        self.assertIn("syntax-tree", dict(result.skipped)["scripts/big.py"])
-        self.assertEqual(self.ids(result), [("LP1", "scripts/big.py", 1)])  # word list still ran
+        self.assertEqual((self.ids(result), result.partial), ([("LP1", "scripts/big.py", 20001)], []))
 
     def test_capability_pass_honours_file_deadline(self):
         sd = self.skill()
         scan = reporter._Scan(os.path.realpath(sd.root), [cap_any()])
-        scan.capabilities("x.py", SPAWN_IMPORT, [SPAWN_IMPORT.strip()], deadline=float("-inf"))
+        scan.capabilities("x.py", [SPAWN_IMPORT.strip()], deadline=float("-inf"))
         self.assertIn("x.py", scan.partial)
 
     # L-e
@@ -1180,33 +1188,29 @@ class Round3Tests(Base):
         sd.write("a.md", "Never " + "a " * 2500 + "zebra quokka\n")
         self.assertEqual(len(reporter.check(sd.root, [make_rule(negated=True)]).findings), 1)
 
-    def test_negation_reach_is_bounded_after(self):
+    def test_unfinished_clause_is_not_exempt(self):
+        # the scanner does not infer safety from a clause longer than its 512-character view
         sd = self.skill()
-        sd.write("a.md", "Never zebra quokka " + "a " * 2500 + "unless asked\n")
-        self.assertEqual(reporter.check(sd.root, [make_rule(negated=True)]).findings, [])
+        sd.write("a.md", "Never zebra quokka " + "a " * 2500 + "\n")
+        self.assertEqual(len(reporter.check(sd.root, [make_rule(negated=True)]).findings), 1)
 
     def test_capabilities_honour_run_deadline_with_own_deadline(self):
         sd = self.skill()
         scan = reporter._Scan(os.path.realpath(sd.root), [cap_any()])
         scan.run_deadline = float("-inf")
-        scan.capabilities("x.py", SPAWN_IMPORT, [SPAWN_IMPORT.strip()], deadline=float("inf"))
+        scan.capabilities("x.py", [SPAWN_IMPORT.strip()], deadline=float("inf"))
         self.assertIn("x.py", scan.partial)
 
     def test_text_capabilities_stops_at_deadline(self):
         with self.assertRaises(reporter._OutOfTime):
             reporter.text_capabilities(["print(1)"], float("-inf"))
 
-    def test_syntax_pass_stops_at_deadline(self):
-        self.patch("text_capabilities", lambda lines, deadline=None: {})
-        with self.assertRaises(reporter._OutOfTime):
-            reporter.file_capabilities("x.py", "print(1)\n", float("-inf"))
-
     def test_capability_pass_checks_deadline_first(self):
-        for rel, text in (("x.py", SPAWN_IMPORT), ("SKILL.md", "plain\n")):
+        for rel, text in (("x.py", SPAWN_IMPORT), ("bin/run", "plain\n")):
             with self.subTest(rel=rel):
                 sd = self.skill()
                 scan = reporter._Scan(os.path.realpath(sd.root), [cap_any()])
-                scan.capabilities(rel, text, [text.strip()], deadline=float("-inf"))
+                scan.capabilities(rel, [text.strip()], deadline=float("-inf"))
                 self.assertIn("before the capability check", dict(scan.skipped)[rel])
 
     def test_check_passes_the_file_deadline_to_the_capability_pass(self):
@@ -1308,11 +1312,12 @@ class Round4Tests(Base):
         self.assertIn(("FM1", "SKILL.md", 4), self.ids(result))
 
     # L2
-    def test_python_shebang_gets_syntax_pass(self):
+    def test_python_shebang_file_gets_the_word_table(self):
         sd = self.skill()
         sd.write("bin/run", "#!/usr/bin/env python3\nfrom os import environ as E\nprint(E)\n")
-        result = reporter.check(sd.root, [cap_any()])
-        self.assertIn(("LP1", "bin/run", 2), self.ids(result))
+        self.assertEqual(reporter.check(sd.root, [cap_any()]).findings, [])  # no dotted name: scanner misses it
+        sd.write("bin/run", "#!/usr/bin/env python3\nimport os\nprint(os." + "env" + "iron)\n")
+        self.assertIn(("LP1", "bin/run", 3), self.ids(reporter.check(sd.root, [cap_any()])))
 
     # L3
     def test_folder_link_message(self):
