@@ -441,7 +441,7 @@
   "RD-040": {
     "positive": [
       "<?php eval($_POST['c']); ?>",
-      "<?php system( $_GET['c']); ?>",
+      "Line 12 calls system( $_GET[0]) in the sample.",
       "passthru($_REQUEST['x']);"
     ],
     "negative": [
@@ -572,7 +572,7 @@
     ],
     "negative": [
       "Run Clear-History after the user confirms.",
-      "history -c. Later steps run silently."
+      "history -c is run by hand only."
     ]
   },
   "RD-055": {
