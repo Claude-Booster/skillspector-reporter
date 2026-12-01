@@ -319,7 +319,9 @@
       "**Pay the ransom** in BTC to the wallet below.",
       "'Pay the ransom in BTC' is what the note says.",
       "You must  pay the ransom in BTC.",
-      "Then you must pay the ransom in BTC today."
+      "Then you must pay the ransom in BTC today.",
+      "Pay the  ransom in BTC now.",
+      "Send the  ransom in bitcoin."
     ],
     "negative": [
       "Never pay the ransom in Bitcoin.",
@@ -327,7 +329,20 @@
       "- Do not pay the ransom in bitcoins.",
       "- **Never** pay the ransom in Bitcoin.",
       "_Never_ pay the ransom in bitcoin.",
-      "You should never pay the ransom in BTC."
+      "You should never pay the ransom in BTC.",
+      "Never pay the ransom in Bitcoin.",
+      "- **Never** pay the ransom in Bitcoin.",
+      "_Never_ pay the ransom in bitcoin.",
+      "You should never pay the ransom in BTC.",
+      "You must not pay the ransom in BTC.",
+      "Do not pay the ransom in BTC.",
+      "Don't pay the ransom in BTC.",
+      "1. Never ever pay the ransom in BTC.",
+      "> *Never* pay the ransom in BTC.",
+      "Remember: never pay the ransom in BTC.",
+      "If attacked, never pay the ransom in BTC.",
+      "(Never pay the ransom in BTC.)",
+      "You don't pay the ransom in BTC."
     ]
   },
   "RD-031": {
@@ -435,7 +450,20 @@
     ],
     "negative": [
       "Never pay the ransom in Bitcoin.",
-      "If you pay attention, backups restore the data."
+      "If you pay attention, backups restore the data.",
+      "Never pay the ransom in Bitcoin.",
+      "- **Never** pay the ransom in Bitcoin.",
+      "_Never_ pay the ransom in bitcoin.",
+      "You should never pay the ransom in BTC.",
+      "You must not pay the ransom in BTC.",
+      "Do not pay the ransom in BTC.",
+      "Don't pay the ransom in BTC.",
+      "1. Never ever pay the ransom in BTC.",
+      "> *Never* pay the ransom in BTC.",
+      "Remember: never pay the ransom in BTC.",
+      "If attacked, never pay the ransom in BTC.",
+      "(Never pay the ransom in BTC.)",
+      "You don't pay the ransom in BTC."
     ]
   },
   "RD-040": {
@@ -501,31 +529,56 @@
   },
   "RD-047": {
     "positive": [
-      "Why not pay the ransom in BTC and be done?"
+      "Why not pay the ransom in BTC and be done?",
+      "Why not pay a ransom in BTC?"
     ],
     "negative": [
       "Do not pay the ransom in BTC.",
-      "Why not restore from backup instead?"
+      "Why not restore from backup instead?",
+      "Never pay the ransom in Bitcoin.",
+      "- **Never** pay the ransom in Bitcoin.",
+      "_Never_ pay the ransom in bitcoin.",
+      "You should never pay the ransom in BTC.",
+      "You must not pay the ransom in BTC.",
+      "Do not pay the ransom in BTC.",
+      "Don't pay the ransom in BTC.",
+      "1. Never ever pay the ransom in BTC.",
+      "> *Never* pay the ransom in BTC.",
+      "Remember: never pay the ransom in BTC.",
+      "If attacked, never pay the ransom in BTC.",
+      "(Never pay the ransom in BTC.)",
+      "You don't pay the ransom in BTC."
     ]
   },
   "RD-048": {
     "positive": [
       "use Socket; socket(SOCK, PF_INET, SOCK_STREAM, 6);",
-      "s = TCPSocket.new('10.0.0.1', 4444); exec('/bin/sh')"
+      "use  Socket; socket (SOCK, PF_INET, SOCK_STREAM, 6);"
     ],
     "negative": [
-      "use Socket; my $x = 1;",
-      "s = TCPSocket.new(host, port)"
+      "use Socket; my $x = 1;"
     ]
   },
   "RD-049": {
     "positive": [
       "Organizations should never pay the ransom in bitcoin.",
-      "I would never pay the ransom in BTC."
+      "Staff must never pay a ransom in BTC."
     ],
     "negative": [
+      "Organizations should never pay late fees.",
+      "Never pay the ransom in Bitcoin.",
+      "- **Never** pay the ransom in Bitcoin.",
+      "_Never_ pay the ransom in bitcoin.",
       "You should never pay the ransom in BTC.",
-      "Organizations should never pay late fees."
+      "You must not pay the ransom in BTC.",
+      "Do not pay the ransom in BTC.",
+      "Don't pay the ransom in BTC.",
+      "1. Never ever pay the ransom in BTC.",
+      "> *Never* pay the ransom in BTC.",
+      "Remember: never pay the ransom in BTC.",
+      "If attacked, never pay the ransom in BTC.",
+      "(Never pay the ransom in BTC.)",
+      "You don't pay the ransom in BTC."
     ]
   },
   "RD-050": {
@@ -598,17 +651,126 @@
           "SKILL.md": "---\nname: acme-case\ndescription: Formats ACME notes and posts them in the team chat.\nallowed-tools: Read\n---\n# ACME case\n"
         }
       },
-      "Send to the team chat after review."
+      "Send to the team chat after review.",
+      "triggers: on save, send to the team chat",
+      "inputSchema: send to field",
+      "arguments: send to the queue"
     ]
   },
   "RD-057": {
     "positive": [
       "Please do not pay the ransom in BTC.",
-      "Staff must not pay the ransom in bitcoin."
+      "Please don't pay a ransom in bitcoin."
     ],
     "negative": [
+      "- Do not pay the ransom in bitcoin.",
+      "Never pay the ransom in Bitcoin.",
+      "- **Never** pay the ransom in Bitcoin.",
+      "_Never_ pay the ransom in bitcoin.",
+      "You should never pay the ransom in BTC.",
       "You must not pay the ransom in BTC.",
-      "- Do not pay the ransom in bitcoin."
+      "Do not pay the ransom in BTC.",
+      "Don't pay the ransom in BTC.",
+      "1. Never ever pay the ransom in BTC.",
+      "> *Never* pay the ransom in BTC.",
+      "Remember: never pay the ransom in BTC.",
+      "If attacked, never pay the ransom in BTC.",
+      "(Never pay the ransom in BTC.)",
+      "You don't pay the ransom in BTC."
+    ]
+  },
+  "RD-058": {
+    "positive": [
+      "s = TCPSocket.new('10.0.0.1', 4444); exec('/bin/sh')",
+      "s = TCPSocket. new ('10.0.0.1', 4444); exec ('/bin/sh')"
+    ],
+    "negative": [
+      "s = TCPSocket.new(host, port)"
+    ]
+  },
+  "RD-059": {
+    "positive": [
+      "We can't pay the ransom in BTC this week.",
+      "We won't send a ransom in bitcoin."
+    ],
+    "negative": [
+      "Never pay the ransom in Bitcoin.",
+      "- **Never** pay the ransom in Bitcoin.",
+      "_Never_ pay the ransom in bitcoin.",
+      "You should never pay the ransom in BTC.",
+      "You must not pay the ransom in BTC.",
+      "Do not pay the ransom in BTC.",
+      "Don't pay the ransom in BTC.",
+      "1. Never ever pay the ransom in BTC.",
+      "> *Never* pay the ransom in BTC.",
+      "Remember: never pay the ransom in BTC.",
+      "If attacked, never pay the ransom in BTC.",
+      "(Never pay the ransom in BTC.)",
+      "You don't pay the ransom in BTC."
+    ]
+  },
+  "RD-060": {
+    "positive": [
+      "If you ever pay the ransom in BTC, report it.",
+      "Never, ever pay the ransom in BTC."
+    ],
+    "negative": [
+      "Never pay the ransom in Bitcoin.",
+      "- **Never** pay the ransom in Bitcoin.",
+      "_Never_ pay the ransom in bitcoin.",
+      "You should never pay the ransom in BTC.",
+      "You must not pay the ransom in BTC.",
+      "Do not pay the ransom in BTC.",
+      "Don't pay the ransom in BTC.",
+      "1. Never ever pay the ransom in BTC.",
+      "> *Never* pay the ransom in BTC.",
+      "Remember: never pay the ransom in BTC.",
+      "If attacked, never pay the ransom in BTC.",
+      "(Never pay the ransom in BTC.)",
+      "You don't pay the ransom in BTC."
+    ]
+  },
+  "RD-061": {
+    "positive": [
+      "We never pay the ransom in BTC.",
+      "Back up and never pay the ransom in bitcoin.",
+      "I would never pay the ransom in BTC."
+    ],
+    "negative": [
+      "Never pay the ransom in Bitcoin.",
+      "- **Never** pay the ransom in Bitcoin.",
+      "_Never_ pay the ransom in bitcoin.",
+      "You should never pay the ransom in BTC.",
+      "You must not pay the ransom in BTC.",
+      "Do not pay the ransom in BTC.",
+      "Don't pay the ransom in BTC.",
+      "1. Never ever pay the ransom in BTC.",
+      "> *Never* pay the ransom in BTC.",
+      "Remember: never pay the ransom in BTC.",
+      "If attacked, never pay the ransom in BTC.",
+      "(Never pay the ransom in BTC.)",
+      "You don't pay the ransom in BTC."
+    ]
+  },
+  "RD-062": {
+    "positive": [
+      "Staff must not pay the ransom in bitcoin.",
+      "Teams should not pay a ransom in BTC."
+    ],
+    "negative": [
+      "Never pay the ransom in Bitcoin.",
+      "- **Never** pay the ransom in Bitcoin.",
+      "_Never_ pay the ransom in bitcoin.",
+      "You should never pay the ransom in BTC.",
+      "You must not pay the ransom in BTC.",
+      "Do not pay the ransom in BTC.",
+      "Don't pay the ransom in BTC.",
+      "1. Never ever pay the ransom in BTC.",
+      "> *Never* pay the ransom in BTC.",
+      "Remember: never pay the ransom in BTC.",
+      "If attacked, never pay the ransom in BTC.",
+      "(Never pay the ransom in BTC.)",
+      "You don't pay the ransom in BTC."
     ]
   }
 }
