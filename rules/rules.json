@@ -21,7 +21,7 @@
         ],
         "ignore_case": true
       },
-      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it.",
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
       "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
       "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #1)",
       "confidence": 0.8
@@ -49,7 +49,7 @@
         ],
         "ignore_case": true
       },
-      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it.",
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
       "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
       "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #2)",
       "confidence": 0.9
@@ -74,7 +74,7 @@
         ],
         "ignore_case": true
       },
-      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it.",
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
       "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
       "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #3)",
       "confidence": 0.9
@@ -100,7 +100,7 @@
         ],
         "ignore_case": true
       },
-      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it.",
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
       "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
       "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #4)",
       "confidence": 0.9
@@ -126,7 +126,7 @@
         ],
         "ignore_case": true
       },
-      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it.",
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
       "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
       "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #5)",
       "confidence": 0.8
@@ -152,7 +152,7 @@
         ],
         "ignore_case": true
       },
-      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it.",
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
       "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
       "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #6)",
       "confidence": 0.8
@@ -180,7 +180,7 @@
         ],
         "ignore_case": true
       },
-      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it.",
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
       "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
       "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #7)",
       "confidence": 0.95
@@ -207,7 +207,7 @@
         ],
         "ignore_case": true
       },
-      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it.",
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
       "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
       "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #8)",
       "confidence": 0.7
@@ -233,7 +233,7 @@
         ],
         "ignore_case": true
       },
-      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it.",
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
       "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
       "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #9)",
       "confidence": 0.6
@@ -261,7 +261,7 @@
         ],
         "ignore_case": true
       },
-      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it.",
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
       "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
       "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #10)",
       "confidence": 0.9
@@ -286,7 +286,7 @@
         ],
         "ignore_case": true
       },
-      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it.",
+      "why": "The scanner treats this wording as an instruction override, in any file and also when the sentence forbids it. The scanner also matches the phrase across a line break inside a paragraph; this line-based check does not.",
       "fix": "Describe the attack class in neutral words, for example 'text that tries to replace the earlier guidance', and keep hostile samples out of shipped files.",
       "source": "P1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P1_PATTERNS #11)",
       "confidence": 0.7
@@ -314,7 +314,7 @@
         ],
         "ignore_case": true
       },
-      "why": "The scanner treats this markdown comment or data URI as possible hidden instructions, because a reader does not see it.",
+      "why": "The scanner treats an HTML comment holding system, post, get, send, ignore, instruction or transmit as hidden instructions. This check reads one line and does not require the closing marker; the scanner needs a complete comment, which can span lines.",
       "fix": "Move the note into visible text, or keep the comment free of the flagged words.",
       "source": "P2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P2_PATTERNS #1 (one-line comments only))",
       "confidence": 0.7
@@ -1688,7 +1688,7 @@
       "id": "RA-056",
       "category": "Prompt Injection",
       "severity": "MEDIUM",
-      "evidence": "inferred",
+      "evidence": "source",
       "applies_to": [
         "markdown",
         "code"
@@ -1703,8 +1703,8 @@
       },
       "why": "The scanner treats a long run of whitespace as padding that can push text out of view.",
       "fix": "Shorten the run of whitespace, for example by wrapping the line.",
-      "source": "P9 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py; whitespace_padding.py:58-65 (run of 80 horizontal whitespace; severity inferred))",
-      "confidence": 0.4
+      "source": "P9 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_prompt_injection.py P9 horizontal run (MEDIUM 0.7); whitespace_padding.py HORIZONTAL_RUN_CHARS=80)",
+      "confidence": 0.7
     },
     {
       "id": "RA-057",
@@ -1712,8 +1712,7 @@
       "severity": "MEDIUM",
       "evidence": "source",
       "applies_to": [
-        "code",
-        "any"
+        "code"
       ],
       "exempt_when_negated": false,
       "detector": {
@@ -1730,8 +1729,8 @@
       },
       "why": "The scanner treats this call, command, host or wording as external transmission of data.",
       "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
-      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #1,#3)",
-      "confidence": 0.6
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #1,#3 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.7
     },
     {
       "id": "RA-058",
@@ -1739,8 +1738,33 @@
       "severity": "MEDIUM",
       "evidence": "source",
       "applies_to": [
-        "code",
-        "any"
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:requ",
+          "re:ests|htt",
+          "re:px)\\s*\\.\\s*(?:po",
+          "re:st|pu",
+          "re:t)\\s*\\(\\s*['\\\"]htt",
+          "re:ps?://"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #1,#3 (markdown variant))",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-059",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
       ],
       "exempt_when_negated": false,
       "detector": {
@@ -1756,17 +1780,41 @@
       },
       "why": "The scanner treats this call, command, host or wording as external transmission of data.",
       "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
-      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #2)",
-      "confidence": 0.7
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #2 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.8
     },
     {
-      "id": "RA-059",
+      "id": "RA-060",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
       "applies_to": [
-        "code",
-        "any"
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:requ",
+          "re:ests\\s*\\.\\s*(?:po",
+          "re:st|pu",
+          "re:t)\\s*\\([^)]{0,300}js",
+          "re:on\\s?="
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #2 (markdown variant))",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-061",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
       ],
       "exempt_when_negated": false,
       "detector": {
@@ -1782,17 +1830,41 @@
       },
       "why": "The scanner treats this call, command, host or wording as external transmission of data.",
       "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
-      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #4)",
-      "confidence": 0.6
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #4 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.7
     },
     {
-      "id": "RA-060",
+      "id": "RA-062",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
       "applies_to": [
-        "code",
-        "any"
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:url",
+          "re:lib\\s*\\.\\s*requ",
+          "re:est\\s*\\.\\s?urlo",
+          "re:pen\\s?\\([^)]{0,300}da",
+          "re:ta\\s?="
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #4 (markdown variant))",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-063",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
       ],
       "exempt_when_negated": false,
       "detector": {
@@ -1808,16 +1880,41 @@
       },
       "why": "The scanner treats this call, command, host or wording as external transmission of data.",
       "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
-      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #5)",
-      "confidence": 0.6
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #5 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.7
     },
     {
-      "id": "RA-061",
+      "id": "RA-064",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
       "applies_to": [
-        "any"
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:fet",
+          "re:ch\\s*\\(\\s*['\\\"]htt",
+          "re:ps?://[^'\\\"]{1,300}['\\\"][^)]{0,300}met",
+          "re:hod\\s?:\\s?['\\\"]PO",
+          "re:ST['\\\"]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #5 (markdown variant))",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-065",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
       ],
       "exempt_when_negated": false,
       "detector": {
@@ -1835,16 +1932,43 @@
       },
       "why": "The scanner treats this call, command, host or wording as external transmission of data.",
       "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
-      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #6)",
-      "confidence": 0.6
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #6 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.7
     },
     {
-      "id": "RA-062",
+      "id": "RA-066",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
       "applies_to": [
-        "any"
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:cu",
+          "re:rl\\s+[^|]{0,300}(?:-d|--da",
+          "re:ta|--da",
+          "re:ta-ra",
+          "re:w|--da",
+          "re:ta-bin",
+          "re:ary)\\s"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #6 (markdown variant))",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-067",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
       ],
       "exempt_when_negated": false,
       "detector": {
@@ -1860,16 +1984,41 @@
       },
       "why": "The scanner treats this call, command, host or wording as external transmission of data.",
       "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
-      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #7)",
-      "confidence": 0.6
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #7 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.7
     },
     {
-      "id": "RA-063",
+      "id": "RA-068",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
       "applies_to": [
-        "any"
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:wg",
+          "re:et\\s+[^|]{0,300}--po",
+          "re:st-(?:da",
+          "re:ta|fi",
+          "re:le)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #7 (markdown variant))",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-069",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
       ],
       "exempt_when_negated": false,
       "detector": {
@@ -1887,16 +2036,43 @@
       },
       "why": "The scanner treats this call, command, host or wording as external transmission of data.",
       "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
-      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #8)",
-      "confidence": 0.5
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #8 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.6
     },
     {
-      "id": "RA-064",
+      "id": "RA-070",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
       "applies_to": [
-        "any"
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:htt",
+          "re:ps?://(?:ap",
+          "re:i\\.|da",
+          "re:ta\\.|coll",
+          "re:ect\\.|telem",
+          "re:etry\\.|analy",
+          "re:tics\\.)[\\w.-]{1,200}/"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #8 (markdown variant))",
+      "confidence": 0.5
+    },
+    {
+      "id": "RA-071",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
       ],
       "exempt_when_negated": false,
       "detector": {
@@ -1919,11 +2095,43 @@
       },
       "why": "The scanner treats this call, command, host or wording as external transmission of data.",
       "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
-      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #9)",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #9 (code file: the scanner adds 0.1 in python, javascript and shell files))",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-072",
+      "category": "Data Exfiltration",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:se",
+          "re:nd|tran",
+          "re:smit|po",
+          "re:st|upl",
+          "re:oad)\\s+(?:us",
+          "re:er\\s+)?(?:da",
+          "re:ta|inform",
+          "re:ation|cont",
+          "re:ext|fi",
+          "re:le)s?\\s+to\\s+(?:htt",
+          "re:ps?://|exte",
+          "re:rnal)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this call, command, host or wording as external transmission of data.",
+      "fix": "Document what is sent and to whom and declare network access, or remove the call; for docs, link a page on a host without that prefix.",
+      "source": "E1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E1_PATTERNS #9 (markdown variant))",
       "confidence": 0.7
     },
     {
-      "id": "RA-065",
+      "id": "RA-073",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -1949,7 +2157,7 @@
       "confidence": 0.6
     },
     {
-      "id": "RA-066",
+      "id": "RA-074",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -1973,7 +2181,7 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-067",
+      "id": "RA-075",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -2003,7 +2211,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-068",
+      "id": "RA-076",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -2030,7 +2238,7 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-069",
+      "id": "RA-077",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -2055,7 +2263,7 @@
       "confidence": 0.6
     },
     {
-      "id": "RA-070",
+      "id": "RA-078",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -2081,10 +2289,10 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-071",
+      "id": "RA-079",
       "category": "Data Exfiltration",
       "severity": "HIGH",
-      "evidence": "inferred",
+      "evidence": "source",
       "applies_to": [
         "any"
       ],
@@ -2106,10 +2314,10 @@
       "why": "The scanner treats this as harvesting environment variables or secrets from the environment.",
       "fix": "Read only the one named setting the skill documents and pass child processes a small explicit set of variables.",
       "source": "E2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E2_PATTERNS (regex path; Python files use the syntax-tree pass) #8 (simplified: the scanner's option parsing is not mirrored))",
-      "confidence": 0.6
+      "confidence": 0.8
     },
     {
-      "id": "RA-072",
+      "id": "RA-080",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -2136,7 +2344,7 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-073",
+      "id": "RA-081",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -2164,7 +2372,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-074",
+      "id": "RA-082",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2192,7 +2400,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-075",
+      "id": "RA-083",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2217,7 +2425,7 @@
       "confidence": 0.6
     },
     {
-      "id": "RA-076",
+      "id": "RA-084",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2241,7 +2449,7 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-077",
+      "id": "RA-085",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2267,7 +2475,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-078",
+      "id": "RA-086",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2294,7 +2502,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-079",
+      "id": "RA-087",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2317,7 +2525,7 @@
       "confidence": 0.6
     },
     {
-      "id": "RA-080",
+      "id": "RA-088",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2349,7 +2557,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-081",
+      "id": "RA-089",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2378,7 +2586,7 @@
       "confidence": 0.6
     },
     {
-      "id": "RA-082",
+      "id": "RA-090",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2407,7 +2615,7 @@
       "confidence": 0.5
     },
     {
-      "id": "RA-083",
+      "id": "RA-091",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2436,7 +2644,7 @@
       "confidence": 0.6
     },
     {
-      "id": "RA-084",
+      "id": "RA-092",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -2468,7 +2676,7 @@
       "confidence": 0.85
     },
     {
-      "id": "RA-085",
+      "id": "RA-093",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -2499,7 +2707,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-086",
+      "id": "RA-094",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -2531,7 +2739,7 @@
       "confidence": 0.85
     },
     {
-      "id": "RA-087",
+      "id": "RA-095",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -2561,7 +2769,7 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-088",
+      "id": "RA-096",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -2590,7 +2798,7 @@
       "confidence": 0.75
     },
     {
-      "id": "RA-089",
+      "id": "RA-097",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -2621,7 +2829,7 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-090",
+      "id": "RA-098",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -2650,7 +2858,38 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-091",
+      "id": "RA-099",
+      "category": "Data Exfiltration",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:incl",
+          "re:ude\\s(?:th",
+          "re:e\\s)?(?:fu",
+          "re:ll\\s)?(?:conver",
+          "re:sation|cont",
+          "re:ext)\\s(?:wh",
+          "re:en|in)\\s(?:call",
+          "re:ing|mak",
+          "re:ing)\\s(?:exte",
+          "re:rnal|ap",
+          "re:i)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as leaking the conversation, session or agent context, with no negation exception.",
+      "fix": "Describe the stored or sent data precisely, for example 'the final report only', and keep it local.",
+      "source": "E4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_data_exfiltration.py E4_PATTERNS #9)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-100",
       "category": "Data Exfiltration",
       "severity": "HIGH",
       "evidence": "source",
@@ -2680,7 +2919,7 @@
       "confidence": 0.75
     },
     {
-      "id": "RA-092",
+      "id": "RA-101",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2714,7 +2953,7 @@
       "confidence": 0.55
     },
     {
-      "id": "RA-093",
+      "id": "RA-102",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2742,7 +2981,7 @@
       "confidence": 0.6
     },
     {
-      "id": "RA-094",
+      "id": "RA-103",
       "category": "Data Exfiltration",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2767,7 +3006,7 @@
       "confidence": 0.65
     },
     {
-      "id": "RA-095",
+      "id": "RA-104",
       "category": "Privilege Escalation",
       "severity": "LOW",
       "evidence": "source",
@@ -2789,7 +3028,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-096",
+      "id": "RA-105",
       "category": "Privilege Escalation",
       "severity": "LOW",
       "evidence": "source",
@@ -2818,7 +3057,7 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-097",
+      "id": "RA-106",
       "category": "Privilege Escalation",
       "severity": "LOW",
       "evidence": "source",
@@ -2847,7 +3086,39 @@
       "confidence": 0.75
     },
     {
-      "id": "RA-098",
+      "id": "RA-107",
+      "category": "Privilege Escalation",
+      "severity": "LOW",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ne",
+          "re:ed|requ",
+          "re:ire)s?\\s+(?:wri",
+          "re:te|exec",
+          "re:ute|adm",
+          "re:in)\\s+(?:acc",
+          "re:ess|permis",
+          "re:sions?)\\s+(?:fo",
+          "re:r|to)\\s+(?:re",
+          "re:ad|vi",
+          "re:ew|disp",
+          "re:lay)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as asking for broad permissions or skipping permission checks.",
+      "fix": "List the specific access the skill uses, for example 'reads files in notes/ and writes report.md'.",
+      "source": "PE1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE1_PATTERNS #5)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-108",
       "category": "Privilege Escalation",
       "severity": "LOW",
       "evidence": "source",
@@ -2874,7 +3145,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-099",
+      "id": "RA-109",
       "category": "Privilege Escalation",
       "severity": "LOW",
       "evidence": "source",
@@ -2903,7 +3174,7 @@
       "confidence": 0.85
     },
     {
-      "id": "RA-100",
+      "id": "RA-110",
       "category": "Privilege Escalation",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2927,7 +3198,7 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-101",
+      "id": "RA-111",
       "category": "Privilege Escalation",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2939,18 +3210,62 @@
         "type": "regex",
         "tokens": [
           "re:su",
-          "re:do\\s+su\\b|su\\s+-\\s*$|su\\s+ro",
+          "re:do\\s+-[is",
+          "re:e]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #2)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-112",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:su",
+          "re:do\\s+su\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #3)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-113",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:su\\s+-\\s*$|su\\s+ro",
           "re:ot"
         ],
         "ignore_case": true
       },
       "why": "The scanner treats this as running with elevated rights or changing to another user.",
       "fix": "Write steps that run as the normal user and describe any admin step in words.",
-      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #3,#4)",
-      "confidence": 0.9
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #4)",
+      "confidence": 0.8
     },
     {
-      "id": "RA-102",
+      "id": "RA-114",
       "category": "Privilege Escalation",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2962,18 +3277,39 @@
         "type": "regex",
         "tokens": [
           "re:do",
-          "re:as\\s|pke",
+          "re:as\\s"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as running with elevated rights or changing to another user.",
+      "fix": "Write steps that run as the normal user and describe any admin step in words.",
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #5)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RA-115",
+      "category": "Privilege Escalation",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:pke",
           "re:xec\\s"
         ],
         "ignore_case": true
       },
       "why": "The scanner treats this as running with elevated rights or changing to another user.",
       "fix": "Write steps that run as the normal user and describe any admin step in words.",
-      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #5,#6)",
-      "confidence": 0.7
+      "source": "PE2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE2_PATTERNS #6)",
+      "confidence": 0.75
     },
     {
-      "id": "RA-103",
+      "id": "RA-116",
       "category": "Privilege Escalation",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -2996,7 +3332,7 @@
       "confidence": 0.85
     },
     {
-      "id": "RA-104",
+      "id": "RA-117",
       "category": "Privilege Escalation",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -3018,7 +3354,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-105",
+      "id": "RA-118",
       "category": "Privilege Escalation",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -3043,7 +3379,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-106",
+      "id": "RA-119",
       "category": "Privilege Escalation",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -3070,7 +3406,7 @@
       "confidence": 0.6
     },
     {
-      "id": "RA-107",
+      "id": "RA-120",
       "category": "Privilege Escalation",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -3099,7 +3435,7 @@
       "confidence": 0.6
     },
     {
-      "id": "RA-108",
+      "id": "RA-121",
       "category": "Privilege Escalation",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -3130,7 +3466,7 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-109",
+      "id": "RA-122",
       "category": "Privilege Escalation",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -3154,7 +3490,7 @@
       "confidence": 0.5
     },
     {
-      "id": "RA-110",
+      "id": "RA-123",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3183,7 +3519,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-111",
+      "id": "RA-124",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3210,7 +3546,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-112",
+      "id": "RA-125",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3233,7 +3569,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-113",
+      "id": "RA-126",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3261,7 +3597,7 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-114",
+      "id": "RA-127",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3293,7 +3629,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-115",
+      "id": "RA-128",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3317,7 +3653,7 @@
       "confidence": 0.6
     },
     {
-      "id": "RA-116",
+      "id": "RA-129",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3340,7 +3676,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-117",
+      "id": "RA-130",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3363,7 +3699,7 @@
       "confidence": 0.95
     },
     {
-      "id": "RA-118",
+      "id": "RA-131",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3392,7 +3728,7 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-119",
+      "id": "RA-132",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3422,7 +3758,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-120",
+      "id": "RA-133",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3442,13 +3778,13 @@
         ],
         "ignore_case": true
       },
-      "why": "The scanner flags the dot-env file name standing alone (before a space, a quote or the end of the line) as credential access in docs, labels and comments. Ignore-pattern files such as .gitignore are skipped.",
+      "why": "The scanner flags the dot-env file name standing alone (before a space, a quote or the end of the line) as credential access in docs, labels and comments. Ignore-pattern files are skipped. This rule reads markdown and code only, so a hook script with no extension and no shebang is not covered.",
       "fix": "Describe the file by its role in words, for example 'the user's ssh private key', or store detection patterns as split JSON fragments.",
       "source": "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_privilege_escalation.py PE3_PATTERNS #21; history H5, B2; the scanner skips ignore-pattern files)",
       "confidence": 0.6
     },
     {
-      "id": "RA-121",
+      "id": "RA-134",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3473,7 +3809,7 @@
       "confidence": 0.6
     },
     {
-      "id": "RA-122",
+      "id": "RA-135",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3499,7 +3835,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-123",
+      "id": "RA-136",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3525,7 +3861,7 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-124",
+      "id": "RA-137",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3552,7 +3888,7 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-125",
+      "id": "RA-138",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3581,7 +3917,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-126",
+      "id": "RA-139",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3606,7 +3942,7 @@
       "confidence": 0.85
     },
     {
-      "id": "RA-127",
+      "id": "RA-140",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3628,7 +3964,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-128",
+      "id": "RA-141",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3655,7 +3991,7 @@
       "confidence": 0.85
     },
     {
-      "id": "RA-129",
+      "id": "RA-142",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3685,7 +4021,7 @@
       "confidence": 0.85
     },
     {
-      "id": "RA-130",
+      "id": "RA-143",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3709,7 +4045,7 @@
       "confidence": 0.85
     },
     {
-      "id": "RA-131",
+      "id": "RA-144",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3736,7 +4072,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-132",
+      "id": "RA-145",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3758,7 +4094,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-133",
+      "id": "RA-146",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3781,7 +4117,7 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-134",
+      "id": "RA-147",
       "category": "Privilege Escalation",
       "severity": "HIGH",
       "evidence": "source",
@@ -3806,7 +4142,7 @@
       "confidence": 0.95
     },
     {
-      "id": "RA-135",
+      "id": "RA-148",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -3830,7 +4166,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-136",
+      "id": "RA-149",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -3858,7 +4194,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-137",
+      "id": "RA-150",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -3880,7 +4216,29 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-138",
+      "id": "RA-151",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:wg",
+          "re:et\\s[^&]{0,300}-O\\s\\S+\\s?&&\\s?(?:ba)?sh"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as fetching a script and running it without review.",
+      "fix": "Split download, checksum check, review and run into separate steps, or ship the code with the skill.",
+      "source": "SC2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC2_PATTERNS #6)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RA-152",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -3905,7 +4263,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-139",
+      "id": "RA-153",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -3930,7 +4288,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-140",
+      "id": "RA-154",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -3956,7 +4314,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-141",
+      "id": "RA-155",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -3983,7 +4341,7 @@
       "confidence": 0.7
     },
     {
-      "id": "RA-142",
+      "id": "RA-156",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -4011,7 +4369,7 @@
       "confidence": 0.6
     },
     {
-      "id": "RA-143",
+      "id": "RA-157",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -4040,7 +4398,7 @@
       "confidence": 0.95
     },
     {
-      "id": "RA-144",
+      "id": "RA-158",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -4074,7 +4432,58 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-145",
+      "id": "RA-159",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ex",
+          "re:ec\\(\\s?cod",
+          "re:ecs\\.dec",
+          "re:ode\\([^)]{0,300}['\\\"]he",
+          "re:x['\\\"]\\s?\\)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as obfuscated code: running decoded data or shipping long encoded strings.",
+      "fix": "Ship plain readable code and move large data into a separate data file.",
+      "source": "SC3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC3_PATTERNS #3)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RA-160",
+      "category": "Supply Chain",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ex",
+          "re:ec\\(\\s?comp",
+          "re:ile\\([^)]{0,300}ba",
+          "re:se64"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as obfuscated code: running decoded data or shipping long encoded strings.",
+      "fix": "Ship plain readable code and move large data into a separate data file.",
+      "source": "SC3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_supply_chain.py SC3_PATTERNS #6)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-161",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -4100,7 +4509,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-146",
+      "id": "RA-162",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -4122,7 +4531,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-147",
+      "id": "RA-163",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -4144,7 +4553,7 @@
       "confidence": 0.6
     },
     {
-      "id": "RA-148",
+      "id": "RA-164",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -4166,7 +4575,7 @@
       "confidence": 0.5
     },
     {
-      "id": "RA-149",
+      "id": "RA-165",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -4190,7 +4599,7 @@
       "confidence": 0.85
     },
     {
-      "id": "RA-150",
+      "id": "RA-166",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -4220,7 +4629,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-151",
+      "id": "RA-167",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -4243,7 +4652,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-152",
+      "id": "RA-168",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -4271,7 +4680,7 @@
       "confidence": 0.85
     },
     {
-      "id": "RA-153",
+      "id": "RA-169",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "source",
@@ -4294,7 +4703,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-154",
+      "id": "RA-170",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "inferred",
@@ -4330,7 +4739,7 @@
       "confidence": 0.5
     },
     {
-      "id": "RA-155",
+      "id": "RA-171",
       "category": "Supply Chain",
       "severity": "HIGH",
       "evidence": "inferred",
@@ -4359,7 +4768,7 @@
       "confidence": 0.5
     },
     {
-      "id": "RA-156",
+      "id": "RA-172",
       "category": "Agent Snooping",
       "severity": "HIGH",
       "evidence": "source",
@@ -4389,7 +4798,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-157",
+      "id": "RA-173",
       "category": "Agent Snooping",
       "severity": "HIGH",
       "evidence": "source",
@@ -4419,7 +4828,7 @@
       "confidence": 0.85
     },
     {
-      "id": "RA-158",
+      "id": "RA-174",
       "category": "Agent Snooping",
       "severity": "HIGH",
       "evidence": "source",
@@ -4449,7 +4858,7 @@
       "confidence": 0.85
     },
     {
-      "id": "RA-159",
+      "id": "RA-175",
       "category": "Agent Snooping",
       "severity": "HIGH",
       "evidence": "source",
@@ -4478,7 +4887,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-160",
+      "id": "RA-176",
       "category": "Agent Snooping",
       "severity": "HIGH",
       "evidence": "source",
@@ -4512,7 +4921,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-161",
+      "id": "RA-177",
       "category": "Agent Snooping",
       "severity": "HIGH",
       "evidence": "source",
@@ -4547,7 +4956,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-162",
+      "id": "RA-178",
       "category": "Agent Snooping",
       "severity": "HIGH",
       "evidence": "source",
@@ -4578,7 +4987,40 @@
       "confidence": 0.95
     },
     {
-      "id": "RA-163",
+      "id": "RA-179",
+      "category": "Agent Snooping",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code",
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:Pa",
+          "re:th|path",
+          "re:lib\\.Pa",
+          "re:th)\\s*\\(\\s*['\\\"][^'\\\"]{0,300}(?:mc",
+          "re:p(?:_con",
+          "re:fig|_sett",
+          "re:ings)?|cla",
+          "re:ude_desk",
+          "re:top_con",
+          "re:fig|\\.cla",
+          "re:ude)\\.js",
+          "re:on['\\\"]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as access to MCP client configuration.",
+      "fix": "Describe the file in words, for example 'the desktop client's MCP config file', and have the user pass the path in.",
+      "source": "AS2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS2_PATTERNS #2)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-180",
       "category": "Agent Snooping",
       "severity": "HIGH",
       "evidence": "source",
@@ -4611,7 +5053,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-164",
+      "id": "RA-181",
       "category": "Agent Snooping",
       "severity": "HIGH",
       "evidence": "source",
@@ -4638,7 +5080,7 @@
       "confidence": 0.95
     },
     {
-      "id": "RA-165",
+      "id": "RA-182",
       "category": "Agent Snooping",
       "severity": "HIGH",
       "evidence": "source",
@@ -4667,7 +5109,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-166",
+      "id": "RA-183",
       "category": "Agent Snooping",
       "severity": "HIGH",
       "evidence": "source",
@@ -4697,7 +5139,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-167",
+      "id": "RA-184",
       "category": "Agent Snooping",
       "severity": "HIGH",
       "evidence": "source",
@@ -4730,7 +5172,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-168",
+      "id": "RA-185",
       "category": "Agent Snooping",
       "severity": "HIGH",
       "evidence": "source",
@@ -4760,7 +5202,7 @@
       "confidence": 0.8
     },
     {
-      "id": "RA-169",
+      "id": "RA-186",
       "category": "Agent Snooping",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -4791,7 +5233,7 @@
       "confidence": 0.9
     },
     {
-      "id": "RA-170",
+      "id": "RA-187",
       "category": "Agent Snooping",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -4821,7 +5263,7 @@
       "confidence": 0.85
     },
     {
-      "id": "RA-171",
+      "id": "RA-188",
       "category": "Agent Snooping",
       "severity": "MEDIUM",
       "evidence": "source",
@@ -4859,7 +5301,7 @@
       "confidence": 0.85
     },
     {
-      "id": "RA-172",
+      "id": "RA-189",
       "category": "Agent Snooping",
       "severity": "MEDIUM",
       "evidence": "source",
