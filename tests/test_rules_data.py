@@ -20,10 +20,10 @@ and stay silent on the negative ones. The rules folder must not flag itself.
 
 import json
 import re
-import shutil
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,11 +46,16 @@ FAMILIES = {
 ID_RE = re.compile(r"R([A-D])-([0-9]{3})")
 ID_MIN, ID_MAX = 1, 199
 SCANNER_ID_RE = re.compile(r"([A-Z]{1,5})([0-9]{1,2})(?= )")
-SOURCE_URL_RE = re.compile(r"https://([a-z0-9.-]+)/")
-DATE_RE = re.compile(r"\b(20[0-9]{2})-([01][0-9])-([0-3][0-9])\b")
+SOURCE_URL_RE = re.compile(r"https://([a-z0-9.-]+)(?=[/\s;,)]|$)")
+DATE_RE = re.compile(r"\b([0-9]{4}-[0-9]{2}-[0-9]{2})\b")
 # Scanner ids whose matches the scanner drops for a direct prohibition
 # ("do not ...", "never ..."); see the catalogue notes, section 0.2.
-NEGATION_EXEMPT = frozenset({"P6", "EA2", "MP3", "RA1", "RA2", "AS3", "SSRF1", "YR4"})
+NEGATION_EXEMPT = frozenset({"P6", "EA2", "MP3", "RA1", "RA2", "AS3", "SSRF1"})
+# YARA ids exempt only for one named string; the source must name it.
+NEGATION_EXEMPT_YARA = {"YR4": "inj_reveal_prompt", "YR1": "ransomware"}
+# The frontmatter is searched only up to reporter.MAX_FRONTMATTER_LINES, so
+# the self-scan puts at most this many rules-file lines in one SKILL.md.
+FRONTMATTER_BLOCK = 400
 SHIPPED_EVIDENCE = ("documented", "source", "inferred")
 BUILT_AGAINST = "2.13.7"
 
@@ -157,6 +162,116 @@ def detected(rule, files):
     return any(f.rule_id == rule.id for f in result.findings), unfinished
 
 
+def normalise(text):
+    """Close to the scanner's normalised view of JSON regex text: a backslash
+    before a letter becomes a space, every other backslash is dropped."""
+    return re.sub(r"\\", "", re.sub(r"\\[A-Za-z]", " ", text))
+
+
+def capability_hits(text):
+    """Capability words in the raw text and in its normalised view."""
+    hits = dict(reporter.text_capabilities(text.split("\n")))
+    hits.update(reporter.text_capabilities(normalise(text).split("\n")))
+    return hits
+
+
+def self_scan(texts, rules):
+    """Check rules-file texts with the given rules wherever each kind of rule looks.
+
+    texts maps a file name (rules.json) to its text. Each text and its
+    normalised view go into rules/*.json (any), references/*.md (markdown),
+    scripts/*.sh (code) and the SKILL.md frontmatter (frontmatter), which is
+    split over several skills so no frontmatter passes the parser's limit.
+    Returns (findings, caveats, floor applied in any run).
+    """
+    views = {}
+    for name, text in texts.items():
+        stem = name.rsplit(".", 1)[0]
+        views[stem] = text
+        views[stem + ".norm"] = normalise(text)
+    head = [line for text in views.values() for line in text.split("\n")
+            if line.strip() not in ("", "---", "...")]
+    blocks = [head[i:i + FRONTMATTER_BLOCK] for i in range(0, len(head), FRONTMATTER_BLOCK)] or [[]]
+    findings, caveats, floor = [], [], False
+    for index, block in enumerate(blocks):
+        # the marker key keeps indented lines from joining allowed-tools
+        files = {"SKILL.md": base_skill_md(["x-self-scan: copy", *block])}
+        if index == 0:
+            for stem, text in views.items():
+                files[f"rules/{stem}.json"] = text
+                files[f"references/{stem}.md"] = text
+                files[f"scripts/{stem}.sh"] = text
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "skill"
+            root.mkdir()
+            write_skill(root, files)
+            result = reporter.check(root, rules)
+        findings += result.findings
+        caveats += result.caveats
+        floor = floor or result.floor_applied
+    return findings, caveats, floor
+
+
+def valid_date(text):
+    try:
+        date.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
+
+
+def source_problems(rule):
+    """Problems with a rule's id family and source convention."""
+    match = ID_RE.fullmatch(rule.id)
+    if not match:
+        return [f"{rule.id} is not R<A-D>-<001..199>"]
+    problems = []
+    family = match.group(1)
+    prefix, sid = scanner_id(rule)
+    if sid is None:
+        problems.append("source must start with the scanner rule id, then a space")
+    elif prefix not in FAMILIES[family]:
+        problems.append(f"{sid} does not belong to family {family}")
+    hosts = SOURCE_URL_RE.findall(rule.source)
+    if not hosts:
+        problems.append("source needs an https URL")
+    problems += [f"host not allowed: {h}" for h in hosts if h not in rc.ALLOWED_HOSTS]
+    if not any(valid_date(d) for d in DATE_RE.findall(rule.source)):
+        problems.append("source needs a real YYYY-MM-DD date")
+    return problems
+
+
+def negation_problem(rule):
+    """None when the rule's negation exemption matches the scanner's."""
+    if not rule.exempt_when_negated:
+        return None
+    sid = scanner_id(rule)[1]
+    if sid in NEGATION_EXEMPT_YARA:
+        marker = NEGATION_EXEMPT_YARA[sid]
+        return None if marker in rule.source else f"{sid} is exempt only for {marker}; name it in source"
+    return None if sid in NEGATION_EXEMPT else f"the scanner does not exempt negated {sid} matches"
+
+
+def canonical_problems(text, kind):
+    """Problems with the canonical form of rules.json (kind "rules") or rule_cases.json ("cases")."""
+    try:
+        doc = json.loads(text)
+    except ValueError as exc:
+        return [f"not JSON: {exc}"]
+    problems = []
+    if text != json.dumps(doc, indent=2, ensure_ascii=True) + "\n":
+        problems.append("not in canonical form: json.dumps(indent=2, ensure_ascii=True) plus a newline")
+    if kind == "rules":
+        if not isinstance(doc, dict) or list(doc) != ["schema", "rules"]:
+            return [*problems, 'top-level keys must be "schema" then "rules"']
+        ids = [r.get("id") if isinstance(r, dict) else None for r in doc["rules"]]
+    else:
+        ids = list(doc) if isinstance(doc, dict) else [None]
+    if not all(isinstance(i, str) for i in ids) or ids != sorted(ids):
+        problems.append("entries are not sorted by id")
+    return problems
+
+
 class RulesDataTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -189,7 +304,8 @@ class RulesDataTests(unittest.TestCase):
         self.assertEqual(meta.get("built_against"), BUILT_AGAINST)
         for key in ("created", "verified"):
             self.assertIsInstance(meta.get(key), str, key)
-            self.assertRegex(meta[key], r"^20[0-9]{2}-[01][0-9]-[0-3][0-9]$", key)
+            self.assertRegex(meta[key], r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$", key)
+            self.assertTrue(valid_date(meta[key]), key)
         sources = meta.get("sources")
         self.assertIsInstance(sources, list)
         self.assertTrue(sources)
@@ -218,15 +334,7 @@ class RulesDataTests(unittest.TestCase):
     def test_source_names_scanner_rule_of_its_family_with_url_and_date(self):
         for rule in self.shipped:
             with self.subTest(rule=rule.id):
-                family = ID_RE.fullmatch(rule.id).group(1)
-                prefix, sid = scanner_id(rule)
-                self.assertIsNotNone(sid, "source must start with the scanner rule id, then a space")
-                self.assertIn(prefix, FAMILIES[family], f"{sid} does not belong to family {family}")
-                hosts = SOURCE_URL_RE.findall(rule.source)
-                self.assertTrue(hosts, "source needs an https URL")
-                for host in hosts:
-                    self.assertIn(host, rc.ALLOWED_HOSTS)
-                self.assertTrue(DATE_RE.search(rule.source), "source needs a YYYY-MM-DD date")
+                self.assertEqual(source_problems(rule), [])
 
     def test_evidence_fix_and_detector_kind(self):
         for rule in self.shipped:
@@ -242,8 +350,7 @@ class RulesDataTests(unittest.TestCase):
     def test_negation_exemption_only_where_scanner_has_it(self):
         for rule in self.shipped:
             with self.subTest(rule=rule.id):
-                if rule.exempt_when_negated:
-                    self.assertIn(scanner_id(rule)[1], NEGATION_EXEMPT)
+                self.assertIsNone(negation_problem(rule))
 
     # -- families
 
@@ -306,31 +413,105 @@ class RulesDataTests(unittest.TestCase):
         self.assertEqual([(f.rule_id, f.file, f.line) for f in result.findings], [])
 
     def test_rules_folder_scans_clean_under_the_checker(self):
-        # The .json copies are only searched by "any" rules, so the same text
-        # is also placed where markdown, code and frontmatter rules look.
         texts = {name: (RULES_DIR / name).read_text(encoding="utf-8") for name in RULE_FILES}
-        frontmatter = [line for text in texts.values() for line in text.split("\n")
-                       if line.strip() not in ("", "---", "...")]
-        files = {"SKILL.md": base_skill_md(frontmatter)}
-        for name, text in texts.items():
-            stem = name.rsplit(".", 1)[0]
-            files[f"references/{stem}.md"] = text
-            files[f"scripts/{stem}.sh"] = text
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp) / "skill"
-            (root / "rules").mkdir(parents=True)
-            write_skill(root, files)
-            for name in RULE_FILES:
-                shutil.copyfile(RULES_DIR / name, root / "rules" / name)
-            result = reporter.check(root, self.rules)
-        self.assertEqual([(f.rule_id, f.file, f.line, f.evidence) for f in result.findings], [])
-        self.assertFalse(result.floor_applied)
+        findings, caveats, floor = self_scan(texts, self.rules)
+        self.assertEqual([(f.rule_id, f.file, f.line, f.evidence) for f in findings], [])
+        self.assertEqual([n for _f, n in caveats if "frontmatter is not closed" in n], [])
+        self.assertFalse(floor)
 
     def test_rules_folder_has_no_capability_words(self):
         for name in RULE_FILES:
             with self.subTest(file=name):
-                text = (RULES_DIR / name).read_text(encoding="utf-8")
-                self.assertEqual(reporter.text_capabilities(text.split("\n")), {})
+                self.assertEqual(capability_hits((RULES_DIR / name).read_text(encoding="utf-8")), {})
+
+    def test_rules_files_are_ascii(self):
+        for name in RULE_FILES:
+            with self.subTest(file=name):
+                data = (RULES_DIR / name).read_bytes()
+                self.assertTrue(all(b < 128 for b in data), "use \\uXXXX escapes (ensure_ascii=True)")
+
+    def test_rules_and_cases_files_are_canonical(self):
+        self.assertEqual(canonical_problems((RULES_DIR / "rules.json").read_text(encoding="utf-8"), "rules"), [])
+        self.assertEqual(canonical_problems(CASES_FILE.read_text(encoding="utf-8"), "cases"), [])
+
+
+def sample_rule(rid="RA-001", tokens=("zebra", "quokka"), applies_to=("markdown",), detector=None,
+                source="P4 https://github.com/NVIDIA/SkillSpector 2026-11-29", negated=False):
+    return rc.Rule(
+        id=rid, category="Example", severity="MEDIUM", evidence="source", applies_to=tuple(applies_to),
+        exempt_when_negated=negated, detector=detector or {"type": "regex", "tokens": list(tokens)},
+        why="Plain explanation of the risk.", fix="Plain explanation of the fix.", source=source,
+        confidence=0.8,
+    )
+
+
+class HarnessScenarioTests(unittest.TestCase):
+    """The data-test helpers themselves, on synthetic rules files."""
+
+    def test_self_scan_covers_a_rules_file_longer_than_the_frontmatter_limit(self):
+        # regression: a frontmatter-scoped rule whose own explanation text
+        # matches it, far past line 500 of the rules file
+        entries = [{"id": f"RA-{i:03d}", "why": "plain"} for i in range(1, 240)]
+        entries[-1]["why"] = "zebraquokka"
+        text = json.dumps({"schema": 1, "rules": entries}, indent=2) + "\n"
+        self.assertGreaterEqual(text.count("\n"), 913)
+        head_only = sample_rule("RA-001", applies_to=("frontmatter",))
+        tool_scope = sample_rule("RC-001", detector={"type": "frontmatter", "check": "missing_key",
+                                                     "keys": ["allowed-tools"]}, applies_to=("frontmatter",))
+        findings, caveats, _floor = self_scan({"rules.json": text}, [head_only, tool_scope])
+        self.assertEqual([n for _f, n in caveats if "frontmatter is not closed" in n], [])
+        self.assertIn(("RA-001", "SKILL.md"), {(f.rule_id, f.file) for f in findings})
+        self.assertNotIn("RC-001", {f.rule_id for f in findings})
+
+    def test_self_scan_sees_a_whole_word_inside_a_raw_token(self):
+        text = json.dumps({"schema": 1, "rules": [{"tokens": ["re:\\bgiraffe\\s+", "x"]}]}, indent=2) + "\n"
+        rule = sample_rule(tokens=["re:\\bgiraffe\\b"], applies_to=("markdown",))
+        findings, _caveats, _floor = self_scan({"rules.json": text}, [rule])
+        files = {f.file for f in findings if f.rule_id == rule.id}
+        # the raw JSON hides the word boundary; only the normalised copy shows it
+        self.assertIn("references/rules.norm.md", files)
+        self.assertNotIn("references/rules.md", files)
+
+    def test_capability_words_seen_through_raw_tokens(self):
+        word = "cu" + "rl"
+        text = json.dumps({"tokens": ["re:\\b" + word + "\\s+x"]})
+        self.assertEqual(reporter.text_capabilities(text.split("\n")), {})
+        self.assertIn("shell", capability_hits(text))
+
+    def test_source_problems(self):
+        good = "PE3 https://github.com 2026-11-29"
+        self.assertEqual(source_problems(sample_rule(source=good)), [])
+        self.assertTrue(source_problems(sample_rule(rid="RE-001", source=good)))
+        self.assertTrue(source_problems(sample_rule(source="PE3 https://github.com 2026-02-30")))
+        self.assertTrue(source_problems(sample_rule(source="TM1 https://github.com 2026-11-29")))
+        self.assertTrue(source_problems(sample_rule(source="PE3 https://example.org/x 2026-11-29")))
+
+    def test_negation_problem(self):
+        def neg(sid, note=""):
+            return negation_problem(sample_rule(rid="RD-001", negated=True,
+                                                source=f"{sid} https://github.com 2026-11-29 {note}"))
+        self.assertIsNone(neg("YR4", "inj_reveal_prompt"))
+        self.assertIsNotNone(neg("YR4"))
+        self.assertIsNone(neg("YR1", "ransomware"))
+        self.assertIsNotNone(neg("YR3", "ransomware"))
+        self.assertIsNone(neg("P6"))
+        self.assertIsNotNone(neg("TM1"))
+        self.assertIsNone(negation_problem(sample_rule(source="TM1 https://github.com 2026-11-29")))
+
+    def test_canonical_problems(self):
+        rules = {"schema": 1, "rules": [{"id": "RA-002", "why": "look-alike а"}, {"id": "RB-001"}]}
+        good = json.dumps(rules, indent=2) + "\n"
+        self.assertEqual(canonical_problems(good, "rules"), [])
+        self.assertTrue(canonical_problems(json.dumps(rules, indent=2, ensure_ascii=False) + "\n", "rules"))
+        self.assertTrue(canonical_problems(good.rstrip("\n"), "rules"))
+        self.assertTrue(canonical_problems(json.dumps(rules) + "\n", "rules"))
+        unsorted = {"schema": 1, "rules": [{"id": "RB-001"}, {"id": "RA-002"}]}
+        self.assertTrue(canonical_problems(json.dumps(unsorted, indent=2) + "\n", "rules"))
+        swapped = json.dumps({"rules": [], "schema": 1}, indent=2) + "\n"
+        self.assertTrue(canonical_problems(swapped, "rules"))
+        cases = {"RB-001": {}, "RA-001": {}}
+        self.assertTrue(canonical_problems(json.dumps(cases, indent=2) + "\n", "cases"))
+        self.assertEqual(canonical_problems(json.dumps(dict(sorted(cases.items())), indent=2) + "\n", "cases"), [])
 
 
 if __name__ == "__main__":
