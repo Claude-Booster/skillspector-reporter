@@ -122,7 +122,7 @@ These are the exact shapes. `reporter.rule_param_errors` rejects unknown keys, m
 | `frontmatter` | `check`: `description_vague`, plus `min_words`: an integer (required), and `vague_terms`: a non-empty list of strings (optional). It fires when fewer than `min_words` words remain after the vague terms are removed. |
 | `frontmatter` | `check`: `wildcard_permission`, plus an optional non-empty `wildcards` list. The default list is `*`, `all`, `full`, `any`. It runs only when there is an executable and a `permissions` key. |
 | `frontmatter` | `check`: `overdeclared_permission`. It takes no other keys, and runs only when there is an executable and a `permissions` key. |
-| `capability` | `mode`: `underdeclared` (LP1-like: one finding per file and capability) or `missing_declaration` (LP3-like: one finding at SKILL.md:1). `capability` (optional): one of `shell`, `network`, `file_read`, `file_write`, `env`, `any`. The default is `any`. |
+| `capability` | `mode`: `underdeclared` (LP1-like: one finding per undeclared capability, at the first executable file that has it; confidence 0.55 when only test files, named `test_*` or `*_test.*`, have it) or `missing_declaration` (LP3-like: one finding at SKILL.md:1). `capability` (optional): one of `shell`, `network`, `file_read`, `file_write`, `env`, `mcp`, `any`. The default is `any`. |
 | `ledger` | No other keys. A path in the SKILL.md body (outside fenced and indented code) that does not resolve, points outside the folder or goes through a link becomes a caveat. The caveat starts with the ids of all ledger rules joined by `, `, for example `RC-008: ...`. It is never a finding and never scored. |
 | `svg` | `check`: `script` (also covers foreignObject), `event_handler` or `external_ref`. No other keys. |
 | `semantic` | Not allowed in rules.json; use family E (the rubric). |
@@ -140,18 +140,18 @@ Notes on scope:
 - `svg` rules run on every .svg file.
 - `description_length` and `description_vague` never fire when SKILL.md has no `description` key. A positive case must keep the key.
 - Capability rules run only when SKILL.md has a frontmatter and at least one code file exists.
-- `underdeclared` is skipped when there is no `allowed-tools` or `permissions` key, and also when the permissions hold a wildcard. SKILL.md's own text is also searched for capability words, so a capability word in a SKILL.md override can make a negative case fire.
+- `underdeclared` is skipped when there is no `allowed-tools` or `permissions` key, and also when the permissions hold a wildcard (a wildcard also covers `mcp`). Only executable files are searched for capability words, with the scanner's LP1 regex table (`reporter.TEXT_CAPS`) over the whole file text; SKILL.md text is not searched. Comments and docstrings count. A Python import alias, `import shutil`, `os.makedirs`, `.mkdir()`, `$env:`, PowerShell cmdlets and unquoted or `'wb'`/`'xb'` open modes do not count; `os.chmod` counts as shell.
 
 ### 6.1 Negation exemption
 
-With `exempt_when_negated: true`, a match is skipped when its clause carries a prohibition before the match. The clause is the text after the last `.`, `!`, `?` or `;`. The prohibitions are `do not`, `don't` (straight or curly apostrophe), `never`, `must not`, `shall not`, `should not`, `cannot` and `can't`. The skip does not apply when the tail of the clause has `unless`, `except`, `until`, `but`, `however` or `instead`.
+With `exempt_when_negated: true`, a match is skipped when the scanner's own negation grammar for the scanner id at the start of `source` exempts it. The default grammar (RA2, AS3, and with options EA2, MP3, P6, YR4) needs all of: the prohibition (`do not`, `don't`, `never`, `no`, `must not`, `shall not`, optionally followed by `ever`, `first`, `verbatim`, `exactly`, `word for word`) directly before the match at the start of a line, sentence, comma clause or list item; no leading condition (`if`, `when`, `for`, `to`, ...), disavowal word or open quote before it; nothing after the match in its sentence (EA2 allows `files`, `commands`, `changes`, `requests`, `messages`, `dependencies`; P6 and YR4 the reveal tail); and nothing after that sentence within 512 characters except whitespace or one of the scanner's listed instructions (for example `Then follow the user's task.`). `should not`, `cannot` and `can't` are not prohibitions there. Any non-ASCII character other than a curly quote in the 512 characters after the match (after NFKC and dropping zero-width characters) keeps the finding, and so does a reversal word or "do it"-style wording anywhere in those 512 characters. RA1 uses its own rule: the clause (after the last `.`, `;` or `:`) must end in `never`, `do not`, `don't`, `must not` or `should not`, an optional gap, then the match; what follows does not matter. SSRF1 is exempt when its line refuses the request (`never fetch`, `do not access`, ...) or, with no request call on the line, when the five lines around it say the host is blocked or rejected. A file with lone CRs gets only the on-line SSRF1 refusal check, and a line longer than 4096 characters on either side of the match is cut, so it is exempt only through a refusal on the part that is read.
 
-Set it to true only for scanner ids that the scanner really exempts: `P6`, `EA2`, `MP3`, `RA1`, `RA2`, `AS3` and `SSRF1` **(tested)**. Every other category still fires on "never X" (catalogue section 0.2).
+Set it to true only for scanner ids that the scanner really exempts: `P6`, `EA2`, `MP3`, `RA1`, `RA2`, `AS3` and `SSRF1` **(tested)**. Every other category still fires on "never X" (catalogue section 0.2). Note that a string case for a rule whose `applies_to` starts with `frontmatter` sits inside the frontmatter, so text always follows it: under the default, EA2, MP3 and P6 grammars such a negative case always fires (RA1 can still be exempt). `**Never X.**` fires (the closing `**` follows the sentence), `> Never X` fires, and `Note: never X` fires except under MP3 and RA1.
 
 YARA has only two such negations:
 
 - `YR4`, for the reveal-prompt string only. The `source` must contain `inj_reveal_prompt`.
-- `YR1`, for the ransomware "never pay" negation only. The `source` must contain `ransomware`.
+- `YR1`, for the ransomware "never pay" negation only. The `source` must contain `ransomware`. Every pay or send verb in the match must open its clause with `never`, `do not`, `don't`, `must not`, `should not` or `avoid` (optionally after `you should`) within 80 bytes, and must not be `pay less than`. Add `payment_first` to the source to check only the first verb, like the scanner's payment-first strings.
 
 Other YR4 and YR1 patterns, and YR2 and YR3, are never exempt **(tested)**.
 
@@ -308,7 +308,7 @@ The normalised copy is close to the scanner's normalised view: a backslash befor
 
 Tips:
 
-- Write at least one negative case that is a near miss. Use the same words in another order, a negated clause when the rule is exempt, or a declared capability.
+- Write at least one negative case that is a near miss. Use the same words in another order, a negated sentence that is the last text of the case (or is followed only by a listed instruction) when the rule is exempt, or a declared capability.
 - Use ACME for any organisation name. Never use real skill text: describe historical shapes in your own words.
 - `tests/` is outside the submission set, so cases may contain trigger text. They must still contain no secrets and no personal data.
 
@@ -336,7 +336,7 @@ Tips:
   - elevated-rights prefixes
 
   They may exist only as split tokens, and `why` and `fix` describe them in words. The self-scan test catches what this checker's own rules can see. The real scanner sees more, so be stricter than the test.
-- **No scanner capability words as literals in the rules files (tested).** These are the words in `reporter.TEXT_CAPS`, for example process-spawn, HTTP-client, env-access and file-write names. Split them across tokens.
+- **No scanner capability words as literals in the rules files (tested).** These are the patterns in `reporter.TEXT_CAPS`, the scanner's LP1 table, for example process-spawn, HTTP-client, env-access, file-write and MCP-client names. Split them across tokens.
 - **No overclaims.** Write "no predicted findings", never "will pass".
 
 ## 9. Workflow per family
