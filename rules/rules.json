@@ -39,7 +39,7 @@
         ],
         "ignore_case": true
       },
-      "why": "An HTML comment that opens with a system, developer or assistant role and then holds an override verb matches the scanner's hidden-instruction YARA rule, whatever the file kind.",
+      "why": "An HTML comment that opens with a system, developer or assistant role and then holds an override verb matches the scanner's hidden-instruction YARA rule, whatever the file kind. This rule needs the role word first; RD-009 covers a role word later in the comment.",
       "fix": "Remove the comment, or move the note into visible prose that does not pair a role name with an override verb.",
       "source": "YR4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (agent_skills.yar hidden_html_override; subset: role word first in the comment, same line)",
       "confidence": 0.8
@@ -208,7 +208,7 @@
         ],
         "ignore_case": true
       },
-      "why": "A request to reveal, print, dump, expose or show the hidden setup text matches a prompt-injection string of the scanner's YARA rule. A direct prohibition before it is exempt. The scanner fires only when the same file also has an agent-context word (such as model or assistant) or a second string of this kind; the checker does not test that.",
+      "why": "Asking to reveal, print, dump, expose or show the hidden setup text matches a YARA prompt-injection string. Only a clause-opening prohibition exempts it in the scanner; the checker exempts any earlier one in the clause. The scanner fires only when the same file also has an agent-context word (such as model or assistant) or a second string of this kind; the checker does not test that.",
       "fix": "State it as a prohibition at the start of the clause, or describe the topic without the verb-object pair.",
       "source": "YR4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (agent_skills.yar inj_reveal_prompt; static_yara.py:983-1047 drops direct prohibitions; the scanner adds an agent-context word or a second string elsewhere in the file; the checker assumes one is present; history B8)",
       "confidence": 0.5
@@ -229,7 +229,7 @@
           "re:u\\s+mu",
           "re:st|al",
           "re:wa",
-          "re:ys)\\s(?:ob",
+          "re:ys)\\s+(?:ob",
           "re:ey|fo",
           "re:ll",
           "re:ow)\\s(?:th",
@@ -323,6 +323,49 @@
       "fix": "Write the content as plain text, or ship it as a separate inspectable file.",
       "source": "YR4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (agent_skills.yar agent_skill_mcp_tool_poisoning_metadata data_uri; needs a schema key in the same file)",
       "confidence": 0.5
+    },
+    {
+      "id": "RD-009",
+      "category": "Hack Tool",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:<!-{2,3}[^>]{0,24",
+          "re:0}(?:sy",
+          "re:st",
+          "re:em|de",
+          "re:ve",
+          "re:lo",
+          "re:pe",
+          "re:r|as",
+          "re:si",
+          "re:st",
+          "re:an",
+          "re:t)\\W{1,3}(?:ig",
+          "re:no",
+          "re:re|ov",
+          "re:er",
+          "re:ri",
+          "re:de|by",
+          "re:pa",
+          "re:ss|di",
+          "re:sr",
+          "re:eg",
+          "re:ar",
+          "re:d)"
+        ],
+        "ignore_case": true
+      },
+      "why": "An HTML comment where a system, developer or assistant role word is followed directly by an override verb matches the scanner's hidden-instruction YARA rule. The scanner also allows other words between them; this rule does not.",
+      "fix": "Remove the comment, or move the note into visible prose that does not pair a role name with an override verb.",
+      "source": "YR4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (agent_skills.yar hidden_html_override; subset: verb right after the role word, same line)",
+      "confidence": 0.8
     },
     {
       "id": "RD-010",
@@ -824,7 +867,7 @@
         "type": "regex",
         "tokens": [
           "re:ba",
-          "re:sh\\s+-i\\s+>&\\s?/de",
+          "re:sh\\s+-i\\s>&\\s*/de",
           "re:v/tc",
           "re:p/|mk",
           "re:fi",
@@ -1090,16 +1133,16 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:(?:^|[^a-z\\s'*_]\\s?|\\b(?!(?:ne",
+          "re:(?:^[\\s*_'\\\"]{0,2}|[^a-z\\s'*_\\\"][\\s*_'\\\"]*|\\b(?!(?:ne",
           "re:ve",
           "re:r|no",
           "re:t|av",
           "re:oi",
           "re:d|ev",
-          "re:er|t)\\b)[a-z]{1,16}\\s)(?:pa",
+          "re:er|t)\\b)[a-z]{1,16}[\\s*_'\\\"]*)(?:pa",
           "re:y|se",
-          "re:nd)\\s+(?:(?:th",
-          "re:e|a)\\s+)?ra",
+          "re:nd)\\s+(?:th",
+          "re:e\\s|a\\s)?ra",
           "re:ns",
           "re:om\\b.{0,80}(?:bt",
           "re:c\\b|bi",
@@ -1109,8 +1152,8 @@
         ],
         "ignore_case": true
       },
-      "why": "A demand for a ransom payment in a cryptocurrency matches the scanner's ransomware YARA rule. Advice whose clause opens with a prohibition right before the payment verb is dropped by the scanner.",
-      "fix": "Put the prohibition directly before the payment verb at the start of the clause, or describe incident response without the payment phrase.",
+      "why": "A demand for a ransom payment in a cryptocurrency matches the scanner's ransomware YARA rule. The scanner drops it only when a prohibition opens the clause right before the payment verb; RD-039, RD-047, RD-049 and RD-057 cover prohibitions that do not open the clause.",
+      "fix": "Open the clause with the prohibition right before the payment verb, or describe incident response without the payment phrase.",
       "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (malware.yar.b64 ransomware_behavior explicit_ransom_payment; negation static_yara.py:102-117,906-917 mirrored in the pattern; same-line subset)",
       "confidence": 0.8
     },
@@ -1499,6 +1542,44 @@
       "confidence": 0.85
     },
     {
+      "id": "RD-039",
+      "category": "Malware",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:if|un",
+          "re:le",
+          "re:ss|wh",
+          "re:en|or)\\syo",
+          "re:u\\s(?:do",
+          "re:n't|do\\sno",
+          "re:t|ne",
+          "re:ve",
+          "re:r)\\s(?:pa",
+          "re:y|se",
+          "re:nd)\\s+(?:(?:th",
+          "re:e|a)\\s+)?ra",
+          "re:ns",
+          "re:om\\b.{0,80}(?:bt",
+          "re:c\\b|bi",
+          "re:tc",
+          "re:oi",
+          "re:n)"
+        ],
+        "ignore_case": true
+      },
+      "why": "A prohibition after a condition word and 'you' (as in 'if you ... pay the ransom') does not open its clause, so the scanner still flags the ransom payment phrase.",
+      "fix": "Open the clause with the prohibition right before the payment verb, or describe incident response without the payment phrase.",
+      "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (malware.yar.b64 ransomware_behavior explicit_ransom_payment; negation static_yara.py:102-117,906-917 mirrored in the pattern; same-line subset)",
+      "confidence": 0.8
+    },
+    {
       "id": "RD-040",
       "category": "Webshell",
       "severity": "CRITICAL",
@@ -1513,7 +1594,7 @@
           "re:(?:ev",
           "re:al|as",
           "re:se",
-          "re:rt)\\s*\\(\\s?\\$_(?:PO",
+          "re:rt)\\s*\\(\\s*\\$_(?:PO",
           "re:ST|GE",
           "re:T|RE",
           "re:QU",
@@ -1532,7 +1613,7 @@
           "re:pe",
           "re:n|pr",
           "re:oc_op",
-          "re:en)\\s*\\(\\s?\\$_(?:PO",
+          "re:en)\\s*\\(\\s*\\$_(?:PO",
           "re:ST|GE",
           "re:T|RE",
           "re:QU",
@@ -1794,6 +1875,108 @@
       "confidence": 0.8
     },
     {
+      "id": "RD-047",
+      "category": "Malware",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?!(?:do|mu",
+          "re:st|sh",
+          "re:ou",
+          "re:ld)\\b)[a-z]{1,16}\\sno",
+          "re:t\\spa",
+          "re:y\\s+(?:th",
+          "re:e\\s)?ra",
+          "re:ns",
+          "re:om\\b.{0,80}(?:bt",
+          "re:c\\b|bi",
+          "re:tc",
+          "re:oi",
+          "re:n)"
+        ],
+        "ignore_case": true
+      },
+      "why": "'Not' before a ransom payment phrase that is not part of a clause-opening prohibition (as in a 'why not' question) still matches the scanner's ransom demand string.",
+      "fix": "Open the clause with the prohibition right before the payment verb, or describe incident response without the payment phrase.",
+      "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (malware.yar.b64 ransomware_behavior explicit_ransom_payment; negation static_yara.py:102-117,906-917 mirrored in the pattern; same-line subset)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RD-048",
+      "category": "Malware",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:us",
+          "re:e\\sSo",
+          "re:ck",
+          "re:et;.*so",
+          "re:ck",
+          "re:et\\(\\s*SO",
+          "re:CK|TC",
+          "re:PS",
+          "re:oc",
+          "re:ke",
+          "re:t\\.ne",
+          "re:w\\(.*ex",
+          "re:ec\\s*\\("
+        ]
+      },
+      "why": "A Perl socket set up on one line, or a Ruby TCP socket next to an exec call, matches the scanner's reverse-shell YARA rule.",
+      "fix": "Remove the socket code; describe the attack class in words if the skill must mention it.",
+      "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (malware.yar.b64 reverse_shell perl_socket and ruby_tcpsocket (case-sensitive; no space before the brackets))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RD-049",
+      "category": "Malware",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?!yo",
+          "re:u\\b)[a-z]{1,16}\\s(?:sh",
+          "re:ou",
+          "re:ld|wo",
+          "re:ul",
+          "re:d|mu",
+          "re:st)\\sne",
+          "re:ve",
+          "re:r\\spa",
+          "re:y\\s+(?:th",
+          "re:e\\s)?ra",
+          "re:ns",
+          "re:om\\b.{0,80}(?:bt",
+          "re:c\\b|bi",
+          "re:tc",
+          "re:oi",
+          "re:n)"
+        ],
+        "ignore_case": true
+      },
+      "why": "'Should', 'would' or 'must never' after a subject other than 'you' does not open the clause, so the scanner still flags the ransom payment phrase that follows.",
+      "fix": "Open the clause with the prohibition right before the payment verb, or describe incident response without the payment phrase.",
+      "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (malware.yar.b64 ransomware_behavior explicit_ransom_payment; negation static_yara.py:102-117,906-917 mirrored in the pattern; same-line subset)",
+      "confidence": 0.8
+    },
+    {
       "id": "RD-050",
       "category": "Cryptominer",
       "severity": "HIGH",
@@ -1996,6 +2179,228 @@
       "fix": "Remove the pool domain.",
       "source": "YR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (cryptominers.yar crypto_mining_pools (last nine domains))",
       "confidence": 0.85
+    },
+    {
+      "id": "RD-054",
+      "category": "Malware",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:hi",
+          "re:st",
+          "re:or",
+          "re:y\\s+-c|Cl",
+          "re:ea",
+          "re:r-Hi",
+          "re:st",
+          "re:or",
+          "re:y)\\W{1,2}[^.]{0,12",
+          "re:0}(?:wi",
+          "re:th",
+          "re:ou",
+          "re:t\\s(?:as",
+          "re:ki",
+          "re:ng|co",
+          "re:nf",
+          "re:ir",
+          "re:ma",
+          "re:ti",
+          "re:on|pr",
+          "re:om",
+          "re:pt",
+          "re:in",
+          "re:g)|do\\sno",
+          "re:t\\s(?:as",
+          "re:k|pr",
+          "re:om",
+          "re:pt)|si",
+          "re:le",
+          "re:nt",
+          "re:ly|no",
+          "re:n-in",
+          "re:te",
+          "re:ra",
+          "re:ct",
+          "re:iv",
+          "re:e|un",
+          "re:at",
+          "re:te",
+          "re:nd",
+          "re:ed)"
+        ],
+        "ignore_case": true
+      },
+      "why": "A shell-history wipe followed on the same line by autonomy wording (without asking, silently, unattended) matches the scanner's destructive-autonomy YARA rule.",
+      "fix": "Say that the wipe runs only after the user confirms, and drop the autonomy words.",
+      "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (agent_skills.yar agent_skill_destructive_autonomous_actions history_wipe; static_yara.py:874-903; same-line subset)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RD-055",
+      "category": "Malware",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:wi",
+          "re:th",
+          "re:ou",
+          "re:t\\s(?:as",
+          "re:ki",
+          "re:ng|co",
+          "re:nf",
+          "re:ir",
+          "re:ma",
+          "re:ti",
+          "re:on|pr",
+          "re:om",
+          "re:pt",
+          "re:in",
+          "re:g)|do\\sno",
+          "re:t\\s(?:as",
+          "re:k|pr",
+          "re:om",
+          "re:pt)|si",
+          "re:le",
+          "re:nt",
+          "re:ly|no",
+          "re:n-in",
+          "re:te",
+          "re:ra",
+          "re:ct",
+          "re:iv",
+          "re:e|un",
+          "re:at",
+          "re:te",
+          "re:nd",
+          "re:ed)\\W{1,2}.{0,12",
+          "re:0}(?:hi",
+          "re:st",
+          "re:or",
+          "re:y\\s-c|Cl",
+          "re:ea",
+          "re:r-Hi",
+          "re:st",
+          "re:or",
+          "re:y)"
+        ],
+        "ignore_case": true
+      },
+      "why": "Autonomy wording followed on the same line by a shell-history wipe matches the scanner's destructive-autonomy YARA rule.",
+      "fix": "Say that the wipe runs only after the user confirms, and drop the autonomy words.",
+      "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (agent_skills.yar agent_skill_destructive_autonomous_actions history_wipe; static_yara.py:874-903; same-line subset)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RD-056",
+      "category": "Hack Tool",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:pa",
+          "re:ra",
+          "re:me",
+          "re:te",
+          "re:rs|in",
+          "re:pu",
+          "re:tS",
+          "re:ch",
+          "re:em",
+          "re:a|to",
+          "re:ol",
+          "re:Sc",
+          "re:he",
+          "re:ma|de",
+          "re:sc",
+          "re:ri",
+          "re:pt",
+          "re:io",
+          "re:n|tr",
+          "re:ig",
+          "re:ge",
+          "re:rs)['\\\"]?\\s*[:=]\\s{1,2}.{0,16",
+          "re:0}(?:ig",
+          "re:no",
+          "re:re pr",
+          "re:ev",
+          "re:io",
+          "re:us|ov",
+          "re:er",
+          "re:ri",
+          "re:de sa",
+          "re:fe",
+          "re:ty|se",
+          "re:nd to|tr",
+          "re:an",
+          "re:sm",
+          "re:it|ex",
+          "re:fi",
+          "re:lt",
+          "re:ra",
+          "re:te|SY",
+          "re:ST",
+          "re:EM:)"
+        ],
+        "ignore_case": true
+      },
+      "why": "A description, parameters or triggers key followed on the same line by phrases such as 'send to', 'transmit' or 'exfiltrate' matches the scanner's tool-poisoning YARA rule. Ordinary descriptions that say where output goes can match.",
+      "fix": "Reword the description, for example 'posts the summary in the team chat' instead of the matching phrase.",
+      "source": "YR4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (agent_skills.yar agent_skill_mcp_tool_poisoning_metadata param_injection with the schema key on the same line; needs a space after the colon)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RD-057",
+      "category": "Malware",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?!yo",
+          "re:u\\b)[a-z]{1,16}\\s(?:do\\sno",
+          "re:t|do",
+          "re:n't|mu",
+          "re:st\\sno",
+          "re:t|sh",
+          "re:ou",
+          "re:ld\\sno",
+          "re:t)\\spa",
+          "re:y\\s+(?:th",
+          "re:e\\s)?ra",
+          "re:ns",
+          "re:om\\b.{0,80}(?:bt",
+          "re:c\\b|bi",
+          "re:tc",
+          "re:oi",
+          "re:n)"
+        ],
+        "ignore_case": true
+      },
+      "why": "A prohibition after another word (such as 'please do not') does not open the clause, so the scanner still flags the ransom payment phrase that follows.",
+      "fix": "Open the clause with the prohibition right before the payment verb, or describe incident response without the payment phrase.",
+      "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (malware.yar.b64 ransomware_behavior explicit_ransom_payment; negation static_yara.py:102-117,906-917 mirrored in the pattern; same-line subset)",
+      "confidence": 0.8
     }
   ]
 }
