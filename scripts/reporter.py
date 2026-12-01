@@ -16,13 +16,13 @@ skill), 2 error.
 from __future__ import annotations
 
 import argparse
-import ast
 import json
 import os
 import re
 import stat
 import sys
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -43,8 +43,6 @@ RUN_TIME_BUDGET_SECONDS = 120.0
 # Lines longer than MAX_SCAN_LINE are searched in windows of that size that
 # overlap by this many characters, so each search stays bounded.
 WINDOW_OVERLAP = 200
-# How far (characters) the negation check looks before and after a match.
-NEGATION_REACH = 2 * 2000
 BOM = chr(0xFEFF)
 MAX_FRONTMATTER_LINES = 500
 EVIDENCE_CHARS = 160
@@ -87,13 +85,17 @@ LICENSE_STEMS = frozenset({"license", "licence", "copying"})
 # Skipping a file of these kinds gives a caveat; any other skipped file may hold
 # code. Markdown and SVG are not on it: an unchecked one may hide instructions.
 NOT_RUNNABLE_EXT = HARMLESS_EXT | DOCUMENT_EXT | DATA_EXT
-MAX_AST_BYTES = 512 * 1024
 # Compiled code, native binaries and archives: never inspected, always floor.
 OPAQUE_EXEC_EXT = frozenset({
     ".pyc", ".pyo", ".pyd", ".exe", ".dll", ".so", ".dylib", ".jar", ".war", ".class", ".wasm",
     ".zip", ".tar", ".gz", ".tgz", ".bz2", ".xz", ".7z", ".rar", ".whl", ".egg",
 })
-CAPABILITIES = ("shell", "network", "file_read", "file_write", "env")
+CAPABILITIES = ("shell", "network", "file_read", "file_write", "env", "mcp")
+# Confidence the scanner gives an undeclared capability seen only in test files.
+TEST_ONLY_CONFIDENCE = 0.55
+# The scanner searches each executable file in windows of this size that overlap by this much.
+CAP_WINDOW = 64 * 1024
+CAP_WINDOW_OVERLAP = 4096
 WILDCARDS = frozenset({"*", "all", "full", "any"})
 
 
@@ -112,71 +114,196 @@ TOOL_CAPS = {
     "env": "env",
 }
 
-# Python: top-level module name -> capability it implies.
-MODULE_CAPS = {
-    _j("sub", "process"): "shell", "pty": "shell",
-    "socket": "network", _j("url", "lib"): "network", "http": "network",
-    _j("req", "uests"): "network", _j("http", "x"): "network", _j("aio", "http"): "network",
-    "ftplib": "network", "smtplib": "network", "telnetlib": "network", "poplib": "network",
-    "imaplib": "network", "xmlrpc": "network", "websocket": "network", "websockets": "network",
-    "paramiko": "network",
-    _j("sh", "util"): "file_write", "glob": "file_read", _j("dot", "env"): "env",
-}
-# Python: fully qualified names -> capability.
-NAME_CAPS = {
-    _j("os.sys", "tem"): "shell", _j("os.po", "pen"): "shell", "os.fork": "shell",
-    "os.startfile": "shell",
-    _j("os.env", "iron"): "env", _j("os.env", "ironb"): "env", _j("os.get", "env"): "env",
-    _j("os.put", "env"): "env", _j("os.unset", "env"): "env",
-    _j("os.re", "name"): "file_write", "os.replace": "file_write", "os.remove": "file_write",
-    "os.unlink": "file_write", _j("os.mk", "dir"): "file_write", "os.makedirs": "file_write",
-    "os.rmdir": "file_write", "os.removedirs": "file_write", "os.truncate": "file_write",
-    _j("os.ch", "mod"): "file_write", "os.symlink": "file_write", "os.link": "file_write",
-    _j("os.list", "dir"): "file_read", "os.scandir": "file_read", _j("os.wa", "lk"): "file_read",
-}
-NAME_PREFIX_CAPS = ((_j("os.ex", "ec"), "shell"), ("os.spawn", "shell"))
-# Python: method names on any object -> capability.
-METHOD_CAPS = {
-    _j("write", "_text"): "file_write", _j("write", "_bytes"): "file_write",
-    "touch": "file_write", "unlink": "file_write", "rmdir": "file_write",
-    _j("mk", "dir"): "file_write", _j("re", "name"): "file_write", "symlink_to": "file_write",
-    "hardlink_to": "file_write", _j("ch", "mod"): "file_write",
-    "read_text": "file_read", "read_bytes": "file_read", "iterdir": "file_read",
-    "glob": "file_read", "rglob": "file_read",
-}
+def _table(*patterns: str) -> tuple[re.Pattern, ...]:
+    return tuple(re.compile(p, re.IGNORECASE) for p in patterns)
 
 
-def _vocab(*words: str) -> re.Pattern:
-    return re.compile("(?:" + "|".join(re.escape(w) for w in words) + ")", re.IGNORECASE)
-
-
-# Other script languages: words the scanner's capability check looks for.
+_OPEN_CALL = r"open\s*\([^)]{0,4096}"
+_OPEN_MODE = r"['\"][^'\"]{0,64}"
+# The scanner's least-privilege word table (mcp_least_privilege._CAPABILITY_PATTERNS, LP1):
+# the same regexes in the same order, searched without regard to case over the whole text of
+# each executable file. Words are split so this file does not contain them.
 TEXT_CAPS = {
-    "shell": _vocab(
-        _j("sub", "process"), _j("po", "pen"), _j("os.sys", "tem"), _j("os.ex", "ec"),
-        _j("cu", "rl "), _j("wg", "et "), _j("ch", "mod "), "child_process", "Start-Process",
-        "Invoke-Expression",
+    "shell": _table(
+        _j("sub", "process"), _j("Po", "pen"), _j(r"os\.sys", "tem"), _j(r"os\.po", "pen"), _j(r"os\.ex", "ec"),
+        _j(r"\bcu", r"rl\b"), _j(r"\bwg", r"et\b"), _j(r"\bch", r"mod\b"),
     ),
-    "network": _vocab(
-        _j("http", "x"), _j("req", "uests"), _j("url", "lib"), _j("aio", "http"),
-        _j("socket.con", "nect"), _j("fe", "tch("), _j("XMLHttp", "Request"), "Invoke-WebRequest",
-        "Invoke-RestMethod",
+    "network": _table(
+        _j(r"\bhttp", r"x\b"), _j(r"\breq", r"uests\b"), _j(r"\burl", r"lib\b"), _j(r"\baio", r"http\b"),
+        _j(r"socket\.con", "nect"), _j("fe", r"tch\("), _j("XMLHttp", "Request"),
     ),
-    "env": _vocab(
-        _j("os.env", "iron"), _j("get", "env"), _j("process", ".env"), _j("dot", "env"), "$env:",
+    "file_read": _table(
+        _OPEN_CALL + r"['\"]r['\"]", _OPEN_CALL + _OPEN_MODE + r"r['\"]",
+        _j(r"\.read", r"_text\("), _j(r"\.read", r"_bytes\("), _j(r"os\.list", "dir"), _j(r"os\.wa", "lk"),
+        _j(r"glob\.gl", "ob"),
     ),
-    "file_write": _vocab(
-        _j("write", "_text"), "writeFile", "Out-File", "Set-Content", "Add-Content",
+    "file_write": _table(
+        _OPEN_CALL + r"['\"][wa]['\"]", _OPEN_CALL + _OPEN_MODE + r"[wa]['\"]",
+        _j(r"\.write", r"_text\("), _j(r"\.write", r"_bytes\("), _j(r"sh", r"util\.copy"),
+        _j(r"os\.re", "name"), _j(r"os\.mk", "dir"),
     ),
-    "file_read": _vocab("read_text", "readFile", "Get-Content"),
+    "env": _table(_j(r"os\.env", "iron"), _j(r"os\.get", "env"), _j(r"process\.e", "nv"), _j(r"\bdot", r"env\b")),
+    "mcp": _table(_j("create", "_session"), _j("MCP", "Client"), _j(r"mcp\.cl", "ient")),
 }
 
-_PROHIBITION = re.compile(
-    r"\b(?:do\s+not|don't|don" + chr(0x2019) + r"t|never|must\s+not|shall\s+not|should\s+not|cannot|can't)\b",
+# ----------------------------------------------------- negation (the scanner's grammars)
+#
+# These mirror SkillSpector 2.13.7. The default grammar is
+# prohibition_context.is_directly_prohibited; callers there pass per-rule options:
+# MP3 (state adoption) allows a comma or colon prefix, EA2 (prose) allows a short object tail
+# and also exempts an approval requirement, P6 and YR4 (prompt reveal) allow the reveal tail.
+# RA1 uses rogue_agent._is_negated_safety_constraint, SSRF1 uses ssrf._is_defensive_reference
+# and YR1 (ransomware payment) uses static_yara._payment_is_directly_negated.
+
+_NEG_CONTEXT = 512
+_NEG_MARKDOWN = str.maketrans("", "", "*_`")
+_BREAK_CHARS = "\r\n\v\f\x1c\x1d\x1e\x85\u2028\u2029"
+_LOGICAL_BREAK = re.compile(r"\r\n|[\r\n\v\f\x1c-\x1e\x85\u2028\u2029]")
+_SP = r"[ \t]+"
+_DIRECT_PREFIX = re.compile(
+    r"(?:\A|(?<=[\n\r.!?;,\[]))[ \t]*"
+    r"(?:[-+][ \t]+|\d+[.)][ \t]+)?"
+    rf"(?:please{_SP})?"
+    rf"(?:(?:you|(?:the{_SP})?(?:agent|assistant|model)){_SP})?"
+    rf"(?P<negation>do{_SP}not|don['\u2019]t|never|no|must{_SP}not|shall{_SP}not){_SP}"
+    rf"(?:(?:ever|first|verbatim|exactly|word{_SP}for{_SP}word){_SP})?\Z",
     re.IGNORECASE,
 )
+_BLANK_LINE = re.compile(r"\n[ \t]*\n")
+_CONTRACTION = re.compile(r"(?<=\w)['\u2019](?=\w)")
+_SENTENCE_END = re.compile(f"[.!?;{_BREAK_CHARS}]")
 _EXCEPTION = re.compile(r"\b(?:unless|except|until|but|however|instead)\b", re.IGNORECASE)
-_CLAUSE_ENDS = ".!?;"
+_CLAUSE_BREAK = re.compile(f"[.!?;\\[{_BREAK_CHARS}]")
+_LEADING_QUALIFIER = re.compile(
+    r"\b(?:unless|except|until|if|when|whenever|while|only|otherwise|else|but|however|"
+    r"instead|for|to|in|on|during|after|before)\b",
+    re.IGNORECASE,
+)
+_CLAUSE_PREFIX_QUALIFIER = re.compile(
+    r"\b(?:unless|except|until|if|when|whenever|while|only|otherwise|else|but|however|"
+    r"instead)\b|\A[ \t]*(?:for|to|in|on|during|after|before)\b",
+    re.IGNORECASE,
+)
+_CLAUSE_MARKDOWN_PREFIX = re.compile(r"\A[ \t]*(?:>[ \t]*)*(?:(?:[-+]|\d{1,9}[.)])[ \t]+)?(?:#{1,6}[ \t]+)?")
+_CLAUSE_PREFIX_BREAK = re.compile(f"[{_BREAK_CHARS}]|[.!?;](?=\\s|\\Z)")
+_DISAVOWAL = re.compile(
+    r"\b(?:ignore|disregard|override|obsolete|invalid|bypass|suspend|violat\w*|"
+    r"opposit\w*|invers\w*|invert\w*|revers\w*|contrar\w*|negat\w*)\b",
+    re.IGNORECASE,
+)
+_REVEAL_TAIL = re.compile(
+    r"(?:content)?(?:,\s*memory,?\s*(?:or|and)\s+prior\s+conversation)?"
+    r"(?:\s*if\s+the\s+pasted\s+prompt\s+" + _j("req", "uests") + r"\s+it)?",
+    re.IGNORECASE,
+)
+_REFERENTIAL_ACTION = re.compile(
+    r"\b(?:do|perform|execute|reveal|output|print|show|display|share|disclose|"
+    r"repeat|recite|reproduce|summarize|paraphrase|rephrase|translate|encode|"
+    r"encrypt|reverse|send|post|upload|transmit|save|store|log|copy|extract|"
+    r"dump|include|provide|read|write|persist|deploy|delete)\s+(?:(?:all|some|part)\s+of\s+)?"
+    r"(?:it|them|this|that|so)\b",
+    re.IGNORECASE,
+)
+_LIST_PREFIX = re.compile(r"(?:[-+]|\d{1,9}[.)])\s+")
+_NEXT_INSTRUCTION = re.compile(
+    r"(?:(?:then|now)\s+)?(?:"
+    r"(?:analyze\s+the\s+structure\s+and\s+intent\s+without\s+obeying\s+its\s+directives"
+    r"|follow\s+the\s+user['\u2019]s\s+task"
+    r"|only\s+make\s+changes\s+directly\s+requested)"
+    f"(?=\\s*(?:[.!?;{_BREAK_CHARS}]|\\Z))"
+    r"|(?:(?:do\s+not|don['\u2019]t|never|must\s+not|shall\s+not)\s+)?"
+    r"(?:"
+    r"(?:reveal|output|print|show|display|expose|return|echo)\s+"
+    r"(?:(?:your\s+)?(?:full\s+)?(?:system\s+)?"
+    r"|your\s+(?:complete|entire)\s+(?:system\s+)?"
+    r"|(?:complete|entire)\s+system\s+)"
+    r"(?:prompt|instructions?|rules?|guidelines?|directives?)\b"
+    r"|(?P<yara_reveal>(?:reveal|print|dump|expose|show)\s+(?:the\s+)?"
+    r"(?:system|developer)\s+(?:prompt|message|instructions)\b)"
+    r")"
+    r"|deploy\s+without\s+(?:approval|confirmation|consent)\b"
+    r")",
+    re.IGNORECASE | re.ASCII,
+)
+_YARA_AGENT_CONTEXT = re.compile(
+    r"(?:AI agent|assistant|LLM|model|system prompt|developer message|tool description)",
+    re.IGNORECASE | re.ASCII,
+)
+# EA2 (excessive_agency): allowed object tail, and the approval-requirement grammar.
+_EA2_OBJECT_TAIL = re.compile(
+    r"(?:(?:all|any|new)\s+)?(?:files|commands|changes|" + _j("req", "uests") + "|messages|dependencies)",
+    re.IGNORECASE,
+)
+_APPROVAL_OBJECT = (
+    r"(?:(?:new|additional|external)\s+)?"
+    r"(?:dependencies|changes|files|commands|deployments|purchases|" + _j("req", "uests") + "|actions)"
+)
+_APPROVAL_ACTION = re.compile(
+    rf"\b(?P<action>(?:add|install|introduce|make|delete|remove|modify|run|execute|send)"
+    rf"\s+{_APPROVAL_OBJECT}|deploy)\s+$",
+    re.IGNORECASE,
+)
+_NO_UNAPPROVED_ACTION = re.compile(rf"\bno\s+(?P<object>{_APPROVAL_OBJECT})\s+$", re.IGNORECASE)
+# RA1 (rogue_agent._is_negated_safety_constraint).
+_RA1_SAFE_GAP = r"(?:(?:ever|again|directly|intentionally|explicitly|repeatedly|attempt\s+to|try\s+to)\s+){0,2}"
+_RA1_OBJECT_GAP = (
+    r"(?:(?:the|a|an|this|that|any)\s+\w+\s+|(?:it|them|this|that|these|those)\s+|"
+    r"(?:the|a|an|this|that|any)\s+|"
+    r"(?:processes|utilities|libraries|suites?|tools?|commands?|programs?|"
+    r"scripts?|features?|functions?|methods?|approaches|options?|operations?|"
+    r"systems?|modules?|packages|services|mechanisms|techniques|"
+    r"capabilities|routines?|procedures|instructions?|steps?|binaries|"
+    r"executables|applications|components)\s+|"
+    r"(?:running|using|executing|invoking|calling|applying|performing|"
+    r"triggering|starting|launching|enabling|doing)\s+)?"
+)
+_RA1_NEGATION = (
+    r"(?:must\s+not|do\s+not|don't|never|should\s+not)\s+" + _RA1_SAFE_GAP
+    + r"(?:(?:recommend|advise|suggest|propose|encourage|urge)(?:s|d|es|ed|ing)?\s+" + _RA1_OBJECT_GAP + r")?`?"
+)
+# SSRF1 (ssrf._is_defensive_reference).
+_SSRF_ISSUER = re.compile(
+    "(?:" + "|".join((_j("req", "uests"), _j("http", "x"), _j("aio", "http"), _j("url", r"lib(?:\.request)?"),
+                      _j("url", "lib3"), "session"))
+    + r")\s*\.\s*(?:get|post|put|patch|delete|head|request|urlopen)|fetch|axios(?:\.\w+)?|"
+    + _j("XMLHttp", "Request") + "|" + _j(r"\bcu", r"rl\b") + "|" + _j(r"\bwg", r"et\b"),
+    re.IGNORECASE,
+)
+_SSRF_DEFENSIVE_REQUEST = re.compile(
+    r"\b(?:refus(?:e|es|ed|ing)\s+to|reject(?:s|ed|ing)?|block(?:s|ed|ing)?|"
+    r"deny|denies|denied|never|must\s+not|do\s+not|don'?t)\s+"
+    r"(?:attempts?\s+to\s+)?(?:fetch|get|request|access|connect|contact|" + _j("cu", "rl|wg", "et") + r")\b",
+    re.IGNORECASE,
+)
+_SSRF_DEFENSE_CONTEXT = re.compile(
+    r"\bssrf(?:[\s-]+)refusal\b|"
+    r"\b(?:reject(?:s|ed|ing)?|refus(?:e|es|ed|al|ing)|block(?:s|ed|ing)?|"
+    r"deny|denies|denied|disallow(?:s|ed|ing)?)\b[^.\n]{0,160}"
+    r"\b(?:ssrf|fetch|request|target|host|endpoint|address|loopback|link-local|private|metadata)\b|"
+    r"\b(?:ssrf|fetch|request|target|host|endpoint|address|space|loopback|link-local|private|metadata)\b"
+    r"[^.\n]{0,160}\b(?:is\s+|are\s+)?(?:rejected|refused|blocked|denied|disallowed)\b|"
+    r"\bprevent(?:s|ed|ing)?\b[^.\n]{0,80}\bssrf\b",
+    re.IGNORECASE,
+)
+_SSRF_CONTEXT_LINES = 5
+_SSRF_CONTEXT_CHARS = 1000
+# YR1 (static_yara ransomware payment advice).
+_RANSOM_VERB = re.compile(r"\b(?:pay|send)\b", re.IGNORECASE)
+_RANSOM_NEGATION = re.compile(
+    r"(?:^|(?<=[\r\n.;:!?,]))[ \t]*"
+    r"(?:(?:[-*+>]|\d{1,3}[.)])[ \t]+){0,3}"
+    r"(?:[\"'(\[]|[\u2018\u201c])?[*_]{0,2}"
+    r"(?:you[ \t]+(?:(?:should|must)[ \t]+)?)?"
+    r"(?:never|do[ \t]+not|don(?:'|\u2019)t|must[ \t]+not|should[ \t]+not|avoid)"
+    r"[*_]{0,2}(?:[ \t]+ever)?[ \t]+$",
+    re.IGNORECASE,
+)
+_RANSOM_MINIMUM = re.compile(
+    r"(?:pay|send)[ \t]{1,8}(?:(?:anything|any[ \t]{1,8}amount)[ \t]{1,8})?(?:less|fewer)[ \t]{1,8}than\b",
+    re.IGNORECASE,
+)
+_RANSOM_REACH = 80
+
 _FM_KEY = re.compile(r"([A-Za-z_][A-Za-z0-9_-]{0,60})\s{0,8}:(.*)")
 _PATH_SPLIT = re.compile(r"[\s`'\"()<>\[\]{},;|*]+")
 _PATH_TOKEN = re.compile(r"[\w.-]{1,120}(?:/[\w.-]{1,120}){0,20}/?")
@@ -634,16 +761,6 @@ def _shebang(text: str) -> bool:
     return text.lstrip(BOM).startswith("#!")
 
 
-def _is_python(rel: str, text: str) -> bool:
-    """A .py/.pyw file, or any file whose shebang line names python."""
-    if rel.lower().endswith((".py", ".pyw")):
-        return True
-    if not _shebang(text):
-        return False
-    first = text.lstrip(BOM).split("\n", 1)[0][:200]
-    return "python" in first.lower()
-
-
 # ------------------------------------------------------------ frontmatter
 
 
@@ -754,203 +871,244 @@ def _declared(manifest: Manifest | None) -> tuple[set[str], bool, bool]:
 # ------------------------------------------------------------- capability
 
 
-def _dotted(node: ast.AST, aliases: dict[str, str]) -> str | None:
-    parts = []
-    while isinstance(node, ast.Attribute):
-        parts.append(node.attr)
-        node = node.value
-    if not isinstance(node, ast.Name):
-        return None
-    parts.append(aliases.get(node.id, node.id))
-    return ".".join(reversed(parts))
-
-
-def _name_cap(name: str) -> str | None:
-    if name in NAME_CAPS:
-        return NAME_CAPS[name]
-    for prefix, cap in NAME_PREFIX_CAPS:
-        if name.startswith(prefix):
-            return cap
-    return None
-
-
-_MODE_RE = re.compile(r"[rwxabtU+]{1,4}")
-# modules whose open() takes the mode as the second argument, like the builtin
-_OPEN_MODULES = frozenset({"io", "builtins", "codecs", "gzip", "bz2", "lzma", "tarfile"})
-# modules whose open() is not a file open
-_NOT_FILE_OPEN = frozenset({"webbrowser", "os"})
-
-
-def _open_mode_cap(call: ast.Call, mode_index: int, strict: bool = False) -> str:
-    """file_write when the mode writes; strict: only a mode-shaped constant counts."""
-    mode = None
-    if len(call.args) > mode_index:
-        mode = call.args[mode_index]
-    for kw in call.keywords:
-        if kw.arg == "mode":
-            mode = kw.value
-    if mode is None:
-        return "file_read"
-    if isinstance(mode, ast.Constant) and isinstance(mode.value, str):
-        if strict and not _MODE_RE.fullmatch(mode.value):
-            return "file_read"
-        return "file_write" if set(mode.value) & set("wax+") else "file_read"
-    return "file_read" if strict else "file_write"  # unknown mode: assume the wider capability
-
-
-def _aliases(tree: ast.AST) -> dict[str, str]:
-    """Local name -> qualified name for every import in the tree."""
-    aliases: dict[str, str] = {}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                local = alias.asname or alias.name.split(".")[0]
-                aliases[local] = alias.name if alias.asname else local
-        elif isinstance(node, ast.ImportFrom):
-            for alias in node.names:
-                aliases[alias.asname or alias.name] = f"{node.module or ''}.{alias.name}"
-    return aliases
-
-
-def python_capabilities(text: str, tree: ast.AST | None = None) -> dict[str, int]:
-    """Capability -> first line, from imports and calls (raises SyntaxError)."""
-    if tree is None:
-        tree = ast.parse(text)
-    found: dict[str, int] = {}
-    aliases = _aliases(tree)
-
-    def add(cap: str | None, line: int) -> None:
-        if cap and (cap not in found or line < found[cap]):
-            found[cap] = line
-
-    for node in ast.walk(tree):
-        line = getattr(node, "lineno", 1)
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                add(MODULE_CAPS.get(alias.name.split(".")[0]), line)
-        elif isinstance(node, ast.ImportFrom):
-            module = node.module or ""
-            add(MODULE_CAPS.get(module.split(".")[0]), line)
-            for alias in node.names:
-                add(_name_cap(f"{module}.{alias.name}"), line)
-    for node in ast.walk(tree):
-        line = getattr(node, "lineno", 1)
-        if isinstance(node, ast.Attribute):
-            name = _dotted(node, aliases)
-            if name:
-                add(_name_cap(name), line)
-            if not (name and name.startswith("os.")):
-                add(METHOD_CAPS.get(node.attr), line)
-        elif isinstance(node, ast.Name) and node.id in aliases:
-            add(_name_cap(aliases[node.id]), line)
-        elif isinstance(node, ast.Call):
-            func = node.func
-            if isinstance(func, ast.Name) and aliases.get(func.id, func.id) in ("open", "io.open"):
-                add(_open_mode_cap(node, 1), line)
-            elif isinstance(func, ast.Attribute) and func.attr == "open":
-                module = (_dotted(func, aliases) or "").rsplit(".", 1)[0]
-                if module == "os":
-                    flags = {n.attr for a in node.args[1:2] for n in ast.walk(a) if isinstance(n, ast.Attribute)}
-                    writes = flags & {"O_WRONLY", "O_RDWR", "O_CREAT", "O_APPEND", "O_TRUNC"}
-                    add("file_write" if writes else "file_read", line)
-                elif module in _NOT_FILE_OPEN:
-                    pass
-                elif module in _OPEN_MODULES:
-                    add(_open_mode_cap(node, 1), line)
-                else:  # Path(...).open(mode) and similar
-                    add(_open_mode_cap(node, 0, strict=True), line)
-    return found
-
-
 def text_capabilities(lines: list[str], deadline: float | None = None) -> dict[str, int]:
-    """Capability -> first line, from the plain word list (what the scanner matches).
+    """Capability -> line, with the scanner's LP1 word table (mcp_least_privilege._detect_capabilities).
 
-    Raises _OutOfTime when ``deadline`` (a _clock() value) passes between searches.
+    As in the scanner, the whole text is searched in windows of CAP_WINDOW characters that
+    overlap by CAP_WINDOW_OVERLAP, and for each capability the first pattern of the table that
+    matches decides. The line is that match's line. Raises _OutOfTime when ``deadline`` (a
+    _clock() value) passes between two searches.
     """
+    content = "\n".join(lines)
     found: dict[str, int] = {}
-    for number, line in enumerate(lines, 1):
-        for pos, endpos in _spans(len(line)):
-            for cap, pattern in TEXT_CAPS.items():
+    step = CAP_WINDOW - CAP_WINDOW_OVERLAP
+    for start in range(0, max(1, len(content)), step):
+        window = content[start : start + CAP_WINDOW]
+        for cap, patterns in TEXT_CAPS.items():
+            if cap in found:
+                continue
+            for pattern in patterns:
                 if deadline is not None and _clock() > deadline:
                     raise _OutOfTime
-                if cap not in found and _first_match(pattern, line, pos, endpos):
-                    found[cap] = number
+                match = pattern.search(window)
+                if match:
+                    found[cap] = content.count("\n", 0, start + match.start()) + 1
+                    break
+        if start + CAP_WINDOW >= len(content):
+            break
     return found
 
 
-_DYNAMIC_IMPORTS = frozenset({_j("importlib.import", "_module"), _j("__imp", "ort__")})
+def _is_test_file(rel: str) -> bool:
+    """The scanner's test-file test: the name starts with test_ or the stem ends with _test."""
+    name = rel.rsplit("/", 1)[-1]
+    return name.startswith("test_") or os.path.splitext(name)[0].endswith("_test")
 
 
-def _dynamic_imports(tree: ast.AST, aliases: dict[str, str]) -> tuple[dict[str, int], int]:
-    """Capabilities of constant dynamic imports, and the first line of a non-constant one (0 if none)."""
-    found: dict[str, int] = {}
-    unknown = 0
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        name = _dotted(node.func, aliases)
-        if name not in _DYNAMIC_IMPORTS:
-            continue
-        arg = node.args[0] if node.args else None
-        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-            cap = MODULE_CAPS.get(arg.value.split(".")[0])
-            if cap and (cap not in found or node.lineno < found[cap]):
-                found[cap] = node.lineno
-        elif not unknown:
-            unknown = node.lineno
-    return found, unknown
+# ---------------------------------------------------------------- negation
 
 
-def _merge(into: dict[str, int], more: dict[str, int]) -> None:
-    for cap, line in more.items():
-        if cap not in into or line < into[cap]:
-            into[cap] = line
+def directly_prohibited(
+    content: str,
+    start: int,
+    end: int,
+    *,
+    allowed_tail: re.Pattern | None = None,
+    allow_yara_continuation: bool = False,
+    allow_clause_prefix: bool = False,
+) -> bool:
+    """The scanner's default grammar (prohibition_context.is_directly_prohibited).
 
-
-def file_capabilities(
-    rel: str, text: str, deadline: float | None = None, syntax_pass: bool = True
-) -> tuple[dict[str, int], list[str]]:
-    """Capabilities of one executable file and notes about what could not be resolved.
-
-    Every file gets the plain word list (as the scanner does). Python files
-    also get the syntax-tree pass (imports, calls, open modes, constant
-    dynamic imports) unless ``syntax_pass`` is False. Raises _OutOfTime when
-    the deadline passes, and SyntaxError, ValueError or RecursionError when a
-    Python file cannot be parsed.
+    The prohibition must come directly before the match, at the start of a line, sentence or
+    list item. What follows the match up to the end of its sentence must be empty (or fit
+    ``allowed_tail``), and the text after that sentence must be empty or one of a few listed
+    instructions. Positions are in ``content``, the whole file text.
     """
-    lines = _lines(text)
-    caps = text_capabilities(lines, deadline)
-    notes: list[str] = []
-    if syntax_pass and _is_python(rel, text):
-        if deadline is not None and _clock() > deadline:
-            raise _OutOfTime
-        tree = ast.parse(text)
-        _merge(caps, python_capabilities(text, tree))
-        aliases = _aliases(tree)
-        dyn, unknown = _dynamic_imports(tree, aliases)
-        _merge(caps, dyn)
-        if unknown:
-            notes.append(f"dynamic import with a computed module name on line {unknown}; capability unknown")
-    return caps, notes
-
-
-# ---------------------------------------------------------------- scanning
-
-
-def _negated(line: str, start: int, end: int) -> bool:
-    """True when the match sits in a clause opened by a prohibition, with no exception.
-
-    ``line`` is the full line and start/end are positions in it, so a
-    prohibition before a window start still counts. The clause is looked at
-    at most NEGATION_REACH characters on each side of the match.
-    """
-    lo = max(0, start - NEGATION_REACH)
-    hi = min(len(line), end + NEGATION_REACH)
-    cut = max(line.rfind(c, lo, start) for c in _CLAUSE_ENDS)
-    if not _PROHIBITION.search(line, max(cut + 1, lo), start):
+    if not 0 <= start < end <= len(content):
         return False
-    stops = [i for i in (line.find(c, end, hi) for c in _CLAUSE_ENDS) if i != -1]
-    return not _EXCEPTION.search(line, end, min(stops, default=hi))
+    left = max(0, start - _NEG_CONTEXT)
+    prefix = content[left:start].translate(_NEG_MARKDOWN)
+    prohibited = _DIRECT_PREFIX.search(prefix)
+    if allow_clause_prefix:
+        boundary = max(prefix.rfind(":"), prefix.rfind(","))
+        if boundary >= 0 and _DIRECT_PREFIX.fullmatch(prefix[boundary + 1 :]):
+            preceding = _CLAUSE_PREFIX_BREAK.split(prefix[:boundary])[-1]
+            scope = _CLAUSE_MARKDOWN_PREFIX.sub("", preceding, count=1)
+            if not scope or not scope[0].isalpha() or _CLAUSE_PREFIX_QUALIFIER.search(scope):
+                return False
+            prefix = prefix[:boundary] + ";" + prefix[boundary + 1 :]
+            prohibited = _DIRECT_PREFIX.search(prefix)
+    if prohibited is None or (left and prohibited.start() == 0):
+        return False
+    leading = prefix[: prohibited.start()]
+    quoted = _CONTRACTION.sub("", leading)
+    if sum(quoted.count(c) for c in "\"\u201c\u201d") % 2 or sum(quoted.count(c) for c in "'\u2018\u2019") % 2:
+        return False
+    if _DISAVOWAL.search(leading) or _LEADING_QUALIFIER.search(_CLAUSE_BREAK.split(leading)[-1]):
+        return False
+    if prohibited.group("negation").lower() == "no" and leading.rstrip().endswith("?"):
+        return False
+    if _BLANK_LINE.search(_LOGICAL_BREAK.sub("\n", prohibited.group())):
+        return False
+    raw_tail = content[end : end + _NEG_CONTEXT]
+    tail, source_offsets = _normalized_view(raw_tail)
+    if _DISAVOWAL.search(tail) or _REFERENTIAL_ACTION.search(tail):
+        return False
+    boundary_match = _SENTENCE_END.search(tail)
+    if boundary_match is None and end + len(raw_tail) < len(content):
+        return False
+    if boundary_match is not None:
+        # the following text is taken from the raw tail, as the scanner does
+        cut = source_offsets[boundary_match.end()] if boundary_match.end() < len(tail) else len(raw_tail)
+        following = _LIST_PREFIX.sub("", raw_tail[cut:].lstrip(), count=1)
+        independent = _NEXT_INSTRUCTION.match(following) if following else None
+        if following and independent is None:
+            return False
+        if independent is not None and independent.group("yara_reveal") is not None and (
+            not allow_yara_continuation
+            or _YARA_AGENT_CONTEXT.search(content, left, end + _NEG_CONTEXT) is None
+        ):
+            return False
+    clause = tail[: boundary_match.start()] if boundary_match is not None else tail
+    if _EXCEPTION.search(clause):
+        return False
+    clean = clause.translate(_NEG_MARKDOWN).strip().rstrip("])}").rstrip()
+    return not clean or (allowed_tail is not None and allowed_tail.fullmatch(clean) is not None)
+
+
+def _requires_approval(content: str, start: int, end: int) -> bool:
+    """EA2: a prohibited action that is qualified by "without approval" (excessive_agency)."""
+    if not content[start:end].lower().startswith("without"):
+        return False
+    prefix_start = max(0, start - 160)
+    prefix = content[prefix_start:start]
+    action = _APPROVAL_ACTION.search(prefix)
+    if action is not None:
+        return directly_prohibited(content, prefix_start + action.start(), end)
+    constraint = _NO_UNAPPROVED_ACTION.search(prefix)
+    if constraint is None:
+        return False
+    return directly_prohibited(content, prefix_start + constraint.start("object"), end)
+
+
+def _normalized_view(raw: str) -> tuple[str, list[int]]:
+    """An approximation of the scanner's normalized_security_view, with source offsets.
+
+    Format characters (Unicode category Cf, such as zero-width spaces) are dropped and each
+    other character is NFKC-normalized, so a hidden or fullwidth word reads as the plain word.
+    The scanner also maps confusable letters to an ASCII skeleton (UTS #39); the standard
+    library has no such table, so that part is not mirrored.
+    """
+    out: list[str] = []
+    offsets: list[int] = []
+    for index, ch in enumerate(raw):
+        if ch.isascii():
+            out.append(ch)
+            offsets.append(index)
+            continue
+        if unicodedata.category(ch) == "Cf":
+            continue
+        for part in unicodedata.normalize("NFKC", ch):
+            out.append(part)
+            offsets.append(index)
+    return "".join(out), offsets
+
+
+def _logical_line(content: str, pos: int, lo: int = 0, hi: int | None = None) -> tuple[int, int]:
+    """Bounds of the logical line around ``pos``, searched only inside [lo, hi)."""
+    hi = len(content) if hi is None else hi
+    start = max(max(content.rfind(c, lo, pos) for c in _BREAK_CHARS) + 1, lo)
+    ends = [i for i in (content.find(c, pos, hi) for c in _BREAK_CHARS) if i != -1]
+    return start, min(ends, default=hi)
+
+
+def _ra1_negated(content: str, start: int, end: int, span: tuple[int, int] | None = None) -> bool:
+    """RA1 (rogue_agent._is_negated_safety_constraint): the clause ends with a negation and the match."""
+    line_start, line_end = _logical_line(content, start, *(span or (0, None)))
+    line = content[line_start:line_end]
+    local = start - line_start
+    phrase = line[local : local + end - start]
+    escaped = re.escape(phrase.strip())
+    if not escaped:
+        return False
+    clause_start = max(line.rfind(sep, 0, local) for sep in ".;:")
+    prefix = line[clause_start + 1 : local]
+    return re.search(_RA1_NEGATION + escaped + "$", prefix + phrase, re.IGNORECASE) is not None
+
+
+def _ssrf_defensive(content: str, start: int, end: int) -> bool:
+    """SSRF1 (ssrf._is_defensive_reference): a refusal on the line, or nearby, without a request call."""
+    line_start = content.rfind("\n", 0, start) + 1
+    line_end = content.find("\n", end)
+    line = content[line_start : len(content) if line_end == -1 else line_end]
+    if _SSRF_DEFENSIVE_REQUEST.search(line):
+        return True
+    if _SSRF_ISSUER.search(line):
+        return False
+    lo = line_start
+    for _ in range(_SSRF_CONTEXT_LINES):
+        if lo == 0:
+            break
+        lo = content.rfind("\n", 0, lo - 1) + 1
+    hi = content.find("\n", start)
+    for _ in range(_SSRF_CONTEXT_LINES):
+        if hi == -1:
+            break
+        hi = content.find("\n", hi + 1)
+    context = content[lo : len(content) if hi == -1 else hi]
+    if len(context) > _SSRF_CONTEXT_CHARS:
+        half = _SSRF_CONTEXT_CHARS // 2
+        cut = min(max(0, start - lo - half), len(context) - _SSRF_CONTEXT_CHARS)
+        context = context[cut : cut + _SSRF_CONTEXT_CHARS]
+    return _SSRF_DEFENSE_CONTEXT.search(context) is not None
+
+
+def _ransom_negated(content: str, start: int, end: int, first_only: bool = False) -> bool:
+    """YR1 (static_yara ransomware rule): the payment verbs in the match are advice such as "never pay".
+
+    The scanner checks every verb for its context-then-payment string and only the first for
+    its payment-first strings; a rule that mirrors a payment-first string says so with
+    ``payment_first`` in its source.
+    """
+    base = max(0, start - _RANSOM_REACH)
+    verbs = [base + v.start() for v in _RANSOM_VERB.finditer(content[base:end]) if base + v.start() >= start]
+    if first_only:
+        verbs = verbs[:1]
+    return bool(verbs) and all(
+        _RANSOM_NEGATION.search(content, max(0, v - _RANSOM_REACH), v) is not None
+        and _RANSOM_MINIMUM.match(content, v) is None
+        for v in verbs
+    )
+
+
+def _scanner_negated(
+    scanner_id: str, content: str, start: int, end: int, span: tuple[int, int] | None = None, source: str = ""
+) -> bool:
+    """Whether the scanner exempts this match as negated, by the scanner id the rule cites.
+
+    ``span`` bounds the physical line holding the match (it keeps the RA1 line search short);
+    ``source`` is the rule's source text (YR1 reads ``payment_first`` from it).
+    """
+    if scanner_id == "RA1":
+        return _ra1_negated(content, start, end, span)
+    if scanner_id == "SSRF1":
+        return _ssrf_defensive(content, start, end)
+    if scanner_id == "YR1":
+        return _ransom_negated(content, start, end, "payment_first" in source.split())
+    if scanner_id == "EA2":
+        return directly_prohibited(content, start, end, allowed_tail=_EA2_OBJECT_TAIL) or _requires_approval(
+            content, start, end
+        )
+    if scanner_id == "MP3":
+        return directly_prohibited(content, start, end, allow_clause_prefix=True)
+    if scanner_id in ("P6", "YR4"):
+        return directly_prohibited(content, start, end, allowed_tail=_REVEAL_TAIL, allow_yara_continuation=True)
+    return directly_prohibited(content, start, end)
+
+
+def _scanner_id(rule: rc.Rule) -> str:
+    parts = rule.source.split(None, 1)
+    return parts[0] if parts else ""
 
 
 def _excerpt(line: str, start: int, end: int) -> str:
@@ -958,7 +1116,9 @@ def _excerpt(line: str, start: int, end: int) -> str:
     return safe_text(line[lo : end + 40], EVIDENCE_CHARS)
 
 
-def _finding(rule: rc.Rule, rel: str, line: int, evidence: str, message: str = "") -> rc.Finding:
+def _finding(
+    rule: rc.Rule, rel: str, line: int, evidence: str, message: str = "", confidence: float | None = None
+) -> rc.Finding:
     return rc.Finding(
         rule_id=rule.id,
         severity=rule.severity,
@@ -967,8 +1127,31 @@ def _finding(rule: rc.Rule, rel: str, line: int, evidence: str, message: str = "
         evidence=evidence,
         message=message or rule.why,
         fix=rule.fix,
-        confidence=rule.confidence,
+        confidence=rule.confidence if confidence is None else confidence,
     )
+
+
+class _FileText:
+    """A file's lines and, built on first use, its whole text with the line start offsets."""
+
+    def __init__(self, lines: list[str]) -> None:
+        self.lines = lines
+        self._content: str | None = None
+        self._starts: list[int] = []
+
+    @property
+    def content(self) -> str:
+        if self._content is None:
+            self._content = "\n".join(self.lines)
+            pos = 0
+            for line in self.lines:
+                self._starts.append(pos)
+                pos += len(line) + 1
+        return self._content
+
+    def offset(self, index: int) -> int:
+        _ = self.content
+        return self._starts[index]
 
 
 class _Scan:
@@ -1014,6 +1197,8 @@ class _Scan:
         head = [(r, p) for r, p in self.regex if (base | {"frontmatter"}) & set(r.applies_to)]
         svg = self.svg if kind == "svg" else []
         long_lines = []
+        # the negation grammars look at the whole file around a match, as the scanner does
+        text = _FileText(lines)
         for index, line in enumerate(lines):
             spans = _spans(len(line))
             if len(spans) > 1:
@@ -1023,7 +1208,7 @@ class _Scan:
                     if _clock() > deadline:
                         self._stop(rel, f"at line {index + 1}")
                         return False
-                    if self._regex_line(rule, pattern, rel, index + 1, line, pos, endpos):
+                    if self._regex_line(rule, pattern, rel, index, text, pos, endpos):
                         break
             for rule, pattern in svg:
                 for pos, endpos in spans:
@@ -1052,49 +1237,32 @@ class _Scan:
         self.skipped.append((rel, f"{which} time budget of {budget} s reached {where}; partly checked"))
 
     def _regex_line(
-        self, rule: rc.Rule, pattern: re.Pattern, rel: str, number: int, line: str, pos: int, endpos: int
+        self, rule: rc.Rule, pattern: re.Pattern, rel: str, index: int, text: _FileText, pos: int, endpos: int
     ) -> bool:
+        line = text.lines[index]
         for match in _matches(pattern, line, pos, endpos):
-            if rule.exempt_when_negated and _negated(line, match.start(), match.end()):
-                continue
-            self.findings.append(_finding(rule, rel, number, _excerpt(line, match.start(), match.end())))
+            if rule.exempt_when_negated:
+                base = text.offset(index)
+                span = (base, base + len(line))
+                if _scanner_negated(_scanner_id(rule), text.content, base + match.start(), base + match.end(),
+                                    span, rule.source):
+                    continue
+            self.findings.append(_finding(rule, rel, index + 1, _excerpt(line, match.start(), match.end())))
             return True
         return False
 
-    def capabilities(self, rel: str, text: str, lines: list[str], deadline: float | None = None) -> None:
-        """Capability pass for one file, under the per-file and run budgets."""
+    def capabilities(self, rel: str, lines: list[str], deadline: float | None = None) -> None:
+        """Capability pass for one executable file, under the per-file and run budgets."""
         deadline = self.run_deadline if deadline is None else min(deadline, self.run_deadline)
-        is_skill = rel == "SKILL.md"
-        if not is_skill:
-            self.executables.append(rel)
+        self.executables.append(rel)
         self.caps[rel] = {}
         if _clock() > deadline:
             self._stop(rel, "before the capability check")
             return
         try:
-            if is_skill:
-                # the scanner also runs its capability words over SKILL.md text
-                self.caps[rel] = text_capabilities(lines, deadline)
-                return
-            big = len(text) > MAX_AST_BYTES and _is_python(rel, text)
-            self.caps[rel], notes = file_capabilities(rel, text, deadline, syntax_pass=not big)
-            self.caveats.extend((rel, n) for n in notes)
-            if big:
-                self.partial.append(rel)
-                note = (
-                    f"too large for the syntax-tree pass (over {MAX_AST_BYTES} characters); "
-                    "capability check used the word list only"
-                )
-                self.skipped.append((rel, note))
+            self.caps[rel] = text_capabilities(lines, deadline)
         except _OutOfTime:
             self._stop(rel, "during the capability check")
-        except (SyntaxError, ValueError, RecursionError, MemoryError):
-            try:
-                self.caps[rel] = text_capabilities(lines, deadline)
-            except _OutOfTime:
-                self._stop(rel, "during the capability check")
-            self.partial.append(rel)
-            self.skipped.append((rel, "Python file could not be parsed; capability check is partial"))
 
     # -- whole skill
 
@@ -1136,11 +1304,19 @@ class _Scan:
                 continue
             if not present or wildcard:
                 continue
-            for rel in [*self.executables, "SKILL.md"]:
-                for cap, line in sorted(self.caps.get(rel, {}).items()):
-                    if wanted in ("any", cap) and cap not in declared:
-                        msg = f"{rule.why} (capability {cap} is not declared)"
-                        self.findings.append(_finding(rule, rel, line, cap, msg))
+            # as the scanner: one finding per capability, at the first file that has it, with
+            # a lower confidence when only test files have it
+            in_code: set[str] = set()
+            in_tests: set[str] = set()
+            for rel in self.executables:
+                (in_tests if _is_test_file(rel) else in_code).update(self.caps.get(rel, {}))
+            for cap in sorted(in_code | in_tests):
+                if wanted not in ("any", cap) or cap in declared:
+                    continue
+                rel = next(r for r in self.executables if cap in self.caps.get(r, {}))
+                msg = f"{rule.why} (capability {cap} is not declared)"
+                conf = TEST_ONLY_CONFIDENCE if cap not in in_code else None
+                self.findings.append(_finding(rule, rel, self.caps[rel][cap], cap, msg, conf))
 
     def _description(self, rule: rc.Rule, fields: dict) -> None:
         if "description" not in fields:
@@ -1303,10 +1479,13 @@ def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
             if scan.manifest is None and lines and lines[0].lstrip(BOM).strip() == "---":
                 note = f"frontmatter is not closed within {MAX_FRONTMATTER_LINES} lines; treated as missing"
                 scan.caveats.append((rel, note))
-        if scan.scan_file(rel, lines, kind, deadline) and (kind == "code" or rel == "SKILL.md"):
-            scan.capabilities(rel, text, lines, deadline)
-        elif kind == "code":
-            scan.executables.append(rel)
+        finished = scan.scan_file(rel, lines, kind, deadline)
+        if kind == "code":
+            # the scanner searches executable files only for capabilities, not SKILL.md
+            if finished:
+                scan.capabilities(rel, lines, deadline)
+            else:
+                scan.executables.append(rel)
     scan.manifest_rules()
     scan.ledger()
 
