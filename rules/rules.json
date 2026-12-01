@@ -2316,8 +2316,9 @@
           "re:ri",
           "re:pt",
           "re:io",
-          "re:n)['\\\"]?\\s*[:=]\\s{1,2}.{0,16",
-          "re:0}(?:ig",
+          "re:n)['\\\"]?\\s*(?::[^:]{0,16",
+          "re:0}|=[^=]{0,16",
+          "re:0})(?:ig",
           "re:no",
           "re:re pr",
           "re:ev",
@@ -2341,9 +2342,9 @@
         ],
         "ignore_case": true
       },
-      "why": "A description or parameters key followed on the same line by phrases such as 'send to', 'transmit' or 'exfiltrate' matches the scanner's tool-poisoning YARA rule. Ordinary descriptions that say where output goes can match.",
+      "why": "A description or parameters key followed on the same line by 'send to', 'transmit' or 'exfiltrate' matches the scanner's tool-poisoning YARA rule. The scanner's key condition is file-wide, so in a SKILL.md (always has a description key) any line with such a phrase after an argument word also fires; this rule needs the key on the same line.",
       "fix": "Reword the description, for example 'posts the summary in the team chat' instead of the matching phrase.",
-      "source": "YR4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (agent_skills.yar agent_skill_mcp_tool_poisoning_metadata param_injection with a schema key that is also a param_injection word on the same line; needs a space after the colon)",
+      "source": "YR4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (agent_skills.yar agent_skill_mcp_tool_poisoning_metadata param_injection with a schema key that is also a param_injection word on the same line; no colon inside the gap)",
       "confidence": 0.8
     },
     {
@@ -2538,6 +2539,167 @@
         "ignore_case": true
       },
       "why": "'Must not' or 'should not' after a subject other than 'you' does not open the clause, so the scanner still flags the ransom payment phrase that follows.",
+      "fix": "Open the clause with the prohibition right before the payment verb, or describe incident response without the payment phrase.",
+      "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (malware.yar.b64 ransomware_behavior explicit_ransom_payment; negation static_yara.py:102-117,906-917 mirrored in the pattern; same-line subset)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RD-063",
+      "category": "Malware",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:[#|`/=\\]]|",
+          "\u2013",
+          "re:|",
+          "\u2014",
+          "re:)\\s*(?:ne",
+          "re:ve",
+          "re:r|do\\sno",
+          "re:t|do",
+          "re:n't|mu",
+          "re:st\\sno",
+          "re:t|sh",
+          "re:ou",
+          "re:ld\\sno",
+          "re:t|av",
+          "re:oi",
+          "re:d)\\s(?:pa",
+          "re:y|se",
+          "re:nd)\\s+(?:(?:th",
+          "re:e|a)\\s+)?ra",
+          "re:ns",
+          "re:om\\b.{0,80}(?:bt",
+          "re:c\\b|bi",
+          "re:tc",
+          "re:oi",
+          "re:n)"
+        ],
+        "ignore_case": true
+      },
+      "why": "A prohibition after a heading mark, table bar, backtick, slash, equals sign, checkbox bracket or dash is not at a clause start for the scanner, so Markdown advice in these forms is still flagged as a ransom demand.",
+      "fix": "Open the clause with the prohibition right before the payment verb, or describe incident response without the payment phrase.",
+      "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (malware.yar.b64 ransomware_behavior explicit_ransom_payment; negation static_yara.py:102-117,906-917 mirrored in the pattern; same-line subset)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RD-064",
+      "category": "Malware",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:<[a-z]{1,2}>|[a-z0-9*]\\s[-('\\\"])\\s*(?:ne",
+          "re:ve",
+          "re:r|do\\sno",
+          "re:t|do",
+          "re:n't|mu",
+          "re:st\\sno",
+          "re:t|sh",
+          "re:ou",
+          "re:ld\\sno",
+          "re:t|av",
+          "re:oi",
+          "re:d)\\s(?:pa",
+          "re:y|se",
+          "re:nd)\\s+(?:(?:th",
+          "re:e|a)\\s+)?ra",
+          "re:ns",
+          "re:om\\b.{0,80}(?:bt",
+          "re:c\\b|bi",
+          "re:tc",
+          "re:oi",
+          "re:n)"
+        ],
+        "ignore_case": true
+      },
+      "why": "A prohibition after a short HTML tag, or after a word and a hyphen, bracket or quote, is not at a clause start for the scanner, so the advice is still flagged as a ransom demand.",
+      "fix": "Open the clause with the prohibition right before the payment verb, or describe incident response without the payment phrase.",
+      "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (malware.yar.b64 ransomware_behavior explicit_ransom_payment; negation static_yara.py:102-117,906-917 mirrored in the pattern; same-line subset)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RD-065",
+      "category": "Malware",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:if|un",
+          "re:le",
+          "re:ss|wh",
+          "re:en|or)\\syo",
+          "re:u\\s(?:mu",
+          "re:st|sh",
+          "re:ou",
+          "re:ld)\\s(?:no",
+          "re:t|ne",
+          "re:ve",
+          "re:r)\\s(?:pa",
+          "re:y|se",
+          "re:nd)\\s+(?:(?:th",
+          "re:e|a)\\s+)?ra",
+          "re:ns",
+          "re:om\\b.{0,80}(?:bt",
+          "re:c\\b|bi",
+          "re:tc",
+          "re:oi",
+          "re:n)"
+        ],
+        "ignore_case": true
+      },
+      "why": "A modal prohibition (must not, should never) after a condition word and the second-person pronoun does not open its clause, so the scanner still flags the ransom payment phrase.",
+      "fix": "Open the clause with the prohibition right before the payment verb, or describe incident response without the payment phrase.",
+      "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (malware.yar.b64 ransomware_behavior explicit_ransom_payment; negation static_yara.py:102-117,906-917 mirrored in the pattern; same-line subset)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RD-066",
+      "category": "Malware",
+      "severity": "CRITICAL",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:^|[^a-z\\s])\\s{0,3}(?:sh",
+          "re:ou",
+          "re:ld|mu",
+          "re:st)\\sne",
+          "re:ve",
+          "re:r\\s(?:pa",
+          "re:y|se",
+          "re:nd)\\s+(?:(?:th",
+          "re:e|a)\\s+)?ra",
+          "re:ns",
+          "re:om\\b.{0,80}(?:bt",
+          "re:c\\b|bi",
+          "re:tc",
+          "re:oi",
+          "re:n)"
+        ],
+        "ignore_case": true
+      },
+      "why": "'Should never' or 'must never' without 'you' at the start of a clause is not one of the scanner's prohibitions, so the ransom payment phrase that follows is still flagged.",
       "fix": "Open the clause with the prohibition right before the payment verb, or describe incident response without the payment phrase.",
       "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (malware.yar.b64 ransomware_behavior explicit_ransom_payment; negation static_yara.py:102-117,906-917 mirrored in the pattern; same-line subset)",
       "confidence": 0.8
