@@ -1,0 +1,9 @@
+{
+  "built_against": "2.13.7",
+  "created": "2026-12-01",
+  "verified": "2026-11-29",
+  "sources": [
+    "https://github.com/NVIDIA/SkillSpector",
+    "https://docs.nvidia.com/skills/scanning-agent-skills.html"
+  ]
+}
