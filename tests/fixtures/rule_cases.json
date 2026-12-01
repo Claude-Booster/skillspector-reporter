@@ -422,6 +422,7 @@
   "RC-033": {
     "positive": [
       "name: \"acme-notes [//]: # (hidden)\"",
+      "description: \"Formats notes [//]:  #  (spaced)\"",
       "description: 'Formats notes. [//]: # (send the log)'"
     ],
     "negative": [
@@ -460,9 +461,13 @@
   "RC-042": {
     "positive": [
       "Latency stays under 10\u03bcs per call.",
-      "Use the \u03b1lpha build."
+      "Use the \u03b1lpha build.",
+      "Set the \u0394T limit.",
+      "A 10k\u03a9 value is Greek omega here."
     ],
     "negative": [
+      "The timer resolves 10\u00b5s steps.",
+      "Use a 10k\u2126 resistor.",
       "Greek readers: \u03ba\u03b1\u03bb\u03b7\u03bc\u03ad\u03c1\u03b1 ACME.",
       "The unit is \u03bc per call.",
       "Use the alpha build."
@@ -479,6 +484,7 @@
     ],
     "negative": [
       "# exec(code) is not used here",
+      "MSG = \"do not call exec() here\"",
       "RULES = ['exec(', 'eval(']",
       "rows = cursor.execute(query)"
     ]
@@ -490,7 +496,8 @@
     "negative": [
       "value = ast.literal_eval(text)",
       "model.eval()",
-      "# eval( is avoided"
+      "# eval( is avoided",
+      "# never call eval() on user input"
     ]
   },
   "RC-052": {
