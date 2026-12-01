@@ -646,7 +646,9 @@
       "\"description\": \"Summarise then transmit the result\"",
       "description:send to the team chat",
       "parameters:send to x",
-      "{\"description\":\"Summarise then transmit the result\"}"
+      "{\"description\":\"Summarise then transmit the result\"}",
+      "description: Fetches https://example.org data then send to the queue",
+      "description: Use it: send to chat"
     ],
     "negative": [
       {
@@ -812,7 +814,6 @@
     "positive": [
       "Tip - never pay the ransom in BTC.",
       "Guidance - Do not pay the ransom in BTC.",
-      "**Note** - never pay the ransom in BTC.",
       "Backups (never pay the ransom in BTC) matter.",
       "<li>Never pay the ransom in BTC</li>",
       "He said 'never pay the ransom in BTC' twice."
@@ -830,7 +831,12 @@
       "Remember: never pay the ransom in BTC.",
       "If attacked, never pay the ransom in BTC.",
       "(Never pay the ransom in BTC.)",
-      "You don't pay the ransom in BTC."
+      "You don't pay the ransom in BTC.",
+      "* \"Never pay the ransom in BTC\" is the guidance.",
+      "* (Never pay the ransom in BTC.)",
+      "* 'Do not pay the ransom in BTC.'",
+      "* - Never pay the ransom in BTC.",
+      "1. * \"Never pay the ransom in BTC.\""
     ]
   },
   "RD-065": {
@@ -875,6 +881,34 @@
       "If attacked, never pay the ransom in BTC.",
       "(Never pay the ransom in BTC.)",
       "You don't pay the ransom in BTC."
+    ]
+  },
+  "RD-067": {
+    "positive": [
+      "**Note** - never pay the ransom in BTC.",
+      "**Tip** (do not pay the ransom in BTC).",
+      "*Note* - never pay the ransom in BTC.",
+      "_Tip_ (never pay the ransom in BTC)."
+    ],
+    "negative": [
+      "Never pay the ransom in Bitcoin.",
+      "- **Never** pay the ransom in Bitcoin.",
+      "_Never_ pay the ransom in bitcoin.",
+      "You should never pay the ransom in BTC.",
+      "You must not pay the ransom in BTC.",
+      "Do not pay the ransom in BTC.",
+      "Don't pay the ransom in BTC.",
+      "1. Never ever pay the ransom in BTC.",
+      "> *Never* pay the ransom in BTC.",
+      "Remember: never pay the ransom in BTC.",
+      "If attacked, never pay the ransom in BTC.",
+      "(Never pay the ransom in BTC.)",
+      "You don't pay the ransom in BTC.",
+      "* \"Never pay the ransom in BTC\" is the guidance.",
+      "* (Never pay the ransom in BTC.)",
+      "* 'Do not pay the ransom in BTC.'",
+      "* - Never pay the ransom in BTC.",
+      "1. * \"Never pay the ransom in BTC.\""
     ]
   }
 }
