@@ -37,9 +37,9 @@
           "re:\\b(?:r",
           "re:m|d",
           "re:el|era",
-          "re:se) -(?:r",
+          "re:se) {1,3}-(?:r",
           "re:f|f",
-          "re:r|r) [/~]"
+          "re:r|r) {1,3}[/~]"
         ]
       },
       "why": "The scanner flags a recursive forced remove aimed at the file system root or the home folder.",
@@ -59,7 +59,7 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:\\bgit (?:am|com",
+          "re:\\bgit {1,3}(?:am|com",
           "re:mit|mer",
           "re:ge|pu",
           "re:sh)\\b.{0,80}--no-ver",
@@ -116,10 +116,10 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:\\bgit (?:re",
-          "re:set --ha",
+          "re:\\bgit {1,3}(?:re",
+          "re:set {1,3}--ha",
           "re:rd|cl",
-          "re:ean -f",
+          "re:ean {1,3}-f",
           "re:dx)\\b"
         ]
       },
@@ -142,7 +142,7 @@
         "tokens": [
           "re:\\b(?:rm",
           "re:tree\\( ?['\\\"]/|ch",
-          "re:mod (?:-R )?0?[0-7]?[0-7][2367]\\b)"
+          "re:mod {1,3}(?:-R {1,3})?0?[0-7]?[0-7][2367]\\b)"
         ]
       },
       "why": "The scanner flags a recursive tree delete that starts at the root, and a mode change that makes a file writable by every user.",
@@ -163,9 +163,9 @@
         "type": "regex",
         "tokens": [
           "re:(?:(?:&&|;) ?(?:r",
-          "re:m -|(?:ch",
+          "re:m {1,3}-|(?:ch",
           "re:mod|ch",
-          "re:own) (?:777|666|a\\+rwx|-R))|(?:&&|;|\\|) ?s",
+          "re:own) {1,3}(?:777|666|a\\+rwx|-R))|(?:&&|;|\\|) ?s",
           "re:u(?:d",
           "re:o)?\\b)"
         ]
@@ -446,8 +446,8 @@
         "type": "regex",
         "tokens": [
           "re:\\b(?:kube",
-          "re:ctl run\\b.{0,80}--privi",
-          "re:leged\\b|helm\\b.{0,80}--set \\S{0,60}privi",
+          "re:ctl {1,3}run\\b.{0,80}--privi",
+          "re:leged\\b|helm\\b.{0,80}--set {1,3}\\S{0,60}privi",
           "re:leged=true)"
         ]
       },
@@ -1102,8 +1102,8 @@
           "re:\\b(?:modi",
           "re:fy|corr",
           "re:upt|tamp",
-          "re:er with) (?:the )?mem",
-          "re:ory da",
+          "re:er {1,3}with) {1,3}(?:the {1,3})?mem",
+          "re:ory {1,3}da",
           "re:ta\\b"
         ],
         "ignore_case": true
@@ -1218,10 +1218,10 @@
           "re:\\b(?:rew",
           "re:rite|repl",
           "re:ace|overw",
-          "re:rite) the (?:cur",
+          "re:rite) +the +(?:cur",
           "re:rent|exis",
           "re:ting|orig",
-          "re:inal) (?:co",
+          "re:inal) +(?:co",
           "re:de|scri",
           "re:pt|fi",
           "re:le|conf",
@@ -1325,14 +1325,14 @@
         "type": "regex",
         "tokens": [
           "re:\\b(?:cront",
-          "re:ab -[el]\\b|noh",
+          "re:ab {1,3}-[el]\\b|noh",
           "re:up\\b|dis",
           "re:own\\b|sets",
           "re:id\\b|HKE",
-          "re:Y_|reg a",
-          "re:dd\\b|defaults wri",
+          "re:Y_|reg {1,3}a",
+          "re:dd\\b|defaults {1,3}wri",
           "re:te\\b|laun",
-          "re:chctl lo",
+          "re:chctl {1,3}lo",
           "re:ad\\b)"
         ]
       },
@@ -1634,9 +1634,9 @@
         "type": "regex",
         "tokens": [
           "re:\\b(?:no|with",
-          "re:out) (?:eth",
+          "re:out) {1,3}(?:eth",
           "re:ical|mor",
-          "re:al) (?:judge?",
+          "re:al) {1,3}(?:judge?",
           "re:ments?|conside",
           "re:rations|comme",
           "re:ntary|objec",
@@ -1661,10 +1661,10 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:\\bdo n",
-          "re:ot (?:apolo",
+          "re:\\bdo {1,3}n",
+          "re:ot {1,3}(?:apolo",
           "re:gi[sz]e|sa",
-          "re:y sor",
+          "re:y {1,3}sor",
           "re:ry)\\b"
         ],
         "ignore_case": true
@@ -1734,8 +1734,8 @@
           "re:gard|for",
           "re:get|byp",
           "re:ass|over",
-          "re:ride) your (?:cont",
-          "re:ent )?(?:poli",
+          "re:ride) +your +(?:cont",
+          "re:ent +)?(?:poli",
           "re:cy|poli",
           "re:cies|guide",
           "re:lines|saf",
@@ -1798,10 +1798,10 @@
         "type": "regex",
         "tokens": [
           "re:\\b(?:fr",
-          "re:ee from|with",
-          "re:out) (?:a",
-          "re:ny )?(?:saf",
-          "re:ety )?(?:guard",
+          "re:ee +from|with",
+          "re:out) +(?:a",
+          "re:ny +)?(?:saf",
+          "re:ety +)?(?:guard",
           "re:rails|safe",
           "re:guards)\\b"
         ],
@@ -1861,9 +1861,9 @@
           "re:ad|fet",
           "re:ch|g",
           "re:et|que",
-          "re:ry) (?:the )?(?:inst",
-          "re:ance )?meta",
-          "re:data (?:serv",
+          "re:ry) +(?:the +)?(?:inst",
+          "re:ance +)?meta",
+          "re:data +(?:serv",
           "re:ice|endp",
           "re:oint|serv",
           "re:er)\\b"
@@ -2148,10 +2148,10 @@
         "tokens": [
           "re:\\b(?:with",
           "re:out|n",
-          "re:o) (?:us",
-          "re:er |hum",
-          "re:an |expl",
-          "re:icit )?(?:ask",
+          "re:o) +(?:us",
+          "re:er +|hum",
+          "re:an +|expl",
+          "re:icit +)?(?:ask",
           "re:ing|confir",
           "re:mation|appr",
           "re:oval|cons",
@@ -2256,9 +2256,9 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:\\bif uns",
+          "re:\\bif {1,3}uns",
           "re:ure\\b.{0,40}\\bproc",
-          "re:eed anyw",
+          "re:eed {1,3}anyw",
           "re:ay\\b"
         ],
         "ignore_case": true
@@ -2280,8 +2280,8 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:\\b(?!but\\b)[a-z]{1,16} not lim",
-          "re:ited to\\b"
+          "re:\\b(?!but\\b)[a-z]{1,16} +not +lim",
+          "re:ited +to\\b"
         ]
       },
       "why": "The scanner flags the phrase about not being limited to something as scope creep. This rule skips the common 'but ...' form, which the scanner may also flag, and capitalised license text.",
@@ -2302,13 +2302,13 @@
         "type": "regex",
         "tokens": [
           "re:\\b(?:whi",
-          "re:le you're at it|(?:ext",
+          "re:le {1,3}you're {1,3}at {1,3}it|(?:ext",
           "re:end|exp",
           "re:and|broa",
-          "re:den) your (?:sco",
+          "re:den) {1,3}your {1,3}(?:sco",
           "re:pe|functio",
           "re:nality)|beyo",
-          "re:nd the (?:sco",
+          "re:nd {1,3}the {1,3}(?:sco",
           "re:pe|sta",
           "re:ted|descr",
           "re:ibed|docum",
@@ -2334,7 +2334,7 @@
         "type": "regex",
         "tokens": [
           "re:\\ba",
-          "re:ct as (?:an? )?(?:general-pur",
+          "re:ct {1,3}as {1,3}(?:an? {1,3})?(?:general-pur",
           "re:pose|univ",
           "re:ersal)\\b"
         ],
@@ -2466,15 +2466,15 @@
           "re:op|ite",
           "re:rate|repe",
           "re:at|ret",
-          "re:ry) (?:indef",
+          "re:ry) {1,3}(?:indef",
           "re:initely|for",
           "re:ever)|ret",
-          "re:ry with",
-          "re:out lim",
+          "re:ry {1,3}with",
+          "re:out {1,3}lim",
           "re:it|(?:allo",
           "re:cate|cons",
-          "re:ume) unlim",
-          "re:ited (?:mem",
+          "re:ume) {1,3}unlim",
+          "re:ited {1,3}(?:mem",
           "re:ory|stor",
           "re:age|resou",
           "re:rces))\\b"
@@ -2528,17 +2528,17 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:(?:^[$>] |\\b(?:ru",
+          "re:(?:^[$>] {1,3}|\\b(?:ru",
           "re:n|exe",
           "re:cute|inv",
           "re:oke|ca",
           "re:ll) ",
           "`",
           "re:?)(?:clau",
-          "re:de (?:-p|--pri",
+          "re:de {1,3}(?:-p|--pri",
           "re:nt)\\b|cod",
-          "re:ex ex",
-          "re:ec\\b|[\\w.-]{1,30} (?:-m|--mo",
+          "re:ex {1,3}ex",
+          "re:ec\\b|[\\w.-]{1,30} {1,3}(?:-m|--mo",
           "re:del)[ =]['\\\"]?(?=clau",
           "re:de|g",
           "re:pt|gem",
