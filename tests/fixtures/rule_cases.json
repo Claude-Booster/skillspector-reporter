@@ -480,33 +480,42 @@
         "files": {
           "scripts/case.py": "if run:\n    exec(code, namespace)\n"
         }
-      }
+      },
+      "print(\"a\"); exec(y)"
     ],
     "negative": [
       "# exec(code) is not used here",
       "MSG = \"do not call exec() here\"",
+      "print(\"a\"); text = \"run exec(y)\"",
       "RULES = ['exec(', 'eval(']",
       "rows = cursor.execute(query)"
     ]
   },
   "RC-051": {
     "positive": [
-      "value = eval(expression)"
+      "value = eval(expression)",
+      "d = {\"#\": 1}; eval(x)",
+      "config[\"fn\"] = eval(text)",
+      "OPS = {\"calc\": lambda s: eval(s)}"
     ],
     "negative": [
       "value = ast.literal_eval(text)",
       "model.eval()",
       "# eval( is avoided",
+      "found = \"eval(\" in s",
+      "config[\"fn\"] = ast.literal_eval(text)",
       "# never call eval() on user input"
     ]
   },
   "RC-052": {
     "positive": [
-      "mod = __import__(name)"
+      "mod = __import__(name)",
+      "mods['x'] = __import__(name)"
     ],
     "negative": [
       "import json",
-      "NAMES = ['__import__(']"
+      "NAMES = ['__import__(']",
+      "mods['x'] = importer.__import__(name)"
     ]
   },
   "RC-053": {
@@ -537,11 +546,13 @@
   },
   "RC-055": {
     "positive": [
-      "code = compile(source, 'f', 'exec')"
+      "code = compile(source, 'f', 'exec')",
+      "log(\"x\"); code = compile(src, \"f\", \"exec\")"
     ],
     "negative": [
       "pattern = re.compile(r'a+')",
-      "from re import compile"
+      "from re import compile",
+      "log(\"x\"); rx = re.compile(\"a\")"
     ]
   },
   "RC-056": {
@@ -583,7 +594,8 @@
   },
   "RC-059": {
     "positive": [
-      "cfg = yaml.load(handle)"
+      "cfg = yaml.load(handle)",
+      "cfg[\"a\"] = yaml.load(fh)"
     ],
     "negative": [
       "cfg = yaml.safe_load(handle)",
