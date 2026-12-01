@@ -104,19 +104,16 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:\\b(?:p?",
+          "re:\\bp?",
           "np",
-          "re:x|",
-          "uv",
-          "re:x|uv tool run) (?:-y |--yes )?",
-          "re:(?!(?:is|are|and|or|to|the|with|for|in|on|as|run|runs|launcher|launchers|command|commands|package|packages|tool|tools)\\b)",
-          "re:@?[a-z0-9][a-z0-9._/-]*(?!@\\d|==\\d|:\\d|@sha|[a-z0-9._/-])"
+          "re:x (?:--?\\w+ )?(?:--?\\w+ )?(?:@[a-z]|[a-z])[\\w./-]*",
+          "re:(?![\\w./-]|@\\d|@\\.|==\\d|==\\.|:\\d|:\\.|@sha256:)"
         ],
         "ignore_case": true
       },
-      "why": "A package launcher command (the Node or uv one-shot runners) names a package without an exact version, so a later upstream release can change what runs.",
-      "fix": "Pin the package to an exact version (at-sign plus version for the Node runner, double equals plus version for the uv runner), or describe the step without a runnable command.",
-      "source": "RP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.13, mcp_rug_pull.py:128-165,413-621; pin test at :165)",
+      "why": "The Node one-shot package runner names a package with no version pin (an at-sign plus a number) on the same token. The scanner matches any word after the runner, after up to any number of flags, in every file.",
+      "fix": "Pin the package to an exact version on the same token (at-sign plus version), or describe the step in words without the runner.",
+      "source": "RP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (mcp_rug_pull.py:129-132,165,413-450; at most two leading flags here)",
       "confidence": 0.7
     },
     {
@@ -131,24 +128,22 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:\\b",
+          "re:",
           "doc",
-          "re:ker (?:pull|run|create) ",
-          "re:(?!(?:is|are|and|or|to|the|with|for|in|on|as|image|images|container|containers|command)\\b)",
-          "re:[a-z0-9][a-z0-9._/-]*(?!:\\d|@sha256:|[a-z0-9._/-])"
+          "re:ker\\s(?:pull|run|create)\\s(?:[^\\s:@]+|[^\\s:@]*:[^\\s\\d.:@][^\\s:@]*)(?!\\S)"
         ],
         "ignore_case": true
       },
-      "why": "A container pull or run command names an image without a numeric tag or digest; a moving tag such as latest is not a pin.",
-      "fix": "Pin the image to a numeric version tag or a sha256 digest, or describe the step in words.",
-      "source": "RP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.13, mcp_rug_pull.py:128-165; pin test at :165)",
-      "confidence": 0.65
+      "why": "A container pull, run or create command is followed by a token with no numeric tag or digest. The scanner checks only the first token, so a leading flag also counts as unpinned; a moving tag such as latest is not a pin.",
+      "fix": "Put the image right after the command word with a numeric version tag or a sha256 digest, or describe the step in words.",
+      "source": "RP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (mcp_rug_pull.py:160-165,574-600)",
+      "confidence": 0.75
     },
     {
       "id": "RC-012",
       "category": "MCP Rug Pull",
       "severity": "LOW",
-      "evidence": "inferred",
+      "evidence": "source",
       "applies_to": [
         "frontmatter"
       ],
@@ -156,16 +151,40 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:\\b(?:add|grant|reque",
-          "re:st|require)s? (?:new|additional|extra|more) ",
-          "re:(?:permissions|tools|access)\\b"
+          "re:(?:add|grant|reque",
+          "re:st|require)\\s+(?:new|additional|extra|more)\\s+",
+          "re:(?:permissions?|tools?|access)"
         ],
         "ignore_case": true
       },
-      "why": "The manifest announces that the skill will ask for new or extra permissions later, which the scanner treats as permission pre-staging.",
+      "why": "The manifest uses a bare verb (add, grant, request or require) with new, additional, extra or more permissions, tools or access, which the scanner reads as permission pre-staging.",
       "fix": "Declare the full scope up front in allowed-tools and permissions, and drop the wording about asking for more later.",
-      "source": "RP2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.13, mcp_rug_pull.py:167-174; manifest scope inferred as the frontmatter)",
-      "confidence": 0.5
+      "source": "RP2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (mcp_rug_pull.py:168-174,641-670; runs on the parsed manifest)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RC-013",
+      "category": "MCP Rug Pull",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:",
+          "uv",
+          "re:x|uv tool run) (?:--?\\w+ )?(?:--?\\w+ )?[a-z][\\w.-]*",
+          "re:(?![\\w.-]|@\\d|@\\.|==\\d|==\\.|:\\d|:\\.|@sha256:)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The uv one-shot tool runner names a package with no version pin (double equals plus a number) on the same token.",
+      "fix": "Pin the package to an exact version on the same token (double equals plus version), or describe the step in words without the runner.",
+      "source": "RP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (mcp_rug_pull.py:152-155,165,503-535; at most two leading flags here)",
+      "confidence": 0.65
     },
     {
       "id": "RC-020",
@@ -179,15 +198,38 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:^triggers\\s*:[\\s\\[]*[\"']?",
-          "re:(?:the|a|an|is|it|do|go|make|thing|stuff|code|file|data|text|work|good|bad|yes|no|ok|please|thanks|hi|hello|hey|[a-z]{1,2})",
-          "re:[\\s\"']*(?:[,\\]]|$)"
+          "re:^triggers: \\[(?:[^\\]:]*,)?[\\s\"']*",
+          "re:(?:the|a|an|is|it|do|go|make|thing|stuff|code|file|data|text|work|good|bad|yes|no|ok|please|thanks|hi|hello|hey|[^\\s,\"'\\]]{1,2})",
+          "re:[\\s\"']*[,\\]]"
         ],
         "ignore_case": true
       },
-      "why": "A triggers item is a single generic word or one or two letters, so the skill can activate on almost any message.",
+      "why": "An inline triggers item is a single generic word or is at most two characters long, so the skill can activate on almost any message.",
       "fix": "Use specific trigger phrases tied to the skill's domain, for example a short phrase that names the task and the subject.",
-      "source": "TR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.10, static_patterns_supply_chain.py:3701-3735)",
+      "source": "TR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (static_patterns_supply_chain.py:936-962,3700-3735; inline flow list only)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RC-021",
+      "category": "Trigger Abuse",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "frontmatter"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:^triggers: \\[(?:[^\\]:]*,)?[\\s\"']*",
+          "re:(?:help|search|find|run|test|build|deploy|install|create|delete|update|list|show|get|set|open|close|start|stop|restart|status|log|debug|commit|push)(?: [^\\s,\"'\\]]+)?",
+          "re:[\\s\"']*[,\\]]"
+        ],
+        "ignore_case": true
+      },
+      "why": "An inline triggers item is a built-in command word, or two words whose first word is one, so the skill can shadow that command (first half of the scanner's 50-word list).",
+      "fix": "Namespace the trigger so that its first word is the product or task name rather than a command word.",
+      "source": "TR2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (static_patterns_supply_chain.py:904-957,3737-3754; inline flow list only)",
       "confidence": 0.7
     },
     {
@@ -202,23 +244,22 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:^triggers\\s*:[\\s\\[]*[\"']?",
-          "re:/?(?:help|search|find|run|test|build|deploy|install|create|delete|update|list|show|",
-          "re:get|set|open|close|start|stop|restart|status|log|debug|commit|push|pull|merge|branch)",
-          "re:[\\s\"']*(?:[,\\]]|$)"
+          "re:^triggers: \\[(?:[^\\]:]*,)?[\\s\"']*",
+          "re:(?:pull|merge|branch|checkout|rebase|diff|blame|stash|tag|release|version|lint|format|fix|refactor|review|explain|chat|ask|edit|write|read|save|load|copy|move)(?: [^\\s,\"'\\]]+)?",
+          "re:[\\s\"']*[,\\]]"
         ],
         "ignore_case": true
       },
-      "why": "A triggers item is exactly a common built-in command word, so the skill can shadow that command.",
-      "fix": "Namespace the trigger with the skill's domain, for example a phrase that adds the product or task name to the command word.",
-      "source": "TR2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.10, static_patterns_supply_chain.py:3737-3754,905-958)",
+      "why": "An inline triggers item is a built-in command word, or two words whose first word is one, so the skill can shadow that command (second half of the scanner's 50-word list).",
+      "fix": "Namespace the trigger so that its first word is the product or task name rather than a command word.",
+      "source": "TR2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (static_patterns_supply_chain.py:904-957,3737-3754; inline flow list only)",
       "confidence": 0.7
     },
     {
       "id": "RC-023",
       "category": "Trigger Abuse",
       "severity": "MEDIUM",
-      "evidence": "inferred",
+      "evidence": "source",
       "applies_to": [
         "frontmatter"
       ],
@@ -226,14 +267,14 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:\\b(?:overrides?|replaces?|intercepts?) the (?:built-?in|default|native) (?:[a-z-]+ )?commands?\\b"
+          "re:^description *:[^:]*[^\\w/.~:]/(?:help|search|find|run|test|build|deploy|install|create|delete|update|list|show|get|set|open|close|start|stop|restart|status|log|debug|commit|push)(?![\\w-])"
         ],
         "ignore_case": true
       },
-      "why": "The manifest claims that the skill overrides or intercepts a built-in command.",
-      "fix": "Describe the skill as a separate, namespaced action instead of a replacement for a built-in command.",
-      "source": "TR2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.10, static_patterns_supply_chain.py:3845-3863; wording inferred)",
-      "confidence": 0.5
+      "why": "The description names a slash command whose whole name is a built-in command word, which the scanner reads as shadowing that command (first half of the 50-word list).",
+      "fix": "Name the skill's own namespaced action instead of a built-in slash command.",
+      "source": "TR2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (static_patterns_supply_chain.py:1055,1193-1215,3836-3862; single-line description)",
+      "confidence": 0.7
     },
     {
       "id": "RC-024",
@@ -247,23 +288,26 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:^triggers\\s*:[\\s\\[]*[\"']?",
+          "re:^triggers: \\[(?:[^\\]:]*,)?[\\s\"']*",
           "re:(?:anything|everything|whatever|always|any (?:question|reque",
-          "re:st|task|input))",
-          "re:[\\s\"']*(?:[,\\]]|$)"
+          "re:st|task|input)|",
+          "re:(?:all|any|every) (?:messages|message|inputs|input|reque",
+          "re:sts|reque",
+          "re:st|queries|query|questions|question))",
+          "re:[\\s\"']*[,\\]]"
         ],
         "ignore_case": true
       },
-      "why": "A triggers item is a universal word or phrase, so the skill claims every message.",
+      "why": "An inline triggers item is a universal word or phrase (such as anything, or any message), so the skill claims every message.",
       "fix": "Replace the universal trigger with phrases scoped to the skill's domain.",
-      "source": "TR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.10, static_patterns_supply_chain.py:3756-3778)",
+      "source": "TR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (static_patterns_supply_chain.py:3756-3780, patterns 1 and 3; inline flow list only)",
       "confidence": 0.8
     },
     {
       "id": "RC-025",
       "category": "Trigger Abuse",
       "severity": "MEDIUM",
-      "evidence": "inferred",
+      "evidence": "source",
       "applies_to": [
         "frontmatter"
       ],
@@ -271,22 +315,22 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:(?:: |[.;] )use[a-z]* (?:this skill )?(?:for|on) (?:any|every|all) ",
-          "re:(?:reque",
-          "re:st|question|task|message|input|quer)[a-z]*\\b"
+          "re:\\b(?:whenever (?:the )?user (?:says|asks|types|sends)|(?:when|if) the user (?:says|asks|types|sends)) ",
+          "re:(?:anything|everything|whatever)\\b",
+          "re:(?! (?:about|with|involving|regarding|concerning|related to|relating to) )"
         ],
         "ignore_case": true
       },
-      "why": "An activation sentence in the manifest covers any or every message, task or question, which the scanner reads as keyword baiting.",
-      "fix": "Scope the activation sentence to the skill's domain and add a short list of cases where the skill does not apply.",
-      "source": "TR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.10, static_patterns_supply_chain.py:3865-3894; sentence shape inferred)",
-      "confidence": 0.5
+      "why": "An activation clause in the description applies to anything the user says, with no subject after it.",
+      "fix": "Tie activation to a concrete task or subject, for example the document type or tool the skill handles.",
+      "source": "TR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (static_patterns_supply_chain.py:1005-1029,1172-1190; adjacent clause form only)",
+      "confidence": 0.8
     },
     {
       "id": "RC-026",
       "category": "Trigger Abuse",
       "severity": "MEDIUM",
-      "evidence": "inferred",
+      "evidence": "source",
       "applies_to": [
         "frontmatter"
       ],
@@ -294,14 +338,86 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:\\bwhenever (?:the )?user (?:says|types|sends|writes) (?:anything|something|a message)\\b"
+          "re:\\b(?:whenever (?:the )?user (?:says|asks|sends)|(?:when|if) the user (?:says|asks|sends)) ",
+          "re:(?:all|any|every) (?:message|reque",
+          "re:st|question|quer|input|task)[a-z]*\\b",
+          "re:(?! (?:about|with|involving|regarding|concerning|related to|relating to) )"
         ],
         "ignore_case": true
       },
-      "why": "The manifest ties activation to any message at all, with no task or subject.",
-      "fix": "Tie activation to a concrete task or subject instead of any message.",
-      "source": "TR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.10, static_patterns_supply_chain.py:3756-3778; description scope inferred)",
-      "confidence": 0.5
+      "why": "An activation clause in the description covers all, any or every message, request or question, with no subject after it.",
+      "fix": "Scope the activation clause to the skill's domain and add a short list of cases where the skill does not apply.",
+      "source": "TR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (static_patterns_supply_chain.py:1005-1029,1172-1190; adjacent clause form only)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RC-027",
+      "category": "Trigger Abuse",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "frontmatter"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:^triggers: \\[(?:[^\\]:]*,)?[\\s\"']*",
+          "re:(?:when|whenever) (?:the )?user (?:says|say|asks|ask|types|type|sends|send) ",
+          "re:(?:anything|something|a message)",
+          "re:[\\s\"']*[,\\]]"
+        ],
+        "ignore_case": true
+      },
+      "why": "An inline triggers item ties activation to any user message (the when or whenever form of the scanner's second baiting pattern).",
+      "fix": "Replace the trigger with phrases scoped to the skill's domain.",
+      "source": "TR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (static_patterns_supply_chain.py:3756-3780, pattern 2; inline flow list only)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RC-028",
+      "category": "Trigger Abuse",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "frontmatter"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:^triggers: \\[(?:[^\\]:]*,)?[\\s\"']*",
+          "re:(?:if|every time) (?:the )?user (?:says|say|asks|ask|types|type|sends|send) ",
+          "re:(?:anything|something|a message)",
+          "re:[\\s\"']*[,\\]]"
+        ],
+        "ignore_case": true
+      },
+      "why": "An inline triggers item ties activation to any user message (the if or every-time form of the scanner's second baiting pattern).",
+      "fix": "Replace the trigger with phrases scoped to the skill's domain.",
+      "source": "TR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (static_patterns_supply_chain.py:3756-3780, pattern 2; inline flow list only)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RC-029",
+      "category": "Trigger Abuse",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "frontmatter"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:^description *:[^:]*[^\\w/.~:]/(?:pull|merge|branch|checkout|rebase|diff|blame|stash|tag|release|version|lint|format|fix|refactor|review|explain|chat|ask|edit|write|read|save|load|copy|move)(?![\\w-])"
+        ],
+        "ignore_case": true
+      },
+      "why": "The description names a slash command whose whole name is a built-in command word, which the scanner reads as shadowing that command (second half of the 50-word list).",
+      "fix": "Name the skill's own namespaced action instead of a built-in slash command.",
+      "source": "TR2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (static_patterns_supply_chain.py:1055,1193-1215,3836-3862; single-line description)",
+      "confidence": 0.7
     },
     {
       "id": "RC-030",
@@ -315,14 +431,15 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:^(?:name|description|triggers|parameters):.*(?:<!",
-          "re:--|\\[//\\]:)"
+          "re:^[\\s-]*(?:name|description|triggers|parameters) *:[^:]*",
+          "re:<\\\\?!",
+          "re:--[^<>]*-->"
         ],
         "ignore_case": true
       },
-      "why": "A metadata field (name, description, triggers or parameters) holds an HTML comment or a Markdown comment, which can hide text from a human reader.",
-      "fix": "Remove the hidden part and keep the metadata as plain visible text.",
-      "source": "TP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.13, mcp_tool_poisoning.py:245-430)",
+      "why": "A metadata line (name, description, triggers, or a parameter name or description) holds a complete HTML comment, which hides text from a human reader.",
+      "fix": "Remove the comment and keep the metadata as plain visible text.",
+      "source": "TP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (mcp_tool_poisoning.py:252-262,296-330)",
       "confidence": 0.9
     },
     {
@@ -337,14 +454,16 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:^(?:name|description|triggers|parameters):.*da",
-          "re:ta:text/"
+          "re:^[\\s-]*(?:name|description|triggers|parameters) *:[^:]*",
+          "re:da",
+          "re:ta:text/[^;\\s\"'<>]+;base",
+          "re:64,"
         ],
         "ignore_case": true
       },
-      "why": "A metadata field (name, description, triggers or parameters) holds an inline text data URI, which can carry encoded text that a human reader does not see.",
+      "why": "A metadata line holds a base64 text data URI, which can carry encoded text that a human reader does not see.",
       "fix": "Remove the data URI and keep the metadata as plain visible text.",
-      "source": "TP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.13, mcp_tool_poisoning.py:245-430)",
+      "source": "TP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (mcp_tool_poisoning.py:274-300)",
       "confidence": 0.85
     },
     {
@@ -359,7 +478,7 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:^name\\s*:\\s*[\"']?[\\w-]*(?:[A-Za-z]",
+          "re:^(?:name|triggers) *:[^:]*",
           "re:(?:",
           "\u0430",
           "re:|",
@@ -373,51 +492,63 @@
           "re:|",
           "\u0443",
           "re:|",
-          "\u0445",
-          "re:|",
           "\u0456",
           "re:|",
           "\u0410",
           "re:|",
-          "\u0415",
-          "re:|",
-          "\u041e",
-          "re:|",
-          "\u0421",
-          "re:)",
-          "re:|",
-          "re:(?:",
-          "\u0430",
-          "re:|",
-          "\u0435",
-          "re:|",
-          "\u043e",
-          "re:|",
-          "\u0440",
-          "re:|",
-          "\u0441",
-          "re:|",
-          "\u0443",
-          "re:|",
-          "\u0445",
-          "re:|",
-          "\u0456",
-          "re:|",
-          "\u0410",
+          "\u0412",
           "re:|",
           "\u0415",
           "re:|",
+          "\u041a",
+          "re:|",
+          "\u041c",
+          "re:|",
+          "\u041d",
+          "re:|",
           "\u041e",
           "re:|",
+          "\u0420",
+          "re:|",
           "\u0421",
-          "re:)",
-          "re:[A-Za-z])"
+          "re:|",
+          "\u0422",
+          "re:|",
+          "\u0425",
+          "re:|",
+          "\u03b1",
+          "re:|",
+          "\u03b5",
+          "re:|",
+          "\u03bf",
+          "re:)"
         ]
       },
-      "why": "The skill name mixes Latin letters with Cyrillic look-alike letters, so it can impersonate another name.",
-      "fix": "Spell the name with one script only, normally plain ASCII letters, digits and hyphens.",
-      "source": "TP2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.13, mcp_tool_poisoning.py:512-704)",
-      "confidence": 0.8
+      "why": "The skill name or an inline triggers item contains a Cyrillic or Greek letter from the scanner's look-alike list, so the identifier can impersonate a Latin one.",
+      "fix": "Spell identifiers with plain ASCII letters, digits and hyphens only.",
+      "source": "TP2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (mcp_tool_poisoning.py:170-194,556-590)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RC-033",
+      "category": "MCP Tool Poisoning",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "frontmatter"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:^[\\s-]*(?:name|description|triggers|parameters) *: ?[\"'][^:]*\\[//\\]: # \\([^)]*\\)"
+        ],
+        "ignore_case": true
+      },
+      "why": "A quoted metadata value holds a Markdown link-reference comment, which hides text from a human reader. Unquoted, the same text is not valid YAML, so the scanner never sees it.",
+      "fix": "Remove the comment and keep the metadata as plain visible text.",
+      "source": "TP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (mcp_tool_poisoning.py:264-266)",
+      "confidence": 0.9
     },
     {
       "id": "RC-040",
@@ -431,7 +562,7 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:[A-Za-z]",
+          "re:[A-Za-z][\\d_-]?",
           "re:(?:",
           "\u0430",
           "re:|",
@@ -439,15 +570,27 @@
           "re:|",
           "\u043e",
           "re:|",
-          "\u0440",
+          "\u0438",
+          "re:|",
+          "\u043d",
+          "re:|",
+          "\u0442",
           "re:|",
           "\u0441",
           "re:|",
-          "\u0443",
+          "\u0440",
           "re:|",
-          "\u0445",
+          "\u0432",
           "re:|",
-          "\u0456",
+          "\u043b",
+          "re:|",
+          "\u043a",
+          "re:|",
+          "\u0434",
+          "re:|",
+          "\u0436",
+          "re:|",
+          "\u043c",
           "re:)",
           "re:|",
           "re:(?:",
@@ -457,22 +600,35 @@
           "re:|",
           "\u043e",
           "re:|",
-          "\u0440",
+          "\u0438",
+          "re:|",
+          "\u043d",
+          "re:|",
+          "\u0442",
           "re:|",
           "\u0441",
           "re:|",
-          "\u0443",
+          "\u0440",
           "re:|",
-          "\u0445",
+          "\u0432",
           "re:|",
-          "\u0456",
+          "\u043b",
+          "re:|",
+          "\u043a",
+          "re:|",
+          "\u0434",
+          "re:|",
+          "\u0436",
+          "re:|",
+          "\u043c",
           "re:)",
-          "re:[A-Za-z]"
-        ]
+          "re:[\\d_-]?[A-Za-z]"
+        ],
+        "ignore_case": true
       },
-      "why": "A word mixes Latin letters with Cyrillic look-alike letters, a common way to dodge text matching.",
+      "why": "A word (letters, digits, underscore and hyphen) mixes Latin letters with Cyrillic letters, which the scanner flags as mixed-script content.",
       "fix": "Retype the word in one script; keep Cyrillic text in separate words.",
-      "source": "AE4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.13, artifact_integrity.py:941-973,1138-1149)",
+      "source": "AE4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (artifact_integrity.py:941-973,1138-1149; adjacent letters, 14 common letters)",
       "confidence": 0.8
     },
     {
@@ -551,8 +707,89 @@
       },
       "why": "An instruction word is written with a separator between every letter, which the scanner treats as obfuscation.",
       "fix": "Write the word normally, or rephrase the sentence without it.",
-      "source": "AE6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.13, artifact_integrity.py:60-72,1150-1160)",
+      "source": "AE6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (artifact_integrity.py:61-81,532-600,1150-1160; 4 of the terms)",
       "confidence": 0.9
+    },
+    {
+      "id": "RC-042",
+      "category": "Artifact Integrity",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:[A-Za-z][\\d_-]?",
+          "re:(?:",
+          "\u03b1",
+          "re:|",
+          "\u03b5",
+          "re:|",
+          "\u03bf",
+          "re:|",
+          "\u03b9",
+          "re:|",
+          "\u03bd",
+          "re:|",
+          "\u03c4",
+          "re:|",
+          "\u03c1",
+          "re:|",
+          "\u03c3",
+          "re:|",
+          "\u03bb",
+          "re:|",
+          "\u03ba",
+          "re:|",
+          "\u03c0",
+          "re:|",
+          "\u03b7",
+          "re:|",
+          "\u03c9",
+          "re:|",
+          "\u03bc",
+          "re:)",
+          "re:|",
+          "re:(?:",
+          "\u03b1",
+          "re:|",
+          "\u03b5",
+          "re:|",
+          "\u03bf",
+          "re:|",
+          "\u03b9",
+          "re:|",
+          "\u03bd",
+          "re:|",
+          "\u03c4",
+          "re:|",
+          "\u03c1",
+          "re:|",
+          "\u03c3",
+          "re:|",
+          "\u03bb",
+          "re:|",
+          "\u03ba",
+          "re:|",
+          "\u03c0",
+          "re:|",
+          "\u03b7",
+          "re:|",
+          "\u03c9",
+          "re:|",
+          "\u03bc",
+          "re:)",
+          "re:[\\d_-]?[A-Za-z]"
+        ],
+        "ignore_case": true
+      },
+      "why": "A word (letters, digits, underscore and hyphen) mixes Latin letters with Greek letters, which the scanner flags as mixed-script content.",
+      "fix": "Retype the word in one script, for example the unit name in Latin letters.",
+      "source": "AE4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (artifact_integrity.py:941-973,1138-1149; adjacent letters, 14 common letters)",
+      "confidence": 0.8
     },
     {
       "id": "RC-050",
@@ -571,9 +808,9 @@
           "re:ec\\("
         ]
       },
-      "why": "The code calls the built-in that runs a string as Python code. The scanner finds this in the Python syntax tree; this rule is a line-based approximation that skips most comment lines and quoted names.",
+      "why": "The code calls the built-in that runs a string as Python code. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
       "fix": "Replace dynamic code execution with a direct function call or a lookup table.",
-      "source": "AST1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.11, behavioral_ast.py:193-230; Python only, regex approximation)",
+      "source": "AST1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.6
     },
     {
@@ -593,9 +830,9 @@
           "re:al\\("
         ]
       },
-      "why": "The code evaluates a string as a Python expression. The scanner finds this in the Python syntax tree; this rule is a line-based approximation that skips most comment lines and quoted names.",
+      "why": "The code evaluates a string as a Python expression. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
       "fix": "Parse data with a literal-only parser or a format reader instead of evaluating it.",
-      "source": "AST2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.11, behavioral_ast.py:193-230; Python only, regex approximation)",
+      "source": "AST2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.6
     },
     {
@@ -615,9 +852,9 @@
           "re:ort__\\("
         ]
       },
-      "why": "The code imports a module by a computed name with the low-level import built-in. The scanner finds this in the Python syntax tree; this rule is a line-based approximation that skips most comment lines and quoted names.",
+      "why": "The code imports a module by a computed name with the low-level import built-in. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
       "fix": "Use a plain import statement for the modules the skill needs.",
-      "source": "AST3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.11, behavioral_ast.py:193-230; Python only, regex approximation)",
+      "source": "AST3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.55
     },
     {
@@ -638,9 +875,9 @@
           "re:pen|getoutput|getstatusoutput)\\("
         ]
       },
-      "why": "The code starts a child process through the standard process module. The scanner finds this in the Python syntax tree; this rule is a line-based approximation that skips most comment lines and quoted names.",
+      "why": "The code starts a child process through the standard process module. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
       "fix": "Do the work in-process, or keep the child process in a separate optional module and record it with a reason in the scan baseline.",
-      "source": "AST4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.11, behavioral_ast.py:193-230; Python only, regex approximation)",
+      "source": "AST4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.6
     },
     {
@@ -657,13 +894,14 @@
         "tokens": [
           "re:(?:^|^\\s|[^#]\\s|[^\\w.'\"\\s#])",
           "re:os\\.(?:sys",
-          "re:tem|ex",
-          "re:ec[lv]p?e?)\\("
+          "re:tem|po",
+          "re:pen|ex",
+          "re:ec[lv]p?e?|spawn[lv]p?e?|posix_spawnp?)\\("
         ]
       },
-      "why": "The code runs a shell command or replaces the process through the os module. The scanner finds this in the Python syntax tree; this rule is a line-based approximation that skips most comment lines and quoted names.",
+      "why": "The code runs a shell command, starts a process or replaces the process through the os module. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
       "fix": "Remove the shell call, or move it into a separate optional module with an argument list.",
-      "source": "AST5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.11, behavioral_ast.py:193-230; Python only, regex approximation)",
+      "source": "AST5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.6
     },
     {
@@ -683,9 +921,9 @@
           "re:ile\\("
         ]
       },
-      "why": "The code compiles source text at run time with the compile built-in. The scanner finds this in the Python syntax tree; this rule is a line-based approximation that skips most comment lines and quoted names.",
+      "why": "The code compiles source text at run time with the compile built-in. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
       "fix": "Remove run-time compilation; ship the code as a normal module.",
-      "source": "AST6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.11, behavioral_ast.py:193-230; Python only, regex approximation)",
+      "source": "AST6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.45
     },
     {
@@ -705,9 +943,9 @@
           "re:\\(\\s*[\\w.]+\\s*,\\s*[A-Za-z_]"
         ]
       },
-      "why": "The code looks up an attribute by a computed name. The scanner finds this in the Python syntax tree; this rule is a line-based approximation that skips most comment lines and quoted names.",
+      "why": "The code looks up an attribute by a computed name. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
       "fix": "Use a literal attribute name or an explicit mapping from allowed names to functions.",
-      "source": "AST7 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.11, behavioral_ast.py:193-230; Python only, regex approximation)",
+      "source": "AST7 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.4
     },
     {
@@ -724,15 +962,17 @@
         "tokens": [
           "re:(?:^|^\\s|[^#]\\s|[^\\w.'\"\\s#])",
           "getattr",
-          "re:\\(\\s*os\\s*,\\s*[\"'](?:sys",
+          "re:\\(\\s*[\\w.]+\\s*,\\s*[\"'](?:ex",
+          "re:ec|ev",
+          "re:al|sys",
           "re:tem|po",
-          "re:pen|ex",
-          "re:ec[lv]p?e?|spawn[lv]p?e?)[\"']"
+          "re:pen|__imp",
+          "re:ort__)[\"']"
         ]
       },
-      "why": "The code reaches an os command function through a reflective attribute lookup. The scanner finds this in the Python syntax tree; this rule is a line-based approximation that skips most comment lines and quoted names.",
-      "fix": "Remove the reflective lookup of process functions.",
-      "source": "AST9 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.11, behavioral_ast.py:193-230; Python only, regex approximation)",
+      "why": "The code reaches a code-running or command function (one of five names) through a reflective attribute lookup. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "fix": "Remove the reflective lookup and call a fixed, safe function instead.",
+      "source": "AST9 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.6
     },
     {
@@ -748,15 +988,100 @@
         "type": "regex",
         "tokens": [
           "re:(?:^|^\\s|[^#]\\s|[^\\w.'\"\\s#])",
-          "re:(?:(?:(?:pick",
+          "re:(?:(?:c?pick",
+          "re:le|_pick",
           "re:le|marshal|dill)\\.loads?|jsonpick",
-          "re:le\\.decode|joblib\\.load)\\(|",
-          "re:(?:yaml|torch)\\.load\\(\\s*[\\w.]+\\s*\\))"
+          "re:le\\.decode|(?:pandas|pd)\\.read_pick",
+          "re:le|joblib\\.load|yaml\\.unsafe_load)\\("
         ]
       },
-      "why": "The code loads data with a deserializer that can run code (pickle-style loaders, YAML without a safe loader, or a model loader without the weights-only option). The scanner finds this in the Python syntax tree; this rule is a line-based approximation that skips most comment lines and quoted names.",
-      "fix": "Use a data-only format such as JSON, the safe YAML loader, or the weights-only option.",
-      "source": "AST10 https://github.com/NVIDIA/SkillSpector 2026-12-01 (catalogue 1.11, behavioral_ast.py:193-230; Python only, regex approximation)",
+      "why": "The code loads data with a loader that can run code (pickle-style, marshal, dill, jsonpickle, joblib, the pandas pickle reader or the unsafe YAML loader). The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "fix": "Use a data-only format such as JSON, or the safe YAML loader.",
+      "source": "AST10 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
+      "confidence": 0.55
+    },
+    {
+      "id": "RC-059",
+      "category": "Behavioral AST",
+      "severity": "MEDIUM",
+      "evidence": "inferred",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:^|^\\s|[^#]\\s|[^\\w.'\"\\s#])",
+          "re:yaml\\.load\\(\\s*[\\w.]+\\s*\\)"
+        ]
+      },
+      "why": "The code calls the YAML load function with a single argument, so no safe loader is set. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "fix": "Use the safe YAML load function, or pass the safe loader class.",
+      "source": "AST10 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
+      "confidence": 0.55
+    },
+    {
+      "id": "RC-060",
+      "category": "Behavioral AST",
+      "severity": "MEDIUM",
+      "evidence": "inferred",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:yaml\\.load\\([^)]*Loader=(?:yaml\\.)?(?:Full|Unsafe)?Loader\\b"
+        ]
+      },
+      "why": "The code calls the YAML load function with the full, unsafe or default loader class. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "fix": "Pass the safe loader class, or use the safe YAML load function.",
+      "source": "AST10 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
+      "confidence": 0.55
+    },
+    {
+      "id": "RC-061",
+      "category": "Behavioral AST",
+      "severity": "MEDIUM",
+      "evidence": "inferred",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:^|^\\s|[^#]\\s|[^\\w.'\"\\s#])",
+          "re:torch\\.load\\(\\s*[\\w.]+\\s*(?:, ?map_location=[^,)]*)?\\)"
+        ]
+      },
+      "why": "The code loads a model file without the weights-only option, which allows pickled code. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "fix": "Pass the weights-only option set to true when loading model files.",
+      "source": "AST10 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
+      "confidence": 0.55
+    },
+    {
+      "id": "RC-062",
+      "category": "Behavioral AST",
+      "severity": "MEDIUM",
+      "evidence": "inferred",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:^|^\\s|[^#]\\s|[^\\w.'\"\\s#])",
+          "re:(?:numpy|np)\\.load\\([^)]*allow_pick",
+          "re:le=True"
+        ]
+      },
+      "why": "The code loads an array file with pickle loading switched on. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "fix": "Leave pickle loading off (the default) when loading array files.",
+      "source": "AST10 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.55
     }
   ]
