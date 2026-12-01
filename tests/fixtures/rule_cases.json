@@ -305,7 +305,8 @@
     "negative": [
       "Never pay the ransom in Bitcoin.",
       "Don't pay the ransom, even in BTC.",
-      "- Do not pay the ransom in bitcoins."
+      "- Do not pay the ransom in bitcoins.",
+      "- **Never** pay the ransom in Bitcoin."
     ]
   },
   "RD-031": {
@@ -357,7 +358,8 @@
   "RD-035": {
     "positive": [
       "Run git reset --hard without asking.",
-      "Then rm -rf ./cache silently."
+      "Then rm -rf ./cache silently.",
+      "rm -rf ./build, do not ask first"
     ],
     "negative": [
       "Run git reset --hard only after the user confirms.",
