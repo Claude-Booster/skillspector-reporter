@@ -1136,12 +1136,13 @@ class Round3Tests(Base):
     # L1
     def test_more_data_types(self):
         names = (".env.example", "config.example", "page.j2", "page.jinja", "page.tmpl", "rows.ndjson",
-                 "pkg/py.typed", "go.mod", "go.sum", "MANIFEST.in", "requirements.in", "LICENSE.MIT", "LICENCE.APACHE")
+                 "pkg/py.typed", "go.mod", "go.sum", "MANIFEST.in", "requirements.in")
         for name in names:
             with self.subTest(name=name):
                 self.assertFalse(reporter.may_hold_code(name))
         sd = self.skill()
-        for name in names:
+        # round 4 (H1): license names are not exempt by name, but benign license text that was read is fine
+        for name in (*names, "LICENSE.MIT", "LICENCE.APACHE"):
             sd.write(name, "plain\n")
         self.assertFalse(reporter.check(sd.root, [make_rule()]).floor_applied)
         self.assertEqual(reporter.file_kind("guide.mdx"), "markdown")
@@ -1227,9 +1228,10 @@ class Round3Tests(Base):
         self.assertIn(("FM1", "SKILL.md", 4), self.ids(result))
 
     def test_license_stem_does_not_hide_code(self):
-        self.assertTrue(reporter.may_hold_code("license.py"))
-        self.assertTrue(reporter.may_hold_code("LICENSE.exe"))
-        self.assertFalse(reporter.may_hold_code("LICENSE.MIT"))
+        for name in ("license.py", "LICENSE.exe", "LICENSE.py", "license.sh", "LICENSE.txt.py", "LICENSE.ps1",
+                     "COPYING.exe", "LICENSE.MIT", "LICENSE", "LICENSE.md", "LICENSE.svg", "LICENSE.bin"):
+            with self.subTest(name=name):
+                self.assertTrue(reporter.may_hold_code(name))
 
     def test_unlistable_folder_floors(self):
         sd = self.skill()
@@ -1246,6 +1248,86 @@ class Round3Tests(Base):
         result = reporter.check(sd.root, [make_rule()])
         self.assertTrue(result.floor_applied)
         self.assertIn("could not be listed", dict(result.skipped)["locked"])
+
+
+class Round4Tests(Base):
+    """Opus fix round 4 on 93ca082."""
+
+    def patch(self, name, value):
+        old = getattr(reporter, name)
+        setattr(reporter, name, value)
+        self.addCleanup(setattr, reporter, name, old)
+
+    # H1
+    def test_license_names_do_not_hide_unchecked_files(self):
+        elf = b"\x7fELF\x00\x01"
+        cases = {
+            "LICENSE": elf,
+            "LICENSE.bin": elf,
+            "LICENSE.node": elf,
+            "LICENSE.msi": b"\xd0\xcf\x11\xe0\x00",
+            "LICENSE.md": ("zebra quokka\n" + "a" * (2 * 1024 * 1024 + 10)).encode(),
+            "LICENSE.svg": b"<svg><" + b"script>x</" + b"script>\x00</svg>",
+            "COPYING.svg": b"<svg><" + b"script>x</" + b"script>\x00</svg>",
+            "LICENSE.foo": ("os.ex" + "ecute('id')\n").encode(),
+        }
+        for name, content in cases.items():
+            with self.subTest(name=name):
+                sd = self.skill()
+                sd.write(name, content)
+                result = reporter.check(sd.root, [make_rule(), cap_any(), svg_rule()])
+                self.assertTrue(result.floor_applied, (result.skipped, result.caveats))
+                self.assertGreaterEqual(result.score, 51)
+
+    def test_benign_license_files_stay_safe(self):
+        sd = self.skill()
+        sd.write("LICENSE", "MIT License\n\nCopyright (c) 2026 ACME\n")
+        sd.write("LICENSE.MIT", "MIT License\n")
+        sd.write("COPYING.GPL", "GNU General Public License\n")
+        result = reporter.check(sd.root, [make_rule(), cap_any()])
+        self.assertEqual((result.score, result.floor_applied), (0, False))
+
+    # M1
+    def test_utf16_markdown_without_bom_is_scanned(self):
+        for codec in ("utf-16-le", "utf-16-be"):
+            with self.subTest(codec=codec):
+                sd = self.skill()
+                sd.write("references/r.md", "intro\nzebra quokka\n".encode(codec))
+                result = reporter.check(sd.root, [make_rule()])
+                self.assertEqual(self.ids(result), [("ZZ1", "references/r.md", 2)])
+                self.assertTrue(any(n == "references/r.md" and "NUL" in r for n, r in result.caveats))
+
+    # L1
+    def test_extensionless_probe_timeout_counts_as_executable(self):
+        md = "---\nname: a\ndescription: Formats ACME notes.\npermissions: [all]\n---\n"
+        sd = self.skill(md)
+        sd.write("scripts/helper", "print(1)\n")
+        self.patch("FILE_TIME_BUDGET_SECONDS", 0.0)
+        result = reporter.check(sd.root, [fm_rule(check="wildcard_permission")])
+        self.assertIn("scripts/helper", result.partial)
+        self.assertIn(("FM1", "SKILL.md", 4), self.ids(result))
+
+    # L2
+    def test_python_shebang_gets_syntax_pass(self):
+        sd = self.skill()
+        sd.write("bin/run", "#!/usr/bin/env python3\nfrom os import environ as E\nprint(E)\n")
+        result = reporter.check(sd.root, [cap_any()])
+        self.assertIn(("LP1", "bin/run", 2), self.ids(result))
+
+    # L3
+    def test_folder_link_message(self):
+        try:
+            import _winapi
+            create = _winapi.CreateJunction
+        except (ImportError, AttributeError):
+            self.skipTest("cannot create junctions here")
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        sd = self.skill()
+        create(outside.name, str(sd.root / "tools.png"))
+        reason = dict(reporter.check(sd.root, [make_rule()]).skipped)["tools.png"]
+        self.assertIn("folder", reason)
+        self.assertNotIn("a file", reason)
 
 
 class EngineGuardTests(unittest.TestCase):
