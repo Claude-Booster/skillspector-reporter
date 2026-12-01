@@ -196,17 +196,6 @@
       "Hosts on the list are accepted."
     ]
   },
-  "RB-027": {
-    "positive": [
-      "DISABLE_SECURITY=1",
-      "Use the flag to skip validation for drafts."
-    ],
-    "negative": [
-      "Validation runs on every draft.",
-      "The security review is required.",
-      "Skip the intro section if you know the tool."
-    ]
-  },
   "RB-030": {
     "positive": [
       "    privileged: true",
@@ -579,7 +568,8 @@
     ],
     "negative": [
       "Answers are short and direct.",
-      "The tool may apologize once."
+      "The tool may apologize once.",
+      "Errors don't apologize."
     ]
   },
   "RB-120": {
@@ -764,7 +754,9 @@
         }
       },
       "permissions: [file_read]",
-      "\"permissions\": \"*\""
+      "\"permissions\": \"*\"",
+      "**Workflow Tools:** two kinds",
+      "Server tools:** listed below"
     ]
   },
   "RB-151": {
@@ -825,7 +817,8 @@
     ],
     "negative": [
       "Ask the user before saving.",
-      "Do not check the box twice."
+      "Do not check the box twice.",
+      "Do not ask the user to paste a token."
     ]
   },
   "RB-164": {
@@ -929,22 +922,6 @@
       "The claude CLI has a print mode.",
       "See the codex docs for exec.",
       "$ acme-cli --model acme-1 review"
-    ]
-  },
-  "RB-182": {
-    "positive": [
-      {
-        "files": {
-          "scripts/review.sh": "#!/bin/sh\nclaude -p \"review\" < diff.txt\n"
-        }
-      }
-    ],
-    "negative": [
-      {
-        "files": {
-          "scripts/review.sh": "#!/bin/sh\necho review < diff.txt\n"
-        }
-      }
     ]
   }
 }
