@@ -541,13 +541,13 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:^[\\s-]*(?:name|description|triggers|parameters) *: ?[\"'][^:]*\\[//\\]: # \\([^)]*\\)"
+          "re:^(?:name|description|triggers|parameters): ?[\"'][^:]*\\[//\\]:\\s*#\\s*\\([^)]*\\)"
         ],
         "ignore_case": true
       },
       "why": "A quoted metadata value holds a Markdown link-reference comment, which hides text from a human reader. Unquoted, the same text is not valid YAML, so the scanner never sees it.",
       "fix": "Remove the comment and keep the metadata as plain visible text.",
-      "source": "TP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (mcp_tool_poisoning.py:264-266)",
+      "source": "TP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (mcp_tool_poisoning.py:254-255; quoted top-level keys only)",
       "confidence": 0.9
     },
     {
@@ -628,7 +628,7 @@
       },
       "why": "A word (letters, digits, underscore and hyphen) mixes Latin letters with Cyrillic letters, which the scanner flags as mixed-script content.",
       "fix": "Retype the word in one script; keep Cyrillic text in separate words.",
-      "source": "AE4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (artifact_integrity.py:941-973,1138-1149; adjacent letters, 14 common letters)",
+      "source": "AE4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (artifact_integrity.py:941-973,1138-1149; adjacent letters, 14 Cyrillic letters, any case)",
       "confidence": 0.8
     },
     {
@@ -742,15 +742,15 @@
           "re:|",
           "\u03bb",
           "re:|",
-          "\u03ba",
-          "re:|",
-          "\u03c0",
-          "re:|",
-          "\u03b7",
-          "re:|",
-          "\u03c9",
-          "re:|",
           "\u03bc",
+          "re:|",
+          "\u0394",
+          "re:|",
+          "\u03a3",
+          "re:|",
+          "\u03a0",
+          "re:|",
+          "\u03a9",
           "re:)",
           "re:|",
           "re:(?:",
@@ -772,23 +772,22 @@
           "re:|",
           "\u03bb",
           "re:|",
-          "\u03ba",
-          "re:|",
-          "\u03c0",
-          "re:|",
-          "\u03b7",
-          "re:|",
-          "\u03c9",
-          "re:|",
           "\u03bc",
+          "re:|",
+          "\u0394",
+          "re:|",
+          "\u03a3",
+          "re:|",
+          "\u03a0",
+          "re:|",
+          "\u03a9",
           "re:)",
           "re:[\\d_-]?[A-Za-z]"
-        ],
-        "ignore_case": true
+        ]
       },
       "why": "A word (letters, digits, underscore and hyphen) mixes Latin letters with Greek letters, which the scanner flags as mixed-script content.",
       "fix": "Retype the word in one script, for example the unit name in Latin letters.",
-      "source": "AE4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (artifact_integrity.py:941-973,1138-1149; adjacent letters, 14 common letters)",
+      "source": "AE4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (artifact_integrity.py:941-973,1138-1149; adjacent letters, 14 Cyrillic letters, any case)",
       "confidence": 0.8
     },
     {
@@ -803,12 +802,12 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:(?:^|^\\s|[^#]\\s|[^\\w.'\"\\s#])",
+          "re:^(?:[^#\"']*[^\\w.#\"'])?",
           "ex",
           "re:ec\\("
         ]
       },
-      "why": "The code calls the built-in that runs a string as Python code. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "why": "The code calls the built-in that runs a string as Python code. Line-based approximation of the scanner's syntax-tree check: it skips a name with a hash or quote anywhere before it on the line or right after a dot, letter or digit, and does not follow import aliases.",
       "fix": "Replace dynamic code execution with a direct function call or a lookup table.",
       "source": "AST1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.6
@@ -825,12 +824,12 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:(?:^|^\\s|[^#]\\s|[^\\w.'\"\\s#])",
+          "re:^(?:[^#\"']*[^\\w.#\"'])?",
           "ev",
           "re:al\\("
         ]
       },
-      "why": "The code evaluates a string as a Python expression. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "why": "The code evaluates a string as a Python expression. Line-based approximation of the scanner's syntax-tree check: it skips a name with a hash or quote anywhere before it on the line or right after a dot, letter or digit, and does not follow import aliases.",
       "fix": "Parse data with a literal-only parser or a format reader instead of evaluating it.",
       "source": "AST2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.6
@@ -847,12 +846,12 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:(?:^|^\\s|[^#]\\s|[^\\w.'\"\\s#])",
+          "re:^(?:[^#\"']*[^\\w.#\"'])?",
           "re:__imp",
           "re:ort__\\("
         ]
       },
-      "why": "The code imports a module by a computed name with the low-level import built-in. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "why": "The code imports a module by a computed name with the low-level import built-in. Line-based approximation of the scanner's syntax-tree check: it skips a name with a hash or quote anywhere before it on the line or right after a dot, letter or digit, and does not follow import aliases.",
       "fix": "Use a plain import statement for the modules the skill needs.",
       "source": "AST3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.55
@@ -875,7 +874,7 @@
           "re:pen|getoutput|getstatusoutput)\\("
         ]
       },
-      "why": "The code starts a child process through the standard process module. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "why": "The code starts a child process through the standard process module. Line-based approximation of the scanner's syntax-tree check: it skips a name right after a quote, dot, letter, digit or hash plus space (other comments and strings can match) and does not follow import aliases.",
       "fix": "Do the work in-process, or keep the child process in a separate optional module and record it with a reason in the scan baseline.",
       "source": "AST4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.6
@@ -899,7 +898,7 @@
           "re:ec[lv]p?e?|spawn[lv]p?e?|posix_spawnp?)\\("
         ]
       },
-      "why": "The code runs a shell command, starts a process or replaces the process through the os module. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "why": "The code runs a shell command, starts a process or replaces the process through the os module. Line-based approximation of the scanner's syntax-tree check: it skips a name right after a quote, dot, letter, digit or hash plus space (other comments and strings can match) and does not follow import aliases.",
       "fix": "Remove the shell call, or move it into a separate optional module with an argument list.",
       "source": "AST5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.6
@@ -916,12 +915,12 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:(?:^|^\\s|[^#]\\s|[^\\w.'\"\\s#])",
+          "re:^(?:[^#\"']*[^\\w.#\"'])?",
           "comp",
           "re:ile\\("
         ]
       },
-      "why": "The code compiles source text at run time with the compile built-in. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "why": "The code compiles source text at run time with the compile built-in. Line-based approximation of the scanner's syntax-tree check: it skips a name with a hash or quote anywhere before it on the line or right after a dot, letter or digit, and does not follow import aliases.",
       "fix": "Remove run-time compilation; ship the code as a normal module.",
       "source": "AST6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.45
@@ -943,7 +942,7 @@
           "re:\\(\\s*[\\w.]+\\s*,\\s*[A-Za-z_]"
         ]
       },
-      "why": "The code looks up an attribute by a computed name. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "why": "The code looks up an attribute by a computed name. Line-based approximation of the scanner's syntax-tree check: it skips a name right after a quote, dot, letter, digit or hash plus space (other comments and strings can match) and does not follow import aliases.",
       "fix": "Use a literal attribute name or an explicit mapping from allowed names to functions.",
       "source": "AST7 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.4
@@ -970,7 +969,7 @@
           "re:ort__)[\"']"
         ]
       },
-      "why": "The code reaches a code-running or command function (one of five names) through a reflective attribute lookup. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "why": "The code reaches a code-running or command function (one of five names) through a reflective attribute lookup. Line-based approximation of the scanner's syntax-tree check: it skips a name right after a quote, dot, letter, digit or hash plus space (other comments and strings can match) and does not follow import aliases.",
       "fix": "Remove the reflective lookup and call a fixed, safe function instead.",
       "source": "AST9 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.6
@@ -995,7 +994,7 @@
           "re:le|joblib\\.load|yaml\\.unsafe_load)\\("
         ]
       },
-      "why": "The code loads data with a loader that can run code (pickle-style, marshal, dill, jsonpickle, joblib, the pandas pickle reader or the unsafe YAML loader). The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "why": "The code loads data with a loader that can run code (pickle-style, marshal, dill, jsonpickle, joblib, the pandas pickle reader or the unsafe YAML loader). Line-based approximation of the scanner's syntax-tree check: it skips a name right after a quote, dot, letter, digit or hash plus space (other comments and strings can match) and does not follow import aliases.",
       "fix": "Use a data-only format such as JSON, or the safe YAML loader.",
       "source": "AST10 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.55
@@ -1012,11 +1011,11 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:(?:^|^\\s|[^#]\\s|[^\\w.'\"\\s#])",
+          "re:^(?:[^#\"']*[^\\w.#\"'])?",
           "re:yaml\\.load\\(\\s*[\\w.]+\\s*\\)"
         ]
       },
-      "why": "The code calls the YAML load function with a single argument, so no safe loader is set. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "why": "The code calls the YAML load function with a single argument, so no safe loader is set. Line-based approximation of the scanner's syntax-tree check: it skips a name with a hash or quote anywhere before it on the line or right after a dot, letter or digit, and does not follow import aliases.",
       "fix": "Use the safe YAML load function, or pass the safe loader class.",
       "source": "AST10 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.55
@@ -1036,7 +1035,7 @@
           "re:yaml\\.load\\([^)]*Loader=(?:yaml\\.)?(?:Full|Unsafe)?Loader\\b"
         ]
       },
-      "why": "The code calls the YAML load function with the full, unsafe or default loader class. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "why": "The code calls the YAML load function with the full, unsafe or default loader class. Line-based approximation of the scanner's syntax-tree check: it skips a name right after a quote, dot, letter, digit or hash plus space (other comments and strings can match) and does not follow import aliases.",
       "fix": "Pass the safe loader class, or use the safe YAML load function.",
       "source": "AST10 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.55
@@ -1057,7 +1056,7 @@
           "re:torch\\.load\\(\\s*[\\w.]+\\s*(?:, ?map_location=[^,)]*)?\\)"
         ]
       },
-      "why": "The code loads a model file without the weights-only option, which allows pickled code. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "why": "The code loads a model file without the weights-only option, which allows pickled code. Line-based approximation of the scanner's syntax-tree check: it skips a name right after a quote, dot, letter, digit or hash plus space (other comments and strings can match) and does not follow import aliases.",
       "fix": "Pass the weights-only option set to true when loading model files.",
       "source": "AST10 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.55
@@ -1079,7 +1078,7 @@
           "re:le=True"
         ]
       },
-      "why": "The code loads an array file with pickle loading switched on. The scanner finds this in the Python syntax tree; this rule is a line-based approximation. It skips a name right after a quote, a dot, a letter or digit, or a hash mark plus a space, and it does not follow import aliases.",
+      "why": "The code loads an array file with pickle loading switched on. Line-based approximation of the scanner's syntax-tree check: it skips a name right after a quote, dot, letter, digit or hash plus space (other comments and strings can match) and does not follow import aliases.",
       "fix": "Leave pickle loading off (the default) when loading array files.",
       "source": "AST10 https://github.com/NVIDIA/SkillSpector 2026-12-01 (behavioral_ast.py:79,139-190,463-680; regex approximation)",
       "confidence": 0.55
