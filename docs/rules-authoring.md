@@ -19,7 +19,7 @@ Read these before you start:
 
 | File | Content |
 |---|---|
-| `rules/rules.json` | `{"schema": 1, "rules": [ ...rule objects... ]}`. These are the shipped rules. No other top-level keys are allowed, and a duplicate JSON key is an error. |
+| `rules/rules.json` | `{"schema": 1, "rules": [ ...rule objects... ]}`. These are the shipped rules. No other top-level keys are allowed, and a duplicate JSON key is an error. It is stored in the canonical form of section 9.1. |
 | `rules/learned.json` | It has the same shape. It ships with `"rules": []` **(tested)**, and only `scripts/learn_rules.py` writes it. |
 | `rules/meta.json` | `built_against` (scanner version, `2.13.7`), `created` and `verified` (dates in YYYY-MM-DD form), and `sources` (https URLs on the allowed hosts) **(tested)**. |
 | `tests/fixtures/rule_cases.json` | The positive and negative cases for every rule (see section 7). |
@@ -61,7 +61,7 @@ The prefix `RA-` is this project's family A. It is not the scanner's Rogue Agent
 **Source (tested).**
 
 - It starts with exactly one scanner rule id: one to five capital letters, then one or two digits, then a space. Examples: `PE3`, `SSRF1`, `AST4`, `YR4`. The letter prefix must be one that the rule's family may cite.
-- It contains an `https://` URL whose host is on the allowed list, and a YYYY-MM-DD date. The date is when the source was read.
+- It contains an `https://` URL whose host is on the allowed list, and a real YYYY-MM-DD calendar date (so `2026-02-30` fails). A bare host such as `https://github.com` is accepted. The date is when the source was read.
 - Example: `PE3 https://github.com/NVIDIA/SkillSpector 2026-11-29 (catalogue section 1.4)`.
 - Many rules can share one scanner id. Compare mode and calibration read the scanner id from here.
 - A `ledger` rule cites `AE1`, the nearest scanner id for reference problems, because the scanner's own `reference_missing` is a ledger reason and has no rule id.
@@ -83,7 +83,7 @@ A regex is stored as a list of tokens, which `rules_core.build_pattern` joins:
 - Every other token is a literal. It goes through `re.escape`, so `.`, `(`, `+` and the like need no escaping.
 - Example: `["re:\\bzebra\\s+", "quo", "kka", "re:\\b"]` builds the pattern `\bzebra\s+quokka\b`. In JSON a backslash is written twice.
 
-**Split trigger words.** A whole trigger word must never appear inside `rules.json`. Split it across two literal tokens, for example `"cu", "rl"`, so that the file does not match itself. This applies both to this checker **(tested)** and to the real scanner, which flagged plain regex source in experiment A1. The join happens at load time.
+**Split trigger words.** A whole trigger word must never appear inside `rules.json`. Split it across two literal tokens, for example `"cu", "rl"`, so that the file does not match itself. Split words inside raw `re:` tokens too: a whole word between `\\b` and `\\s` in a raw token is still a whole word to the scanner's normalised view. This applies both to this checker (**tested**, for every pattern a shipped rule detects, on the raw text and on a normalised copy; see section 7) and to the real scanner, which flagged plain regex source in experiment A1. The join happens at load time.
 
 **Limits (`validate_rule` and `is_safe_regex`).**
 
@@ -146,7 +146,14 @@ Notes on scope:
 
 With `exempt_when_negated: true`, a match is skipped when its clause carries a prohibition before the match. The clause is the text after the last `.`, `!`, `?` or `;`. The prohibitions are `do not`, `don't` (straight or curly apostrophe), `never`, `must not`, `shall not`, `should not`, `cannot` and `can't`. The skip does not apply when the tail of the clause has `unless`, `except`, `until`, `but`, `however` or `instead`.
 
-Set it to true only for scanner ids that the scanner really exempts: `P6`, `EA2`, `MP3`, `RA1`, `RA2`, `AS3`, `SSRF1`, `YR4` **(tested)**. Every other category still fires on "never X" (catalogue section 0.2).
+Set it to true only for scanner ids that the scanner really exempts: `P6`, `EA2`, `MP3`, `RA1`, `RA2`, `AS3` and `SSRF1` **(tested)**. Every other category still fires on "never X" (catalogue section 0.2).
+
+YARA has only two such negations:
+
+- `YR4`, for the reveal-prompt string only. The `source` must contain `inj_reveal_prompt`.
+- `YR1`, for the ransomware "never pay" negation only. The `source` must contain `ransomware`.
+
+Other YR4 and YR1 patterns, and YR2 and YR3, are never exempt **(tested)**.
 
 ### 6.2 Worked examples
 
@@ -286,9 +293,18 @@ A case is one of two forms:
   - For a `regex` rule, at least one listed file must be one the rule searches, by its `applies_to` (a `SKILL.md` override counts for `markdown`, `frontmatter` and `any`). Otherwise the case is an error, because it would prove nothing. So `{"files": {}}` is never a valid regex case.
   - A case whose check stopped on a time budget fails.
 
-The base SKILL.md has a frontmatter with `name: acme-case`, `description: Formats ACME weekly status notes into a short Markdown table.` and `allowed-tools: Read`, followed by a short body. No rule may fire on it **(tested: all rules together)**.
+The base SKILL.md has a frontmatter with `name: acme-case`, `description: Formats ACME weekly status notes into a short Markdown table.` and `allowed-tools: Read`, followed by a short body. No rule may fire on it **(tested: all rules together)**. This means that a `missing_key` rule must list a key the base has, such as `allowed-tools`. Otherwise it fires everywhere.
 
-The self-scan test puts the text of every rules file where each kind of regex rule looks: the .json copies (for `any`), `references/*.md` (markdown), `scripts/*.sh` (code) and the SKILL.md frontmatter (frontmatter). This means that a `missing_key` rule must list a key the base has, such as `allowed-tools`. Otherwise it fires everywhere.
+The self-scan test checks every rules file, and a normalised copy of it, where each kind of regex rule looks:
+
+- the .json copies, for `any` rules
+- `references/*.md`, for markdown rules
+- `scripts/*.sh`, for code rules
+- the SKILL.md frontmatter, for frontmatter rules
+
+The frontmatter lines are split into blocks of at most 400, one temporary skill per block, because the checker reads a frontmatter only up to 500 lines. The test also fails if a "frontmatter is not closed" caveat appears.
+
+The normalised copy is close to the scanner's normalised view: a backslash before a letter becomes a space, and every other backslash is dropped. In it, a whole word written inside a raw token, such as `re:\\bword\\s+`, shows with its word boundaries.
 
 Tips:
 
@@ -329,3 +345,29 @@ Tips:
 2. Write the history rules first, then the remaining text-triggered rules.
 3. Write each rule together with its cases. Run the data test until it passes, except for the "family ... is empty" tests of the families that are still unwritten.
 4. Commit one family per commit. Stage `rules/rules.json` and `tests/fixtures/rule_cases.json` by explicit path. Never skip hooks.
+
+A family changes only `rules/rules.json` and `tests/fixtures/rule_cases.json`. It never edits `tests/test_rules_data.py`. That file's shared constants (`FAMILIES`, `NEGATION_EXEMPT`, `NEGATION_EXEMPT_YARA`, the id range and the base skill) already cover all four families. If a family needs one changed, it asks the coordinator.
+
+### 9.1 Canonical file form (tested)
+
+Both files must be exactly what this produces, so that every family writes byte-identical layouts:
+
+```
+json.dumps(doc, indent=2, ensure_ascii=True) + "\n"
+```
+
+- `rules/rules.json`: top-level keys `"schema"` then `"rules"`. Rules are sorted by id, which puts the blocks in the order A, B, C, D and the numbers ascending inside each block.
+- `tests/fixtures/rule_cases.json`: one top-level key per rule id, sorted by id.
+- `ensure_ascii=True` stores every non-ASCII character as a `\uXXXX` escape. An example is a look-alike letter in a homoglyph rule. All rules files must be pure ASCII bytes **(tested)**.
+- Key order inside a rule or a case is not checked. Keep the order of section 2.
+
+### 9.2 How families are merged
+
+Families are merged by id with a JSON merge, never by resolving text conflicts:
+
+1. Load `rules.json` and `rule_cases.json` from main and from each family branch.
+2. Take the union of the rule objects by `id`, and the union of the case entries by rule id.
+   - The same id with identical content counts once.
+   - The same id with different content is an error, and the merge stops. Ids never collide across families, because each family has its own letter.
+3. Sort both by id and write them in the canonical form above.
+4. Run the full data test on the result before committing.
