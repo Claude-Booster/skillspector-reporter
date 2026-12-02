@@ -90,7 +90,8 @@ These still fire on whole-repo scans. They were accepted with a reason in the ba
 
 ## 3. Notes for rule authors
 
-- Recall targets (calibration gate): H1, H3-H11, H13-H19 are text, frontmatter or capability findings. The engine should predict them. H20 is a caveat only. H21 is filesystem state. H22-H26 are semantic and belong in the rubric, as family E.
+- Recall targets (calibration gate): H1, H4-H11, H13-H19 are text, frontmatter or capability findings. The engine should predict them. H20 is a caveat only. H21 is filesystem state. H22-H26 are semantic and belong in the rubric, as family E.
+- H3 does not reproduce in scanner 2.13.7, so it is not a recall target. The scanner's analyze() does not flag the bare desktop-client config file name: AS2's alternation for it only appears inside open, Path, cat or MCP contexts. Keep H3 as a shape only.
 - The scanner also matches a normalised view, with markup, spacing and backslashes stripped (N1 0.1, N2). A trigger stays a trigger inside backticks, bold text or an escaped regex.
 - Rule ids inferred from the catalogue, not from a scan report: H6, H11, H14, H18, H21, H22, H23. Rules for them ship as `inferred`, unless the scanner source is read.
 - No rule id is recorded or inferable for H12, H13, H15, H24, H25 and H26. Use these only as shapes for mocks and the rubric.
