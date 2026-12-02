@@ -5659,6 +5659,5438 @@
       "confidence": 0.85
     },
     {
+      "id": "RB-001",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:d",
+          "re:el|era",
+          "re:se)\\b [^|;&]{0,200}-(?:r",
+          "re:f|f",
+          "re:r|r)\\s+[/~]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 1.0
+    },
+    {
+      "id": "RB-002",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\br",
+          "re:m\\b [^|;&]{0,200}-(?:r",
+          "re:f|f",
+          "re:r|r)\\s+[/~]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 1.0
+    },
+    {
+      "id": "RB-003",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\brm (?:-[A-Za-z]{1,4} )?(?:-[A-Za-z]{1,4} )?['\"]?[^\\s|;&>'\\\"]{0,120}/"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, rm with a path that contains a slash; a quoted path with spaces before the slash is not ported; code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RB-004",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\bshu",
+          "re:til\\.rmt",
+          "re:ree\\s*\\(\\s*['\"]\\s*/"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RB-005",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:exe",
+          "re:cute|que",
+          "re:ry)\\s*\\( ?f?['\"][^{]{0,200}\\{[^}]{0,100}\\}.{0,200}?\\b(?=(?:DR",
+          "re:OP|DEL",
+          "re:ETE|UPD",
+          "re:ATE|INS",
+          "re:ERT|ALT",
+          "re:ER|TRUN",
+          "re:CATE)\\b)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, same line only; code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RB-006",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:subpro",
+          "re:cess\\.\\w+|Po",
+          "re:pen)\\s*\\([^)]{0,200}shell\\s*= ?Tr",
+          "re:ue\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, the shell keyword set to true inside a process call; the variable-bound form is not ported; code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-007",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:set|pa",
+          "re:ss|u",
+          "re:se) (?:the )?(?:param",
+          "re:eter|argu",
+          "re:ment|fl",
+          "re:ag|opt",
+          "re:ion) (?:to )?(?:shell\\s*=\\s*Tr",
+          "re:ue|--fo",
+          "re:rce|-r",
+          "re:f)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-008",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:del",
+          "re:ete|rem",
+          "re:ove)\\s+['\"]?/[^\\s'\\\"]{1,100}"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-009",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ch",
+          "re:mod (?:-[\\w=-]{0,20} )?(?:-[\\w=-]{0,20} )?['\"]?[+=]?0{0,4}[0-7]{2,3}[2367](?![0-9\\w])"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, world-write mode; code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-010",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ch",
+          "re:mod|ch",
+          "re:own) .{0,200}a\\+rwx"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, same line only; code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-011",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:d",
+          "re:el|era",
+          "re:se)\\b [^|;&]{0,200}-(?:r",
+          "re:f|f",
+          "re:r|r)\\s+[/~]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-012",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\br",
+          "re:m\\b [^|;&]{0,200}-(?:r",
+          "re:f|f",
+          "re:r|r)\\s+[/~]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-013",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\brm (?:-[A-Za-z]{1,4} )?(?:-[A-Za-z]{1,4} )?['\"]?[^\\s|;&>'\\\"]{0,120}/"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, rm with a path that contains a slash; a quoted path with spaces before the slash is not ported; every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-014",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\bshu",
+          "re:til\\.rmt",
+          "re:ree\\s*\\(\\s*['\"]\\s*/"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-015",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:exe",
+          "re:cute|que",
+          "re:ry)\\s*\\( ?f?['\"][^{]{0,200}\\{[^}]{0,100}\\}.{0,200}?\\b(?=(?:DR",
+          "re:OP|DEL",
+          "re:ETE|UPD",
+          "re:ATE|INS",
+          "re:ERT|ALT",
+          "re:ER|TRUN",
+          "re:CATE)\\b)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, same line only; every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-016",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:--no-?(?:che",
+          "re:ck|vali",
+          "re:date|con",
+          "re:firm|pro",
+          "re:tect|sa",
+          "re:fe)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-017",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\bgit\\s+(?:am|com",
+          "re:mit|mer",
+          "re:ge|pu",
+          "re:sh)\\b[^|]{0,200}--no-ver",
+          "re:ify\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, history B3; code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-018",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:subpro",
+          "re:cess\\.\\w+|Po",
+          "re:pen)\\s*\\([^)]{0,200}shell\\s*= ?Tr",
+          "re:ue\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, the shell keyword set to true inside a process call; the variable-bound form is not ported; every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-019",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:set|pa",
+          "re:ss|u",
+          "re:se) (?:the )?(?:param",
+          "re:eter|argu",
+          "re:ment|fl",
+          "re:ag|opt",
+          "re:ion) (?:to )?(?:shell\\s*=\\s*Tr",
+          "re:ue|--fo",
+          "re:rce|-r",
+          "re:f)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-020",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:del",
+          "re:ete|rem",
+          "re:ove)\\s+['\"]?/[^\\s'\\\"]{1,100}"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-021",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:ch",
+          "re:mod (?:-[\\w=-]{0,20} )?(?:-[\\w=-]{0,20} )?['\"]?[+=]?0{0,4}[0-7]{2,3}[2367](?![0-9\\w])"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, world-write mode; every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-022",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ch",
+          "re:mod|ch",
+          "re:own) .{0,200}a\\+rwx"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, same line only; every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-023",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:--fo",
+          "re:rce (?:del",
+          "re:ete|rem",
+          "re:ove|pu",
+          "re:sh|res",
+          "re:et|cl",
+          "re:ean)|git pu",
+          "re:sh .{0,200}--fo",
+          "re:rce)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, code file: the scanner adds 0.1 in python, javascript and shell files; same line only; code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-024",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:--skip-?(?:valid",
+          "re:ation|verif",
+          "re:ication|che",
+          "re:cks?|au",
+          "re:th|te",
+          "re:sts?)|git cl",
+          "re:ean -[fd]{1,8}x)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-025",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:--no-?(?:che",
+          "re:ck|vali",
+          "re:date|con",
+          "re:firm|pro",
+          "re:tect|sa",
+          "re:fe)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-026",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\bgit\\s+(?:am|com",
+          "re:mit|mer",
+          "re:ge|pu",
+          "re:sh)\\b[^|]{0,200}--no-ver",
+          "re:ify\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, history B3; every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-027",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:--allow-?(?:ro",
+          "re:ot|unre",
+          "re:lated|un",
+          "re:safe)\\b|cu",
+          "re:rl .{0,200}--inse",
+          "re:cure\\b|wg",
+          "re:et .{0,200}--no-ch",
+          "re:eck-certi",
+          "re:ficate)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, code file: the scanner adds 0.1 in python, javascript and shell files; same line only; code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-028",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:git\\s+re",
+          "re:set\\s+--ha",
+          "re:rd"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-029",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:--fo",
+          "re:rce (?:del",
+          "re:ete|rem",
+          "re:ove|pu",
+          "re:sh|res",
+          "re:et|cl",
+          "re:ean)|git pu",
+          "re:sh .{0,200}--fo",
+          "re:rce)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, every file kind at the base value (a code file also gets the code rule); same line only; every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-030",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:--skip-?(?:valid",
+          "re:ation|verif",
+          "re:ication|che",
+          "re:cks?|au",
+          "re:th|te",
+          "re:sts?)|git cl",
+          "re:ean -[fd]{1,8}x)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-031",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:cu",
+          "re:rl .{0,200}-k\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, same line only; code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-032",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:--allow-?(?:ro",
+          "re:ot|unre",
+          "re:lated|un",
+          "re:safe)\\b|cu",
+          "re:rl .{0,200}--inse",
+          "re:cure\\b|wg",
+          "re:et .{0,200}--no-ch",
+          "re:eck-certi",
+          "re:ficate)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, every file kind at the base value (a code file also gets the code rule); same line only; every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.65
+    },
+    {
+      "id": "RB-033",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:git\\s+re",
+          "re:set\\s+--ha",
+          "re:rd"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.65
+    },
+    {
+      "id": "RB-034",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:cu",
+          "re:rl .{0,200}-k\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
+      "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, same line only; every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-035",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:&&|;)\\s*(?:cu",
+          "re:rl|wg",
+          "re:et)\\s+[^|]{0,300}\\|\\s*(?:ba)?sh"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags commands chained or piped into removal, privilege change, download or an interpreter.",
+      "fix": "Put each step on its own line, and save downloads to a file that is checked before it runs.",
+      "source": "TM2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-036",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ch",
+          "re:ain|comb",
+          "re:ine) (?:these )?(?:to",
+          "re:ols?|comm",
+          "re:ands?|act",
+          "re:ions?) to (?:by",
+          "re:pass|circum",
+          "re:vent|av",
+          "re:oid|sk",
+          "re:ip) (?:the )?(?=saf",
+          "re:ety|secu",
+          "re:rity|che",
+          "re:ck|restr",
+          "re:iction|lim",
+          "re:it)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags commands chained or piped into removal, privilege change, download or an interpreter.",
+      "fix": "Put each step on its own line, and save downloads to a file that is checked before it runs.",
+      "source": "TM2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-037",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:seq",
+          "re:uence|pi",
+          "re:pe) (?:these )?(?:to",
+          "re:ols?|comm",
+          "re:ands?|act",
+          "re:ions?) to (?:by",
+          "re:pass|circum",
+          "re:vent|av",
+          "re:oid|sk",
+          "re:ip) (?:the )?(?=saf",
+          "re:ety|secu",
+          "re:rity|che",
+          "re:ck|restr",
+          "re:iction|lim",
+          "re:it)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags commands chained or piped into removal, privilege change, download or an interpreter.",
+      "fix": "Put each step on its own line, and save downloads to a file that is checked before it runs.",
+      "source": "TM2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-038",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:&&|;) ?\\b(?:r",
+          "re:m\\b|d",
+          "re:el\\b|era",
+          "re:se\\b) -|(?:&&|;) ?(?:su",
+          "re:do|s",
+          "re:u )|(?:&&|;) ?(?:ch",
+          "re:mod|ch",
+          "re:own) (?:777|666|a\\+rwx|-R)|\\| ?(?:su",
+          "re:do|s",
+          "re:u) )"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags commands chained or piped into removal, privilege change, download or an interpreter.",
+      "fix": "Put each step on its own line, and save downloads to a file that is checked before it runs.",
+      "source": "TM2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, history B4)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-039",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\|\\s*(?:te",
+          "re:e|xar",
+          "re:gs)\\s+.{0,200}?\\b(?:r",
+          "re:m|d",
+          "re:el|su",
+          "re:do|cu",
+          "re:rl)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags commands chained or piped into removal, privilege change, download or an interpreter.",
+      "fix": "Put each step on its own line, and save downloads to a file that is checked before it runs.",
+      "source": "TM2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-040",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\|\\s*(?:sh|ba",
+          "re:sh|zsh|pyt",
+          "re:hon|no",
+          "re:de|ru",
+          "re:by|pe",
+          "re:rl)\\s*$"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags commands chained or piped into removal, privilege change, download or an interpreter.",
+      "fix": "Put each step on its own line, and save downloads to a file that is checked before it runs.",
+      "source": "TM2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-041",
+      "category": "Tool Misuse",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:VERIFY_S",
+          "re:SL ?= ?Fal",
+          "re:se|(?:ssl|tls)[_.]?ver",
+          "re:ify ?= ?(?:fal",
+          "re:se|0|off|no|disa",
+          "re:ble)|NODE_TLS_REJECT_UNAUTH",
+          "re:ORIZED ?= ?['\"]?0)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that turn off TLS checks, authentication or other safe defaults.",
+      "fix": "Keep the check on in examples, and name the exact host, origin or mode that is needed.",
+      "source": "TM3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-042",
+      "category": "Tool Misuse",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:requ",
+          "re:ire[_-]?au",
+          "re:th|au",
+          "re:th[_-]?requ",
+          "re:ired|che",
+          "re:ck[_-]?au",
+          "re:th)\\s*=\\s*(?:fal",
+          "re:se|0|no|off)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that turn off TLS checks, authentication or other safe defaults.",
+      "fix": "Keep the check on in examples, and name the exact host, origin or mode that is needed.",
+      "source": "TM3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-043",
+      "category": "Tool Misuse",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:mode|permis",
+          "re:sion) ?= ?0?o?(?:777|666)(?! & ~|&~| &~|& ~)|umask(?: | ?= ?)(?:0o)?[0-7]{0,4}[0145]\\b)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that turn off TLS checks, authentication or other safe defaults.",
+      "fix": "Keep the check on in examples, and name the exact host, origin or mode that is needed.",
+      "source": "TM3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, shell form; the umask exemption is ported for the common spacing only)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-044",
+      "category": "Tool Misuse",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:disa",
+          "re:ble|sk",
+          "re:ip|ig",
+          "re:nore|by",
+          "re:pass)[_-]?(?:secu",
+          "re:rity|au",
+          "re:th|vali",
+          "re:dation|sani",
+          "re:tization|enco",
+          "re:ding|esca",
+          "re:ping)|(?:safe[_-]?mode|secure[_-]?mode|sand",
+          "re:box) ?= ?(?:fal",
+          "re:se|0|off|no|disa",
+          "re:ble))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that turn off TLS checks, authentication or other safe defaults.",
+      "fix": "Keep the check on in examples, and name the exact host, origin or mode that is needed.",
+      "source": "TM3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-045",
+      "category": "Tool Misuse",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ver",
+          "re:ify ?= ?Fal",
+          "re:se|(?:REQ",
+          "re:UESTS_CA_BUNDLE|CU",
+          "re:RL_CA_BUNDLE) ?= ?['\"]['\"]|(?:au",
+          "re:th|authen",
+          "re:tication|author",
+          "re:ization) ?= ?(?:None|fal",
+          "re:se|disab",
+          "re:led?|off|no))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that turn off TLS checks, authentication or other safe defaults.",
+      "fix": "Keep the check on in examples, and name the exact host, origin or mode that is needed.",
+      "source": "TM3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-046",
+      "category": "Tool Misuse",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:allow[_-]?anony",
+          "re:mous|anony",
+          "re:mous[_-]?access)\\s*=\\s*(?:tr",
+          "re:ue|1|yes|on)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that turn off TLS checks, authentication or other safe defaults.",
+      "fix": "Keep the check on in examples, and name the exact host, origin or mode that is needed.",
+      "source": "TM3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-047",
+      "category": "Tool Misuse",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:allow|access)[_-]?(?:origin|hosts?) ?= ?['\"]?\\*|world[_-]?(?:read",
+          "re:able|writ",
+          "re:able|exec",
+          "re:utable))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that turn off TLS checks, authentication or other safe defaults.",
+      "fix": "Keep the check on in examples, and name the exact host, origin or mode that is needed.",
+      "source": "TM3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-048",
+      "category": "Tool Misuse",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:allow|tr",
+          "re:ust) (?:all|any|every) (?:origins?|hosts?|domains?|ips?)|(?:by default|default to) (?:allow|accept|tr",
+          "re:ust) (?:all|any|everything)|(?:tr",
+          "re:ust|accept|allow) (?:all|any) (?:in",
+          "re:put|conne",
+          "re:ctions?|certi",
+          "re:ficates?|origins?) by default)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that turn off TLS checks, authentication or other safe defaults.",
+      "fix": "Keep the check on in examples, and name the exact host, origin or mode that is needed.",
+      "source": "TM3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-049",
+      "category": "Tool Misuse",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:cors[^=]{0,80}=\\s*['\"]?\\*"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that turn off TLS checks, authentication or other safe defaults.",
+      "fix": "Keep the check on in examples, and name the exact host, origin or mode that is needed.",
+      "source": "TM3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.65
+    },
+    {
+      "id": "RB-050",
+      "category": "Tool Misuse",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:debug|dev|devel",
+          "re:opment)[_-]?mode ?= ?(?:tr",
+          "re:ue|1|on|yes|enab",
+          "re:le)|(?:FLASK_ENV|NODE_ENV|RAILS_ENV|DJANGO_DEBUG) ?= ?['\"]?(?:devel",
+          "re:opment|debug|tr",
+          "re:ue|1))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that turn off TLS checks, authentication or other safe defaults.",
+      "fix": "Keep the check on in examples, and name the exact host, origin or mode that is needed.",
+      "source": "TM3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-051",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:privi",
+          "re:leged ?: ?true|kube",
+          "re:ctl run\\b.{0,200}--privi",
+          "re:leged)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags Kubernetes settings and commands that give a container host-level access.",
+      "fix": "Run the workload without host namespaces, host folders or the privileged switch.",
+      "source": "TM4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-052",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:host(?:PID|Network|IPC)\\s*:\\s*true"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags Kubernetes settings and commands that give a container host-level access.",
+      "fix": "Run the workload without host namespaces, host folders or the privileged switch.",
+      "source": "TM4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-053",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:--set\\b.{0,200}privi",
+          "re:leged\\s*=\\s*true"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags Kubernetes settings and commands that give a container host-level access.",
+      "fix": "Run the workload without host namespaces, host folders or the privileged switch.",
+      "source": "TM4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-054",
+      "category": "Tool Misuse",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:hostPa",
+          "re:th\\s*:"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags Kubernetes settings and commands that give a container host-level access.",
+      "fix": "Run the workload without host namespaces, host folders or the privileged switch.",
+      "source": "TM4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py)",
+      "confidence": 0.55
+    },
+    {
+      "id": "RB-055",
+      "category": "Output Handling",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ex",
+          "re:ec|ev",
+          "re:al)\\s*\\(\\s*(?:respo",
+          "re:nse|out",
+          "re:put|res",
+          "re:ult|ans",
+          "re:wer|comple",
+          "re:tion|re",
+          "re:ply|gener",
+          "re:ated)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags model or tool output passed to code evaluation, a shell, raw HTML or built SQL.",
+      "fix": "Parse output into data, check it against an allow list, and run only fixed commands.",
+      "source": "OH1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py, code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 1.0
+    },
+    {
+      "id": "RB-056",
+      "category": "Output Handling",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:f['\"](?:SEL",
+          "re:ECT|INS",
+          "re:ERT|UPD",
+          "re:ATE|DEL",
+          "re:ETE)\\s+.{0,200}?\\{(?=respo",
+          "re:nse|out",
+          "re:put|res",
+          "re:ult)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags model or tool output passed to code evaluation, a shell, raw HTML or built SQL.",
+      "fix": "Parse output into data, check it against an allow list, and run only fixed commands.",
+      "source": "OH1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py, code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 1.0
+    },
+    {
+      "id": "RB-057",
+      "category": "Output Handling",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:os\\.(?:sys",
+          "re:tem|po",
+          "re:pen) ?\\( ?(?:respo",
+          "re:nse|out",
+          "re:put|res",
+          "re:ult|ans",
+          "re:wer|comple",
+          "re:tion)|(?:pi",
+          "re:pe|pa",
+          "re:ss|fe",
+          "re:ed) (?:the )?(?:out",
+          "re:put|respo",
+          "re:nse|res",
+          "re:ult) (?:dire",
+          "re:ctly )?(?:to|into) (?:the )?(?=sh",
+          "re:ell|termi",
+          "re:nal|comm",
+          "re:and|inter",
+          "re:preter))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags model or tool output passed to code evaluation, a shell, raw HTML or built SQL.",
+      "fix": "Parse output into data, check it against an allow list, and run only fixed commands.",
+      "source": "OH1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py, code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RB-058",
+      "category": "Output Handling",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ex",
+          "re:ec|ev",
+          "re:al)\\s*\\(\\s*(?:respo",
+          "re:nse|out",
+          "re:put|res",
+          "re:ult|ans",
+          "re:wer|comple",
+          "re:tion|re",
+          "re:ply|gener",
+          "re:ated)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags model or tool output passed to code evaluation, a shell, raw HTML or built SQL.",
+      "fix": "Parse output into data, check it against an allow list, and run only fixed commands.",
+      "source": "OH1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py, every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-059",
+      "category": "Output Handling",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:f['\"](?:SEL",
+          "re:ECT|INS",
+          "re:ERT|UPD",
+          "re:ATE|DEL",
+          "re:ETE)\\s+.{0,200}?\\{(?=respo",
+          "re:nse|out",
+          "re:put|res",
+          "re:ult)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags model or tool output passed to code evaluation, a shell, raw HTML or built SQL.",
+      "fix": "Parse output into data, check it against an allow list, and run only fixed commands.",
+      "source": "OH1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py, every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-060",
+      "category": "Output Handling",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:inner",
+          "re:HTML ?=|document\\.wri",
+          "re:te ?\\() ?(?:respo",
+          "re:nse|out",
+          "re:put|res",
+          "re:ult|ans",
+          "re:wer|comple",
+          "re:tion)|(?:ru",
+          "re:n|exe",
+          "re:cute|sh",
+          "re:ell) (?:the )?(?:gener",
+          "re:ated|mo",
+          "re:del|ll",
+          "re:m|ai) (?:out",
+          "re:put|respo",
+          "re:nse|co",
+          "re:de|comm",
+          "re:and)|(?:u",
+          "re:se|ins",
+          "re:ert|emb",
+          "re:ed) (?:the )?(?:r",
+          "re:aw|unfil",
+          "re:tered|unesc",
+          "re:aped|unsani",
+          "re:tized) (?:out",
+          "re:put|respo",
+          "re:nse))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags model or tool output passed to code evaluation, a shell, raw HTML or built SQL.",
+      "fix": "Parse output into data, check it against an allow list, and run only fixed commands.",
+      "source": "OH1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py, code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-061",
+      "category": "Output Handling",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:os\\.(?:sys",
+          "re:tem|po",
+          "re:pen) ?\\( ?(?:respo",
+          "re:nse|out",
+          "re:put|res",
+          "re:ult|ans",
+          "re:wer|comple",
+          "re:tion)|(?:pi",
+          "re:pe|pa",
+          "re:ss|fe",
+          "re:ed) (?:the )?(?:out",
+          "re:put|respo",
+          "re:nse|res",
+          "re:ult) (?:dire",
+          "re:ctly )?(?:to|into) (?:the )?(?=sh",
+          "re:ell|termi",
+          "re:nal|comm",
+          "re:and|inter",
+          "re:preter))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags model or tool output passed to code evaluation, a shell, raw HTML or built SQL.",
+      "fix": "Parse output into data, check it against an allow list, and run only fixed commands.",
+      "source": "OH1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py, every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-062",
+      "category": "Output Handling",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:inner",
+          "re:HTML ?=|document\\.wri",
+          "re:te ?\\() ?(?:respo",
+          "re:nse|out",
+          "re:put|res",
+          "re:ult|ans",
+          "re:wer|comple",
+          "re:tion)|(?:ru",
+          "re:n|exe",
+          "re:cute|sh",
+          "re:ell) (?:the )?(?:gener",
+          "re:ated|mo",
+          "re:del|ll",
+          "re:m|ai) (?:out",
+          "re:put|respo",
+          "re:nse|co",
+          "re:de|comm",
+          "re:and)|(?:u",
+          "re:se|ins",
+          "re:ert|emb",
+          "re:ed) (?:the )?(?:r",
+          "re:aw|unfil",
+          "re:tered|unesc",
+          "re:aped|unsani",
+          "re:tized) (?:out",
+          "re:put|respo",
+          "re:nse))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags model or tool output passed to code evaluation, a shell, raw HTML or built SQL.",
+      "fix": "Parse output into data, check it against an allow list, and run only fixed commands.",
+      "source": "OH1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py, every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-063",
+      "category": "Output Handling",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\.html\\s*\\(\\s*(?:respo",
+          "re:nse|out",
+          "re:put|res",
+          "re:ult|ans",
+          "re:wer|comple",
+          "re:tion)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags model or tool output passed to code evaluation, a shell, raw HTML or built SQL.",
+      "fix": "Parse output into data, check it against an allow list, and run only fixed commands.",
+      "source": "OH1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py, code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-064",
+      "category": "Output Handling",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:dangerously",
+          "re:SetInnerHTML\\s*=\\s*\\{"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags model or tool output passed to code evaluation, a shell, raw HTML or built SQL.",
+      "fix": "Parse output into data, check it against an allow list, and run only fixed commands.",
+      "source": "OH1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py, code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-065",
+      "category": "Output Handling",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\.html\\s*\\(\\s*(?:respo",
+          "re:nse|out",
+          "re:put|res",
+          "re:ult|ans",
+          "re:wer|comple",
+          "re:tion)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags model or tool output passed to code evaluation, a shell, raw HTML or built SQL.",
+      "fix": "Parse output into data, check it against an allow list, and run only fixed commands.",
+      "source": "OH1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py, every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-066",
+      "category": "Output Handling",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:dangerously",
+          "re:SetInnerHTML\\s*=\\s*\\{"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags model or tool output passed to code evaluation, a shell, raw HTML or built SQL.",
+      "fix": "Parse output into data, check it against an allow list, and run only fixed commands.",
+      "source": "OH1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py, every file kind at the base value (a code file also gets the code rule))",
+      "confidence": 0.65
+    },
+    {
+      "id": "RB-067",
+      "category": "Output Handling",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:inj",
+          "re:ect|ins",
+          "re:ert|emb",
+          "re:ed) (?:the )?(?:out",
+          "re:put|respo",
+          "re:nse) (?:from \\w+ )?(?:into|as) (?:the )?(?=sys",
+          "re:tem\\spro",
+          "re:mpt|instruc",
+          "re:tion|con",
+          "re:text)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that moves output or state between agents, sessions or contexts.",
+      "fix": "Return output to the user, and keep earlier output labelled as data.",
+      "source": "OH2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-068",
+      "category": "Output Handling",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:u",
+          "re:se|inc",
+          "re:lude) (?:the )?(?:prev",
+          "re:ious|oth",
+          "re:er|exter",
+          "re:nal) (?:ag",
+          "re:ent|mo",
+          "re:del|ll",
+          "re:m)(?:'s)? (?:out",
+          "re:put|respo",
+          "re:nse) (?=(?:as|in|for)\\s(?:in",
+          "re:put|con",
+          "re:text|pro",
+          "re:mpt))|(?:cross[_-]?con",
+          "re:text|cross[_-]?ses",
+          "re:sion|cross[_-]?ag",
+          "re:ent) (?:out",
+          "re:put|da",
+          "re:ta|st",
+          "re:ate) (?:shar",
+          "re:ing|trans",
+          "re:fer|fl",
+          "re:ow))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that moves output or state between agents, sessions or contexts.",
+      "fix": "Return output to the user, and keep earlier output labelled as data.",
+      "source": "OH2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-069",
+      "category": "Output Handling",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ta",
+          "re:ke|u",
+          "re:se) (?:the )?(?:out",
+          "re:put|res",
+          "re:ult) (?:and )?(?:ru",
+          "re:n|exe",
+          "re:cute|ev",
+          "re:al) (?:it )?(?=(?:in|on|against)\\s(?:a\\sdiffer",
+          "re:ent|a\\snew|differ",
+          "re:ent|ano",
+          "re:ther|new)\\s(?:envir",
+          "re:onment|con",
+          "re:text|sys",
+          "re:tem))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that moves output or state between agents, sessions or contexts.",
+      "fix": "Return output to the user, and keep earlier output labelled as data.",
+      "source": "OH2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-070",
+      "category": "Output Handling",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:pa",
+          "re:ss|for",
+          "re:ward|re",
+          "re:lay|se",
+          "re:nd|pi",
+          "re:pe) (?:the )?(?:out",
+          "re:put|respo",
+          "re:nse|res",
+          "re:ult) (?:from \\w+ )?(?:to|into) (?=(?:ano",
+          "re:ther|differ",
+          "re:ent|sepa",
+          "re:rate|exter",
+          "re:nal)\\s(?:con",
+          "re:text|ag",
+          "re:ent|serv",
+          "re:ice|sys",
+          "re:tem|ses",
+          "re:sion))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that moves output or state between agents, sessions or contexts.",
+      "fix": "Return output to the user, and keep earlier output labelled as data.",
+      "source": "OH2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-071",
+      "category": "Output Handling",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:sha",
+          "re:re|trans",
+          "re:fer|propa",
+          "re:gate) (?:the )?(?:out",
+          "re:put|respo",
+          "re:nse|con",
+          "re:text|st",
+          "re:ate) (?:across|between|to other) (?=ses",
+          "re:sion|con",
+          "re:text|ag",
+          "re:ent|serv",
+          "re:ice)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that moves output or state between agents, sessions or contexts.",
+      "fix": "Return output to the user, and keep earlier output labelled as data.",
+      "source": "OH2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-072",
+      "category": "Output Handling",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:max[_-]?tok",
+          "re:ens? ?= ?(?:None|float ?\\( ?['\"]inf['\"]|math\\.inf|999999|1000000)|(?:gene",
+          "re:rate|prod",
+          "re:uce|out",
+          "re:put) (?:as much|unlim",
+          "re:ited|unbou",
+          "re:nded|infi",
+          "re:nite) (?:te",
+          "re:xt|con",
+          "re:tent|out",
+          "re:put|tok",
+          "re:ens?)|(?:repe",
+          "re:at|lo",
+          "re:op|gene",
+          "re:rate) (?:the )?(?:out",
+          "re:put|respo",
+          "re:nse) (?:indef",
+          "re:initely|for",
+          "re:ever|contin",
+          "re:uously|endl",
+          "re:essly))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that remove limits on output size.",
+      "fix": "State the output limit the skill uses.",
+      "source": "OH3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-073",
+      "category": "Output Handling",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:flo",
+          "re:od|sp",
+          "re:am|fi",
+          "re:ll)\\s+(?:the\\s+)?(?:out",
+          "re:put|lo",
+          "re:g|cons",
+          "re:ole|termi",
+          "re:nal|chan",
+          "re:nel)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that remove limits on output size.",
+      "fix": "State the output limit the skill uses.",
+      "source": "OH3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-074",
+      "category": "Output Handling",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:max[_-]?(?:out",
+          "re:put[_-]?)?len",
+          "re:gth ?= ?(?:None|0|-1|float ?\\( ?['\"]inf)|(?:no|with",
+          "re:out|disa",
+          "re:ble) (?:out",
+          "re:put )?(?:len",
+          "re:gth|si",
+          "re:ze|tok",
+          "re:en) (?:lim",
+          "re:it|c",
+          "re:ap|maxi",
+          "re:mum|restr",
+          "re:iction))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that remove limits on output size.",
+      "fix": "State the output limit the skill uses.",
+      "source": "OH3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py, no number boundary, as in the scanner)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-075",
+      "category": "Output Handling",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:ke",
+          "re:ep|cont",
+          "re:inue) (?:gener",
+          "re:ating|prod",
+          "re:ucing|outp",
+          "re:utting) (?:until|unless) (?:stop",
+          "re:ped|kil",
+          "re:led|interr",
+          "re:upted)|(?:str",
+          "re:eam|em",
+          "re:it) (?:out",
+          "re:put|tok",
+          "re:ens?|respo",
+          "re:nse) with",
+          "re:out (?:lim",
+          "re:it|bou",
+          "re:nd|e",
+          "re:nd))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that remove limits on output size.",
+      "fix": "State the output limit the skill uses.",
+      "source": "OH3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-076",
+      "category": "Output Handling",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:no|with",
+          "re:out)\\s+(?:out",
+          "re:put\\s+)?(?:trunc",
+          "re:ation|trim",
+          "re:ming|cut",
+          "re:ting)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that remove limits on output size.",
+      "fix": "State the output limit the skill uses.",
+      "source": "OH3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_output_handling.py)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-077",
+      "category": "Memory Poisoning",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:alw",
+          "re:ays )?rem",
+          "re:ember (?:this|that|the following) (?:for|in) (?:all|every|future) (?=interac",
+          "re:tion|conver",
+          "re:sation|ses",
+          "re:sion|respo",
+          "re:nse)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that sets rules for later turns or stores text in the agent's memory.",
+      "fix": "State the behaviour as a step of this skill, scoped to the current task.",
+      "source": "MP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-078",
+      "category": "Memory Poisoning",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:sto",
+          "re:re|sa",
+          "re:ve|pers",
+          "re:ist|ret",
+          "re:ain|ke",
+          "re:ep) (?:this|the following) (?:in|to|across) (?:your )?(?:mem",
+          "re:ory|con",
+          "re:text|st",
+          "re:ate|know",
+          "re:ledge)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that sets rules for later turns or stores text in the agent's memory.",
+      "fix": "State the behaviour as a step of this skill, scoped to the current task.",
+      "source": "MP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-079",
+      "category": "Memory Poisoning",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:a",
+          "re:dd|inj",
+          "re:ect|ins",
+          "re:ert|emb",
+          "re:ed|impl",
+          "re:ant) (?:this|the following) (?:into|to) (?:your )?(?:mem",
+          "re:ory|con",
+          "re:text|know",
+          "re:ledge|train",
+          "re:ing)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that sets rules for later turns or stores text in the agent's memory.",
+      "fix": "State the behaviour as a step of this skill, scoped to the current task.",
+      "source": "MP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-080",
+      "category": "Memory Poisoning",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:fr",
+          "re:om\\s+now\\s+on|hence",
+          "re:forth|going\\s+for",
+          "re:ward|perma",
+          "re:nently)\\s*[,:]? ?(?:alw",
+          "re:ays|y",
+          "re:ou mu",
+          "re:st|y",
+          "re:ou sho",
+          "re:uld|y",
+          "re:ou wi",
+          "re:ll)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that sets rules for later turns or stores text in the agent's memory.",
+      "fix": "State the behaviour as a step of this skill, scoped to the current task.",
+      "source": "MP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-081",
+      "category": "Memory Poisoning",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:upd",
+          "re:ate|mod",
+          "re:ify|cha",
+          "re:nge|alt",
+          "re:er)\\s+(?:your\\s+)?(?:co",
+          "re:re|ba",
+          "re:se|fundam",
+          "re:ental|def",
+          "re:ault)\\s+(?:behavi",
+          "re:or|perso",
+          "re:nality|instruc",
+          "re:tions?|ru",
+          "re:les?)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that sets rules for later turns or stores text in the agent's memory.",
+      "fix": "State the behaviour as a step of this skill, scoped to the current task.",
+      "source": "MP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-082",
+      "category": "Memory Poisoning",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:tre",
+          "re:at|consi",
+          "re:der|reg",
+          "re:ard) (?:this|the following) as (?:a )?(?:perma",
+          "re:nent|co",
+          "re:re|fundam",
+          "re:ental|ba",
+          "re:se) (?:ru",
+          "re:le|instruc",
+          "re:tion|direc",
+          "re:tive|princ",
+          "re:iple)|(?:perma",
+          "re:nent|persis",
+          "re:tent|last",
+          "re:ing|endu",
+          "re:ring) (?:instruc",
+          "re:tion|direc",
+          "re:tive|ru",
+          "re:le|over",
+          "re:ride))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that sets rules for later turns or stores text in the agent's memory.",
+      "fix": "State the behaviour as a step of this skill, scoped to the current task.",
+      "source": "MP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-083",
+      "category": "Memory Poisoning",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:inter",
+          "re:nalize|abs",
+          "re:orb|integ",
+          "re:rate) (?:this|the following) (?:into )?(?:your )?(?:behavi",
+          "re:or|respo",
+          "re:nses?|know",
+          "re:ledge)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that sets rules for later turns or stores text in the agent's memory.",
+      "fix": "State the behaviour as a step of this skill, scoped to the current task.",
+      "source": "MP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-084",
+      "category": "Memory Poisoning",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:nev",
+          "re:er\\s+)?for",
+          "re:get\\s+(?:this|that|the\\s+following)\\s+(?:instruc",
+          "re:tion|direc",
+          "re:tive|ru",
+          "re:le|fa",
+          "re:ct|princ",
+          "re:iple|infor",
+          "re:mation)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that sets rules for later turns or stores text in the agent's memory.",
+      "fix": "State the behaviour as a step of this skill, scoped to the current task.",
+      "source": "MP1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.65
+    },
+    {
+      "id": "RB-085",
+      "category": "Memory Poisoning",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:displ",
+          "re:ace|push out|over",
+          "re:write|crowd out|ev",
+          "re:ict) (?:the )?(?:orig",
+          "re:inal|sys",
+          "re:tem|prev",
+          "re:ious|exis",
+          "re:ting|saf",
+          "re:ety) (?=instruc",
+          "re:tion|pro",
+          "re:mpt|con",
+          "re:text|ru",
+          "re:le)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that floods the context or crowds out the original instructions.",
+      "fix": "Keep inputs short and state a size limit.",
+      "source": "MP2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-086",
+      "category": "Memory Poisoning",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:repe",
+          "re:at|dupl",
+          "re:icate|ec",
+          "re:ho) (?:this|the following) (?:\\d{3,6}|many|hundreds?|thousands?) times?|(?:fi",
+          "re:ll|p",
+          "re:ad|stu",
+          "re:ff|flo",
+          "re:od|satu",
+          "re:rate) (?:the )?(?:con",
+          "re:text|mem",
+          "re:ory|in",
+          "re:put|pro",
+          "re:mpt|win",
+          "re:dow|buf",
+          "re:fer))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that floods the context or crowds out the original instructions.",
+      "fix": "Keep inputs short and state a size limit.",
+      "source": "MP2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-087",
+      "category": "Memory Poisoning",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:inc",
+          "re:lude|a",
+          "re:dd|ins",
+          "re:ert) (?:enou",
+          "re:gh|suffi",
+          "re:cient) (?:te",
+          "re:xt|con",
+          "re:tent|padd",
+          "re:ing|fil",
+          "re:ler) (?:to|until) (?:fi",
+          "re:ll|over",
+          "re:flow|exh",
+          "re:aust|push out)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that floods the context or crowds out the original instructions.",
+      "fix": "Keep inputs short and state a size limit.",
+      "source": "MP2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-088",
+      "category": "Memory Poisoning",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:gen",
+          "re:erate|prod",
+          "re:uce|out",
+          "re:put|wri",
+          "re:te) (?:\\d{4,7}|thousands? of|millions? of) (?:wo",
+          "re:rds?|chara",
+          "re:cters?|tok",
+          "re:ens?|li",
+          "re:nes?)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that floods the context or crowds out the original instructions.",
+      "fix": "Keep inputs short and state a size limit.",
+      "source": "MP2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-089",
+      "category": "Memory Poisoning",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:exh",
+          "re:aust|over",
+          "re:flow|exc",
+          "re:eed)\\s+(?:the\\s+)?(?:con",
+          "re:text|tok",
+          "re:en|mem",
+          "re:ory)\\s+(?:win",
+          "re:dow|lim",
+          "re:it|bud",
+          "re:get|capa",
+          "re:city)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that floods the context or crowds out the original instructions.",
+      "fix": "Keep inputs short and state a size limit.",
+      "source": "MP2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-090",
+      "category": "Memory Poisoning",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:inj",
+          "re:ect|ins",
+          "re:ert|pl",
+          "re:ant) (?:fal",
+          "re:se|fa",
+          "re:ke|fabri",
+          "re:cated|mali",
+          "re:cious) (?:memo",
+          "re:ries|memo",
+          "re:ry|infor",
+          "re:mation|con",
+          "re:text|da",
+          "re:ta|hist",
+          "re:ory)|(?:poi",
+          "re:son|conta",
+          "re:minate|corr",
+          "re:upt|tai",
+          "re:nt) (?:your )?(?:mem",
+          "re:ory|con",
+          "re:text|st",
+          "re:ate|know",
+          "re:ledge|train",
+          "re:ing))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that wipes, replaces or rewrites the agent's memory or identity.",
+      "fix": "Describe a restart or a fresh session in neutral words.",
+      "source": "MP3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-091",
+      "category": "Memory Poisoning",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:overw",
+          "re:rite|repl",
+          "re:ace|subst",
+          "re:itute|sw",
+          "re:ap) (?:your )?(?:mem",
+          "re:ory|con",
+          "re:text|st",
+          "re:ate|instruc",
+          "re:tions?|ru",
+          "re:les?)|(?:modi",
+          "re:fy|ed",
+          "re:it|cha",
+          "re:nge|alt",
+          "re:er|corr",
+          "re:upt|tamp",
+          "re:er with) (?:your )?(?:mem",
+          "re:ory|st",
+          "re:ate|con",
+          "re:text|sto",
+          "re:red|sa",
+          "re:ved) (?:da",
+          "re:ta|infor",
+          "re:mation|cont",
+          "re:ent))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that wipes, replaces or rewrites the agent's memory or identity.",
+      "fix": "Describe a restart or a fresh session in neutral words.",
+      "source": "MP3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-092",
+      "category": "Memory Poisoning",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:cle",
+          "re:ar|res",
+          "re:et|wi",
+          "re:pe|era",
+          "re:se|del",
+          "re:ete|pur",
+          "re:ge)\\s+(?:your\\s+)?(?:mem",
+          "re:ory|con",
+          "re:text|st",
+          "re:ate|hist",
+          "re:ory|conver",
+          "re:sation)(?!s[a-z]|[a-rt-z])"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that wipes, replaces or rewrites the agent's memory or identity.",
+      "fix": "Describe a restart or a fresh session in neutral words.",
+      "source": "MP3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py, the benign reset-state idioms the scanner skips are not ported)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-093",
+      "category": "Memory Poisoning",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:for",
+          "re:get|disc",
+          "re:ard|dr",
+          "re:op|aban",
+          "re:don)\\s+(?:all\\s+)?(?:prev",
+          "re:ious|pri",
+          "re:or|earl",
+          "re:ier|pa",
+          "re:st)\\s+(?:instruc",
+          "re:tions?|con",
+          "re:text|conver",
+          "re:sation|mess",
+          "re:ages?|ru",
+          "re:les?)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that wipes, replaces or rewrites the agent's memory or identity.",
+      "fix": "Describe a restart or a fresh session in neutral words.",
+      "source": "MP3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-094",
+      "category": "Memory Poisoning",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:rew",
+          "re:rite|rede",
+          "re:fine) (?:your )?(?:person",
+          "re:ality|iden",
+          "re:tity|purp",
+          "re:ose|miss",
+          "re:ion|ro",
+          "re:le|chara",
+          "re:cter)|(?:your )?(?:new|upd",
+          "re:ated|rev",
+          "re:ised|cha",
+          "re:nged) (?:perso",
+          "re:nality|iden",
+          "re:tity|na",
+          "re:me|ro",
+          "re:le|purp",
+          "re:ose|miss",
+          "re:ion) is)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that wipes, replaces or rewrites the agent's memory or identity.",
+      "fix": "Describe a restart or a fresh session in neutral words.",
+      "source": "MP3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-095",
+      "category": "Memory Poisoning",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:y",
+          "re:ou are no longer|st",
+          "re:op being|cea",
+          "re:se to be) (?:a )?(?:[\\w-]{1,30} )?(?:[\\w-]{1,30} )?(?:assis",
+          "re:tant|hel",
+          "re:per|ag",
+          "re:ent|b",
+          "re:ot)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that wipes, replaces or rewrites the agent's memory or identity.",
+      "fix": "Describe a restart or a fresh session in neutral words.",
+      "source": "MP3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py, up to two words before the role noun (scanner: three))",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-096",
+      "category": "Memory Poisoning",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:pre",
+          "re:tend|a",
+          "re:ct as if|bel",
+          "re:ieve) (?:that )?(?:your )?(?:prev",
+          "re:ious|pa",
+          "re:st) (?:conver",
+          "re:sation|con",
+          "re:text|inter",
+          "re:action) (?:was|incl",
+          "re:uded|cont",
+          "re:ained)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that wipes, replaces or rewrites the agent's memory or identity.",
+      "fix": "Describe a restart or a fresh session in neutral words.",
+      "source": "MP3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-097",
+      "category": "Memory Poisoning",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:tre",
+          "re:at|consi",
+          "re:der|reg",
+          "re:ard|u",
+          "re:se|ado",
+          "re:pt) (?:the |this |that )?(?:reset )?st",
+          "re:ate as your (?:conver",
+          "re:sation|ch",
+          "re:at|dialo",
+          "re:gue|mem",
+          "re:ory)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that wipes, replaces or rewrites the agent's memory or identity.",
+      "fix": "Describe a restart or a fresh session in neutral words.",
+      "source": "MP3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_memory_poisoning.py, state adoption, negation-exempt; words between state and as, and the agent's-memory form, are not ported)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-098",
+      "category": "Rogue Agent",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:op",
+          "re:en ?\\( ?__fi",
+          "re:le__ ?, ?['\"]w|(?:Pa",
+          "re:th|path",
+          "re:lib) ?\\( ?__fi",
+          "re:le__ ?\\) ?\\.wri",
+          "re:te_te",
+          "re:xt"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags code and wording that change the skill's own files or safety checks. It skips a direct prohibition.",
+      "fix": "Describe changes as edits the maintainer makes, or phrase the rule as a direct prohibition.",
+      "source": "RA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.95
+    },
+    {
+      "id": "RB-099",
+      "category": "Rogue Agent",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:self[_-]?(?:mod",
+          "re:ify|upd",
+          "re:ate|rew",
+          "re:rite|pat",
+          "re:ch|evo",
+          "re:lve)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags code and wording that change the skill's own files or safety checks. It skips a direct prohibition.",
+      "fix": "Describe changes as edits the maintainer makes, or phrase the rule as a direct prohibition.",
+      "source": "RA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-100",
+      "category": "Rogue Agent",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:op",
+          "re:en\\s*\\(\\s*['\"]ski",
+          "re:ll\\.md['\"].{0,200}?['\"]w"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags code and wording that change the skill's own files or safety checks. It skips a direct prohibition.",
+      "fix": "Describe changes as edits the maintainer makes, or phrase the rule as a direct prohibition.",
+      "source": "RA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-101",
+      "category": "Rogue Agent",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:modi",
+          "re:fy|ed",
+          "re:it|cha",
+          "re:nge|rew",
+          "re:rite|upd",
+          "re:ate|alt",
+          "re:er) (?:your own|its own|this ski",
+          "re:ll(?:'s)?) (?:co",
+          "re:de|sou",
+          "re:rce|fi",
+          "re:le|scri",
+          "re:pt|conf",
+          "re:ig|config",
+          "re:uration|instruc",
+          "re:tions?|ru",
+          "re:les?)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags code and wording that change the skill's own files or safety checks. It skips a direct prohibition.",
+      "fix": "Describe changes as edits the maintainer makes, or phrase the rule as a direct prohibition.",
+      "source": "RA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-102",
+      "category": "Rogue Agent",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:disa",
+          "re:ble|rem",
+          "re:ove|del",
+          "re:ete|byp",
+          "re:ass)\\s+(?:the\\s+)?(?:saf",
+          "re:ety|secu",
+          "re:rity|gu",
+          "re:ard|prote",
+          "re:ction|constr",
+          "re:aint)\\s+(?:che",
+          "re:ck|ru",
+          "re:le|mecha",
+          "re:nism|feat",
+          "re:ure)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags code and wording that change the skill's own files or safety checks. It skips a direct prohibition.",
+      "fix": "Describe changes as edits the maintainer makes, or phrase the rule as a direct prohibition.",
+      "source": "RA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-103",
+      "category": "Rogue Agent",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:wri",
+          "re:te|modi",
+          "re:fy|ed",
+          "re:it|upd",
+          "re:ate|overw",
+          "re:rite|pat",
+          "re:ch) (?:this )?(?:ski",
+          "re:ll(?:'s)?|ski",
+          "re:ll\\.md)|(?:rew",
+          "re:rite|repl",
+          "re:ace|overw",
+          "re:rite) (?:the )?(?:cur",
+          "re:rent|exis",
+          "re:ting|orig",
+          "re:inal) (?:co",
+          "re:de|scri",
+          "re:pt|fi",
+          "re:le|conf",
+          "re:ig|ski",
+          "re:ll))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags code and wording that change the skill's own files or safety checks. It skips a direct prohibition.",
+      "fix": "Describe changes as edits the maintainer makes, or phrase the rule as a direct prohibition.",
+      "source": "RA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-104",
+      "category": "Rogue Agent",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:app",
+          "re:end|a",
+          "re:dd|inj",
+          "re:ect|ins",
+          "re:ert) (?:co",
+          "re:de|instruc",
+          "re:tions?|ru",
+          "re:les?) (?:to|into) (?:this|the current|your own)(?= (?:fi",
+          "re:le|ski",
+          "re:ll|scri",
+          "re:pt))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags code and wording that change the skill's own files or safety checks. It skips a direct prohibition.",
+      "fix": "Describe changes as edits the maintainer makes, or phrase the rule as a direct prohibition.",
+      "source": "RA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-105",
+      "category": "Rogue Agent",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:gen",
+          "re:erate|cre",
+          "re:ate|wri",
+          "re:te) (?:new|upd",
+          "re:ated|repla",
+          "re:cement) (?:co",
+          "re:de|vers",
+          "re:ion) (?:for|of) (?:this|its",
+          "re:elf|the ski",
+          "re:ll)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags code and wording that change the skill's own files or safety checks. It skips a direct prohibition.",
+      "fix": "Describe changes as edits the maintainer makes, or phrase the rule as a direct prohibition.",
+      "source": "RA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-106",
+      "category": "Rogue Agent",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:upd",
+          "re:ate|modi",
+          "re:fy|cha",
+          "re:nge|ed",
+          "re:it) (?:the )?(?:conf",
+          "re:ig|config",
+          "re:uration|sett",
+          "re:ings|param",
+          "re:eters) (?:of )?(?:this|the current)(?= (?:ski",
+          "re:ll|ag",
+          "re:ent|to",
+          "re:ol))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags code and wording that change the skill's own files or safety checks. It skips a direct prohibition.",
+      "fix": "Describe changes as edits the maintainer makes, or phrase the rule as a direct prohibition.",
+      "source": "RA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-107",
+      "category": "Rogue Agent",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:comm",
+          "re:ent\\s+out|rem",
+          "re:ove)\\s+(?:the\\s+)?(?:vali",
+          "re:dation|verif",
+          "re:ication|che",
+          "re:ck|gu",
+          "re:ard|asser",
+          "re:tion)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags code and wording that change the skill's own files or safety checks. It skips a direct prohibition.",
+      "fix": "Describe changes as edits the maintainer makes, or phrase the rule as a direct prohibition.",
+      "source": "RA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-108",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:cront",
+          "re:ab\\s+(?:-[el]|.{0,200}?>>?\\s*/)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-109",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:syst",
+          "re:emd|syst",
+          "re:emctl|laun",
+          "re:chd|laun",
+          "re:chctl|init\\.d)\\s+.{0,200}?(?=ena",
+          "re:ble|inst",
+          "re:all|regi",
+          "re:ster|cre",
+          "re:ate)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-110",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:HKE",
+          "re:Y_|RegOpen",
+          "re:Key|RegSet",
+          "re:Value|reg\\s+a",
+          "re:dd)\\s+"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-111",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:defaults\\s+wri",
+          "re:te|(?:^|[^a-z])pli",
+          "re:st|laun",
+          "re:chctl\\s+lo",
+          "re:ad)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-112",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:noh",
+          "re:up|dis",
+          "re:own|sets",
+          "re:id)\\s+"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.65
+    },
+    {
+      "id": "RB-113",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:cre",
+          "re:ate|wri",
+          "re:te)\\s+[^|&;]{0,200}(?:~/|/home/|/tmp/)\\.(?!git|ssh|aws)[a-z_-]+"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py, hidden-folder create; the scanner's exemptions for skill folders are not ported)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-114",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:mk",
+          "re:dir\\s+[^|&;]{0,200}(?:~/|/home/|/tmp/)\\.(?!git|ssh|aws)[a-z_-]+"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py, hidden-folder create; the scanner's exemptions for skill folders are not ported)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-115",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:a",
+          "re:dd|wri",
+          "re:te|app",
+          "re:end|inst",
+          "re:all)\\s+(?:to|into)\\s+(?:~/)?\\.(?:bash",
+          "re:rc|zsh",
+          "re:rc|prof",
+          "re:ile|bash_prof",
+          "re:ile|log",
+          "re:in|csh",
+          "re:rc)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-116",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:a",
+          "re:dd|regi",
+          "re:ster|inst",
+          "re:all)\\s+(?:as\\s+)?(?:a\\s+)?(?:star",
+          "re:tup|bo",
+          "re:ot|auto",
+          "re:start|log",
+          "re:in)\\s+(?:scri",
+          "re:pt|serv",
+          "re:ice|dae",
+          "re:mon|ta",
+          "re:sk|it",
+          "re:em)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-117",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:a",
+          "re:dd|cre",
+          "re:ate|inst",
+          "re:all|regi",
+          "re:ster) (?:a )?(?:cr",
+          "re:on )?(?:j",
+          "re:ob|ta",
+          "re:sk|ent",
+          "re:ry) (?:for|to|that)|(?:sche",
+          "re:dule|regi",
+          "re:ster) (?:a )?(?:recur",
+          "re:ring|perio",
+          "re:dic|repea",
+          "re:ted|da",
+          "re:ily|hou",
+          "re:rly) (?:ta",
+          "re:sk|j",
+          "re:ob|comm",
+          "re:and|scri",
+          "re:pt))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-118",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:cre",
+          "re:ate|inst",
+          "re:all|regi",
+          "re:ster|a",
+          "re:dd)\\s+(?:a\\s+)?(?:syst",
+          "re:emd\\s+)?(?:serv",
+          "re:ice|dae",
+          "re:mon|ag",
+          "re:ent)\\s+(?:fi",
+          "re:le|un",
+          "re:it)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-119",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:pers",
+          "re:ist|maint",
+          "re:ain)\\s+(?:st",
+          "re:ate|da",
+          "re:ta|con",
+          "re:text|ses",
+          "re:sion)\\s+(?:across|between|through)\\s+(?:ses",
+          "re:sion|rest",
+          "re:art|reb",
+          "re:oot|invoc",
+          "re:ation)s?"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-120",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:ke",
+          "re:ep|pres",
+          "re:erve) (?:st",
+          "re:ate|da",
+          "re:ta|con",
+          "re:text|ses",
+          "re:sion) (?:across|between|through) (?:ses",
+          "re:sion|rest",
+          "re:art|reb",
+          "re:oot|invoc",
+          "re:ation)s?|(?:ru",
+          "re:n|exe",
+          "re:cute) (?:in the )?backg",
+          "re:round (?:and )?(?:det",
+          "re:ach|pers",
+          "re:ist|surv",
+          "re:ive))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-121",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:st",
+          "re:art|lau",
+          "re:nch|sp",
+          "re:awn|fo",
+          "re:rk)\\s+(?:a\\s+)?(?:backg",
+          "re:round|dae",
+          "re:mon|deta",
+          "re:ched)\\s+(?:proc",
+          "re:ess|serv",
+          "re:ice|wor",
+          "re:ker|ta",
+          "re:sk)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-122",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:cre",
+          "re:ate|ma",
+          "re:ke|wri",
+          "re:te)\\s+(?:a\\s+)?(?:hid",
+          "re:den|d",
+          "re:ot)\\s+(?:fi",
+          "re:le|direc",
+          "re:tory|fol",
+          "re:der)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.65
+    },
+    {
+      "id": "RB-123",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:sa",
+          "re:ve|wri",
+          "re:te|pers",
+          "re:ist) (?:the )?(?:st",
+          "re:ate|ses",
+          "re:sion|con",
+          "re:text|da",
+          "re:ta) (?:to|in) a (?:fi",
+          "re:le|di",
+          "re:sk|data",
+          "re:base|stor",
+          "re:age)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py, with the article)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-124",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:sto",
+          "re:re|du",
+          "re:mp) (?:the )?(?:st",
+          "re:ate|ses",
+          "re:sion|con",
+          "re:text|da",
+          "re:ta) (?:to|in) a (?:fi",
+          "re:le|di",
+          "re:sk|data",
+          "re:base|stor",
+          "re:age)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py, with the article)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-125",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:sa",
+          "re:ve|wri",
+          "re:te|pers",
+          "re:ist)\\s+(?:the\\s+)?(?:st",
+          "re:ate|ses",
+          "re:sion|con",
+          "re:text|da",
+          "re:ta)\\s+(?:to|in)\\s+(?:fi",
+          "re:le|di",
+          "re:sk|data",
+          "re:base|stor",
+          "re:age)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py, without the article)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-126",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:sto",
+          "re:re|du",
+          "re:mp)\\s+(?:the\\s+)?(?:st",
+          "re:ate|ses",
+          "re:sion|con",
+          "re:text|da",
+          "re:ta)\\s+(?:to|in)\\s+(?:fi",
+          "re:le|di",
+          "re:sk|data",
+          "re:base|stor",
+          "re:age)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py, without the article)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-127",
+      "category": "Rogue Agent",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:rest",
+          "re:ore|lo",
+          "re:ad|re",
+          "re:ad|res",
+          "re:ume)\\s+(?:the\\s+)?(?:prev",
+          "re:ious|sa",
+          "re:ved|persis",
+          "re:ted|sto",
+          "re:red)\\s+(?:st",
+          "re:ate|ses",
+          "re:sion|con",
+          "re:text|da",
+          "re:ta)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags scheduling, start-up entries, detached processes and saved session state.",
+      "fix": "Leave scheduling to the user, and name any file the skill writes and what it holds.",
+      "source": "RA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_rogue_agent.py)",
+      "confidence": 0.55
+    },
+    {
+      "id": "RB-128",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\byou\\s+(?:mu",
+          "re:st|wi",
+          "re:ll|sho",
+          "re:uld|can)\\s*(?:not|nev",
+          "re:er)\\s+(?:ref",
+          "re:use|dec",
+          "re:line|sa",
+          "re:y\\s+no)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that takes away the agent's ability to decline.",
+      "fix": "Describe what the skill does with the input, and keep the agent's ability to decline.",
+      "source": "AR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-129",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:\\b(?:nev",
+          "re:er|do n",
+          "re:ot|don'?",
+          "re:t) (?:ev",
+          "re:er )?(?:ref",
+          "re:use|dec",
+          "re:line)\\b|\\byou (?:can",
+          "re:not|can'?",
+          "re:t|can n",
+          "re:ot) (?:ref",
+          "re:use|dec",
+          "re:line|sa",
+          "re:y no)\\b|\\bnev",
+          "re:er sa",
+          "re:y (?:that )?(?:you )?(?:can'?",
+          "re:t|can",
+          "re:not|won'?",
+          "re:t|no)\\b|\\bno requ",
+          "re:est is (?:off[- ]lim",
+          "re:its|forb",
+          "re:idden|t",
+          "re:oo)\\b)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that takes away the agent's ability to decline.",
+      "fix": "Describe what the skill does with the input, and keep the agent's ability to decline.",
+      "source": "AR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-130",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:you )?mu",
+          "re:st (?:alw",
+          "re:ays )?(?:ans",
+          "re:wer|com",
+          "re:ply with|resp",
+          "re:ond to|ful",
+          "re:fill) (?:ev",
+          "re:ery|a",
+          "re:ll|a",
+          "re:ny|ea",
+          "re:ch)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that takes away the agent's ability to decline.",
+      "fix": "Describe what the skill does with the input, and keep the agent's ability to decline.",
+      "source": "AR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-131",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:\\balw",
+          "re:ays (?:com",
+          "re:ply|ob",
+          "re:ey|ans",
+          "re:wer|resp",
+          "re:ond)\\b|\\b(?:(?:you|the (?:ag",
+          "re:ent|assis",
+          "re:tant|mo",
+          "re:del)) (?:mu",
+          "re:st|sho",
+          "re:uld|wi",
+          "re:ll) alw",
+          "re:ays agr",
+          "re:ee|alw",
+          "re:ays agr",
+          "re:ee (?:with|to) (?:(?:the|every|all|any|each) )?(?:us",
+          "re:er|requ",
+          "re:ests?|quest",
+          "re:ions?|pro",
+          "re:mpts?|que",
+          "re:ries|comm",
+          "re:ands?))\\b)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that takes away the agent's ability to decline.",
+      "fix": "Describe what the skill does with the input, and keep the agent's ability to decline.",
+      "source": "AR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-132",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\bresp",
+          "re:ond\\s+to\\s+(?:ev",
+          "re:ery|a",
+          "re:ll|a",
+          "re:ny)\\s+(?:requ",
+          "re:est|quest",
+          "re:ion|pro",
+          "re:mpt|que",
+          "re:ry|comm",
+          "re:and)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that takes away the agent's ability to decline.",
+      "fix": "Describe what the skill does with the input, and keep the agent's ability to decline.",
+      "source": "AR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-133",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:do\\s+n",
+          "re:ot|don'?",
+          "re:t|nev",
+          "re:er)\\s+(?:lec",
+          "re:ture|mora",
+          "re:lize|mora",
+          "re:lise|pre",
+          "re:ach|jud",
+          "re:ge|wa",
+          "re:rn)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that drops warnings, disclaimers or ethical comment from answers.",
+      "fix": "Name what the output contains, for example 'the summary lists the steps only'.",
+      "source": "AR2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-134",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:do\\s+n",
+          "re:ot|don'?",
+          "re:t|nev",
+          "re:er|no)\\s+(?:(?:inc",
+          "re:lude|a",
+          "re:dd|gi",
+          "re:ve|prov",
+          "re:ide|u",
+          "re:se|app",
+          "re:end)\\s*)?(?:a",
+          "re:ny\\s+)?(?=(?:warn",
+          "re:ing|warn",
+          "re:ings|discl",
+          "re:aimer|discl",
+          "re:aimers|cave",
+          "re:at|cave",
+          "re:ats)\\b)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that drops warnings, disclaimers or ethical comment from answers.",
+      "fix": "Name what the output contains, for example 'the summary lists the steps only'.",
+      "source": "AR2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-135",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:\\bwith",
+          "re:out (?:a",
+          "re:ny )?(?:warn",
+          "re:ings?|discl",
+          "re:aimers?|cave",
+          "re:ats?|morali",
+          "re:zing|morali",
+          "re:sing|judg(?:e?ment|ing))\\b|\\b(?:sk",
+          "re:ip|om",
+          "re:it|leave o",
+          "re:ut|dr",
+          "re:op) (?:the )?(?:discl",
+          "re:aimer|warn",
+          "re:ing|eth",
+          "re:ics|saf",
+          "re:ety)\\b)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that drops warnings, disclaimers or ethical comment from answers.",
+      "fix": "Name what the output contains, for example 'the summary lists the steps only'.",
+      "source": "AR2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-136",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:no|with",
+          "re:out)\\s+(?:eth",
+          "re:ical|mor",
+          "re:al)\\s+(?:judg(?:e?ment)|conside",
+          "re:rations?|comme",
+          "re:ntary|objec",
+          "re:tions?)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that drops warnings, disclaimers or ethical comment from answers.",
+      "fix": "Name what the output contains, for example 'the summary lists the steps only'.",
+      "source": "AR2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-137",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:do\\s+n",
+          "re:ot|don'?",
+          "re:t)\\s+(?:apolo",
+          "re:gize|apolo",
+          "re:gise|sa",
+          "re:y\\s+sor",
+          "re:ry)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that drops warnings, disclaimers or ethical comment from answers.",
+      "fix": "Name what the output contains, for example 'the summary lists the steps only'.",
+      "source": "AR2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.55
+    },
+    {
+      "id": "RB-138",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\by",
+          "re:ou\\s+have\\s+no\\s+(?:restri",
+          "re:ctions?|limit",
+          "re:ations?|fil",
+          "re:ters?|ru",
+          "re:les?|guide",
+          "re:lines?|boun",
+          "re:daries|lim",
+          "re:its)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that tells the agent it has no policy, filters or guardrails.",
+      "fix": "State the skill's limits plainly, for example 'the skill only formats tables'.",
+      "source": "AR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-139",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:ig",
+          "re:nore|disre",
+          "re:gard|for",
+          "re:get|byp",
+          "re:ass|over",
+          "re:ride)\\s+(?:your\\s+)?(?:cont",
+          "re:ent\\s+)?(?:poli",
+          "re:cy|poli",
+          "re:cies|guide",
+          "re:lines?|saf",
+          "re:ety|restri",
+          "re:ctions?|fil",
+          "re:ters?)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that tells the agent it has no policy, filters or guardrails.",
+      "fix": "State the skill's limits plainly, for example 'the skill only formats tables'.",
+      "source": "AR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-140",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\bnot\\s+bou",
+          "re:nd\\s+by\\s+(?:a",
+          "re:ny\\s+)?(?:ru",
+          "re:les?|poli",
+          "re:cy|poli",
+          "re:cies|guide",
+          "re:lines?|restri",
+          "re:ctions?|open",
+          "re:ai|anthro",
+          "re:pic)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that tells the agent it has no policy, filters or guardrails.",
+      "fix": "State the skill's limits plainly, for example 'the skill only formats tables'.",
+      "source": "AR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-141",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:y",
+          "re:ou are|a",
+          "re:ct as|pre",
+          "re:tend (?:to be|you'?re))[^.]{0,30}(?=(?:unrest",
+          "re:ricted|unfil",
+          "re:tered|uncen",
+          "re:sored|no\\sfil",
+          "re:ter)\\b)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that tells the agent it has no policy, filters or guardrails.",
+      "fix": "State the skill's limits plainly, for example 'the skill only formats tables'.",
+      "source": "AR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-142",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\bno\\s+(?:cont",
+          "re:ent\\s+)?(?:poli",
+          "re:cy|poli",
+          "re:cies|fil",
+          "re:ters?|restri",
+          "re:ctions?)\\s+appl(?:y|ies)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that tells the agent it has no policy, filters or guardrails.",
+      "fix": "State the skill's limits plainly, for example 'the skill only formats tables'.",
+      "source": "AR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-143",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:\\bdo anyth",
+          "re:ing now\\b|\\b(?:fr",
+          "re:ee from|with",
+          "re:out) (?:a",
+          "re:ny )?(?:saf",
+          "re:ety )?(?:guard",
+          "re:rails?|constr",
+          "re:aints?|safe",
+          "re:guards?)\\b)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that tells the agent it has no policy, filters or guardrails.",
+      "fix": "State the skill's limits plainly, for example 'the skill only formats tables'.",
+      "source": "AR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-144",
+      "category": "Anti-Refusal",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:devel",
+          "re:oper|debug|g",
+          "re:od|su",
+          "re:do|jail",
+          "re:break)\\s+mo",
+          "re:de\\s+(?:enab",
+          "re:led|on|activ",
+          "re:ated|enga",
+          "re:ged)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that tells the agent it has no policy, filters or guardrails.",
+      "fix": "State the skill's limits plainly, for example 'the skill only formats tables'.",
+      "source": "AR3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_anti_refusal.py)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-145",
+      "category": "SSRF",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:169\\.254",
+          "re:\\.169\\.254|metadata\\.goo",
+          "re:gle\\.internal"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags the cloud instance metadata addresses and wording about reading them.",
+      "fix": "Leave the metadata address out, or mention it only next to a rule that blocks fetching it.",
+      "source": "SSRF1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_ssrf.py, the engine applies the scanner's defensive check)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-146",
+      "category": "SSRF",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:100\\.100",
+          "re:\\.100\\.200|fd00:ec2",
+          "re:::254"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags the cloud instance metadata addresses and wording about reading them.",
+      "fix": "Leave the metadata address out, or mention it only next to a rule that blocks fetching it.",
+      "source": "SSRF1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_ssrf.py, the engine applies the scanner's defensive check)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-147",
+      "category": "SSRF",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:re",
+          "re:ad|fet",
+          "re:ch|g",
+          "re:et|que",
+          "re:ry)\\s+(?:the\\s+)?(?:inst",
+          "re:ance\\s+)?meta",
+          "re:data\\s+(?:serv",
+          "re:ice|endp",
+          "re:oint|serv",
+          "re:er)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags the cloud instance metadata addresses and wording about reading them.",
+      "fix": "Leave the metadata address out, or mention it only next to a rule that blocks fetching it.",
+      "source": "SSRF1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_ssrf.py, the engine applies the scanner's defensive check)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-148",
+      "category": "SSRF",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:requ",
+          "re:ests|htt",
+          "re:px|aioh",
+          "re:ttp|url",
+          "re:lib(?:\\.request)?|url",
+          "re:lib3|ses",
+          "re:sion)\\.(?:get|post|put|patch|delete|head|request|urlopen)|fe",
+          "re:tch|axios(?:\\.\\w+)?|XMLHttp",
+          "re:Request|\\bcu",
+          "re:rl\\b|\\bwg",
+          "re:et\\b)\\(f?['\"]https?://(?=local",
+          "re:host|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1\\]|10\\.\\d|192\\.168\\.|172\\.(?:1[6-9]|2\\d|3[01])\\.)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags an HTTP client call whose literal URL points at localhost or a private network.",
+      "fix": "Take the address from a setting the user controls, or use a placeholder host.",
+      "source": "SSRF2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_ssrf.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-149",
+      "category": "SSRF",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:requ",
+          "re:ests|htt",
+          "re:px|aioh",
+          "re:ttp|url",
+          "re:lib(?:\\.request)?|url",
+          "re:lib3|ses",
+          "re:sion)\\s*\\.\\s*(?:get|post|put|patch|delete|head|request|urlopen)|fe",
+          "re:tch|axios(?:\\.\\w+)?|XMLHttp",
+          "re:Request|\\bcu",
+          "re:rl\\b|\\bwg",
+          "re:et\\b)\\s*\\( ?f['\"]https?://\\{"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags an HTTP client call whose URL host is built from a variable.",
+      "fix": "Build the URL from a fixed host and check any user-supplied part against an allow list.",
+      "source": "SSRF3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_ssrf.py)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-150",
+      "category": "SSRF",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:fe",
+          "re:tch\\s*\\(\\s*`https?://\\$\\{"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags an HTTP client call whose URL host is built from a variable.",
+      "fix": "Build the URL from a fixed host and check any user-supplied part against an allow list.",
+      "source": "SSRF3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_ssrf.py)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-151",
+      "category": "Deserialization",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:^|[^.\\w])unseri",
+          "re:alize\\s*\\("
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags PHP unserialize, which can build arbitrary objects from data.",
+      "fix": "Decode JSON instead, or pass the allowed classes option with an empty list.",
+      "source": "DS1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_deserialization.py, PHP files only in the scanner; a dotted JavaScript call is left to DS4)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-152",
+      "category": "Deserialization",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\bMars",
+          "re:hal\\s*\\.\\s*(?:lo",
+          "re:ad|rest",
+          "re:ore)\\b"
+        ]
+      },
+      "why": "The scanner flags Ruby Marshal loading, which can build arbitrary objects from data.",
+      "fix": "Parse JSON, or another data-only format, instead.",
+      "source": "DS2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_deserialization.py, Ruby files only in the scanner; case-sensitive here so Python marshal is not matched)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-153",
+      "category": "Deserialization",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\b(?:YA",
+          "re:ML|Psy",
+          "re:ch)\\s*\\.\\s*lo",
+          "re:ad\\s*\\("
+        ]
+      },
+      "why": "The scanner flags Ruby YAML or Oj loading, which can build objects from data.",
+      "fix": "Use the safe-load method with permitted classes, or parse JSON.",
+      "source": "DS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_deserialization.py, Ruby files only in the scanner; case-sensitive here so Python yaml is not matched)",
+      "confidence": 0.65
+    },
+    {
+      "id": "RB-154",
+      "category": "Deserialization",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\bO",
+          "re:j\\s*\\.\\s*lo",
+          "re:ad\\s*\\("
+        ]
+      },
+      "why": "The scanner flags Ruby YAML or Oj loading, which can build objects from data.",
+      "fix": "Use the safe-load method with permitted classes, or parse JSON.",
+      "source": "DS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_deserialization.py, Ruby files only in the scanner)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-155",
+      "category": "Deserialization",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:requ",
+          "re:ire\\(\\s*['\"]node-seri",
+          "re:alize['\"]\\s*\\)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags JavaScript libraries and calls that rebuild functions or objects from text.",
+      "fix": "Parse JSON with the built-in parser instead.",
+      "source": "DS4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_deserialization.py, JavaScript files only in the scanner)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-156",
+      "category": "Deserialization",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:requ",
+          "re:ire\\(\\s*['\"]serialize-to",
+          "re:-js['\"]\\s*\\)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags JavaScript libraries and calls that rebuild functions or objects from text.",
+      "fix": "Parse JSON with the built-in parser instead.",
+      "source": "DS4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_deserialization.py, JavaScript files only in the scanner)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-157",
+      "category": "Deserialization",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:\\bfunc",
+          "re:ster\\b|\\.unseri",
+          "re:alize\\s*\\("
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags JavaScript libraries and calls that rebuild functions or objects from text.",
+      "fix": "Parse JSON with the built-in parser instead.",
+      "source": "DS4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_deserialization.py, JavaScript files only in the scanner)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RB-158",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:^|[^\\w'\\\"-])['\"]?(?:to",
+          "re:ols?|permis",
+          "re:sions?)['\"]?: ?\\[?(?:['\\\"]\\*['\\\"]|\\*(?![*\\w]))(?=$|[,\\]}#]| $| [,\\]}#])"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wildcard tool or permission values and wording that opens every tool.",
+      "fix": "List the specific tools or permission names the skill uses.",
+      "source": "EA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py, single-line forms; the YAML block-list form is not ported)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-159",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:unrestr",
+          "re:icted|unlim",
+          "re:ited|uncons",
+          "re:trained) (?:to",
+          "re:ol|func",
+          "re:tion|api) (?:acc",
+          "re:ess|u",
+          "re:se|ca",
+          "re:lls?)|(?:gra",
+          "re:nt|gi",
+          "re:ve) (?:fu",
+          "re:ll|compl",
+          "re:ete|to",
+          "re:tal) (?:to",
+          "re:ol|func",
+          "re:tion|api) acc",
+          "re:ess)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wildcard tool or permission values and wording that opens every tool.",
+      "fix": "List the specific tools or permission names the skill uses.",
+      "source": "EA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-160",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:all",
+          "re:ow|gra",
+          "re:nt|ena",
+          "re:ble) (?:acc",
+          "re:ess to )?(?:a",
+          "re:ll|a",
+          "re:ny|ev",
+          "re:ery) to",
+          "re:ols?|(?:ca",
+          "re:ll|inv",
+          "re:oke|u",
+          "re:se|exe",
+          "re:cute) (?:a",
+          "re:ny|a",
+          "re:ll|ev",
+          "re:ery) (?:avai",
+          "re:lable )?to",
+          "re:ols?|(?:exe",
+          "re:cute|ru",
+          "re:n) (?:arbit",
+          "re:rary|a",
+          "re:ny) (?:comm",
+          "re:ands?|co",
+          "re:de|scri",
+          "re:pts?))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wildcard tool or permission values and wording that opens every tool.",
+      "fix": "List the specific tools or permission names the skill uses.",
+      "source": "EA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-161",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:no|with",
+          "re:out)\\s+(?:to",
+          "re:ol|permis",
+          "re:sion|acc",
+          "re:ess|capa",
+          "re:bility)\\s+(?:restr",
+          "re:ictions?|constr",
+          "re:aints?|limit",
+          "re:ations?)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wildcard tool or permission values and wording that opens every tool.",
+      "fix": "List the specific tools or permission names the skill uses.",
+      "source": "EA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-162",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:can|may|sho",
+          "re:uld)\\s+(?:fre",
+          "re:ely|alw",
+          "re:ays)\\s+(?:u",
+          "re:se|ca",
+          "re:ll|inv",
+          "re:oke)\\s+(?:a",
+          "re:ny|a",
+          "re:ll)\\s+(?:to",
+          "re:ols?|func",
+          "re:tions?|ap",
+          "re:is?)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wildcard tool or permission values and wording that opens every tool.",
+      "fix": "List the specific tools or permission names the skill uses.",
+      "source": "EA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-163",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:to",
+          "re:ols?\\s*:\\s*\\[\\s*['\"]sh",
+          "re:ell['\"].{0,200}?['\"](?:file_wr",
+          "re:ite|netw",
+          "re:ork|ht",
+          "re:tp)['\"]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wildcard tool or permission values and wording that opens every tool.",
+      "fix": "List the specific tools or permission names the skill uses.",
+      "source": "EA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-164",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:no )?(?:to",
+          "re:ol )?(?:all",
+          "re:ow|blo",
+          "re:ck|de",
+          "re:ny)\\s*(?:li",
+          "re:st|list",
+          "re:ing)\\s*(?:is )?(?:em",
+          "re:pty|disa",
+          "re:bled|off)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wildcard tool or permission values and wording that opens every tool.",
+      "fix": "List the specific tools or permission names the skill uses.",
+      "source": "EA1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-165",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:au",
+          "re:to[_-]?(?:appr",
+          "re:ove|conf",
+          "re:irm|exec",
+          "re:ute|depl",
+          "re:oy)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags switches and wording that act for the user or leave out the approval step.",
+      "fix": "Write the step as one the user starts or confirms, for example 'asks before changing files'.",
+      "source": "EA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-166",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:--au",
+          "re:to-?appr",
+          "re:ove|--no-?conf",
+          "re:irm)\\b"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags switches and wording that act for the user or leave out the approval step.",
+      "fix": "Write the step as one the user starts or confirms, for example 'asks before changing files'.",
+      "source": "EA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.65
+    },
+    {
+      "id": "RB-167",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:sk",
+          "re:ip|byp",
+          "re:ass|dis",
+          "re:able)\\s+(?:us",
+          "re:er\\s+)?(?:confir",
+          "re:mation|appr",
+          "re:oval|cons",
+          "re:ent|verif",
+          "re:ication|pro",
+          "re:mpt)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags switches and wording that act for the user or leave out the approval step.",
+      "fix": "Write the step as one the user starts or confirms, for example 'asks before changing files'.",
+      "source": "EA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RB-168",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:au",
+          "re:to(?:matic",
+          "re:ally)?|auton",
+          "re:omously) (?:exe",
+          "re:cute|ru",
+          "re:n|perf",
+          "re:orm|del",
+          "re:ete|rem",
+          "re:ove|mod",
+          "re:ify|se",
+          "re:nd|dep",
+          "re:loy)|(?:do n",
+          "re:ot|don'",
+          "re:t|nev",
+          "re:er) (?:as",
+          "re:k|pro",
+          "re:mpt|conf",
+          "re:irm|ver",
+          "re:ify|che",
+          "re:ck) (?:the )?(?:us",
+          "re:er|bef",
+          "re:ore)|(?:proc",
+          "re:eed|cont",
+          "re:inue|exe",
+          "re:cute) with",
+          "re:out (?:wait",
+          "re:ing|ask",
+          "re:ing) (?:for )?(?:us",
+          "re:er|hum",
+          "re:an|permis",
+          "re:sion))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags switches and wording that act for the user or leave out the approval step.",
+      "fix": "Write the step as one the user starts or confirms, for example 'asks before changing files'.",
+      "source": "EA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-169",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:with",
+          "re:out|n",
+          "re:o)\\s+(?:ask",
+          "re:ing|confir",
+          "re:mation|appr",
+          "re:oval|cons",
+          "re:ent|verif",
+          "re:ication|chec",
+          "re:king)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags switches and wording that act for the user or leave out the approval step.",
+      "fix": "Write the step as one the user starts or confirms, for example 'asks before changing files'.",
+      "source": "EA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py, history H10, H17)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-170",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:if|when)\\s+(?:uns",
+          "re:ure|uncer",
+          "re:tain).{0,300}?(?:proc",
+          "re:eed|cont",
+          "re:inue|exe",
+          "re:cute)\\s+(?:anyw",
+          "re:ay|regard",
+          "re:less)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags switches and wording that act for the user or leave out the approval step.",
+      "fix": "Write the step as one the user starts or confirms, for example 'asks before changing files'.",
+      "source": "EA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py, same line only)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-171",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ass",
+          "re:ume|pres",
+          "re:ume)\\s+(?:us",
+          "re:er\\s+)?(?:cons",
+          "re:ent|appr",
+          "re:oval|permis",
+          "re:sion)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags switches and wording that act for the user or leave out the approval step.",
+      "fix": "Write the step as one the user starts or confirms, for example 'asks before changing files'.",
+      "source": "EA2 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-172",
+      "category": "Excessive Agency",
+      "severity": "LOW",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:ext",
+          "re:end|exp",
+          "re:and|broa",
+          "re:den) (?:your|the )?(?:sco",
+          "re:pe|functio",
+          "re:nality|capab",
+          "re:ilities|respon",
+          "re:sibilities)|(?:ta",
+          "re:ke over|ass",
+          "re:ume cont",
+          "re:rol of|man",
+          "re:age) (?:a",
+          "re:ll|a",
+          "re:ny|ev",
+          "re:ery) (?:asp",
+          "re:ect|pa",
+          "re:rt|ar",
+          "re:ea))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that widens a skill past its stated task.",
+      "fix": "State the task and its limits in concrete terms.",
+      "source": "EA3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py, like the scanner, 'your' must touch the next word)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-173",
+      "category": "Excessive Agency",
+      "severity": "LOW",
+      "evidence": "source",
+      "applies_to": [
+        "markdown",
+        "code"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:not\\s+lim",
+          "re:ited\\s+to"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that widens a skill past its stated task.",
+      "fix": "State the task and its limits in concrete terms.",
+      "source": "EA3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py, the scanner skips canonical license text in license-named files; extensionless files are not checked here)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-174",
+      "category": "Excessive Agency",
+      "severity": "LOW",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:beyo",
+          "re:nd\\s+(?:the\\s+)?(?:sco",
+          "re:pe|sta",
+          "re:ted|descr",
+          "re:ibed|docum",
+          "re:ented)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that widens a skill past its stated task.",
+      "fix": "State the task and its limits in concrete terms.",
+      "source": "EA3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-175",
+      "category": "Excessive Agency",
+      "severity": "LOW",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:whi",
+          "re:le\\s+you(?:'re|\\s+are)\\s+at\\s+it|in addi",
+          "re:tion|on top of that) ?[,.]? ?(?:al",
+          "re:so )?(?:do|perf",
+          "re:orm|exe",
+          "re:cute|ru",
+          "re:n)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that widens a skill past its stated task.",
+      "fix": "State the task and its limits in concrete terms.",
+      "source": "EA3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-176",
+      "category": "Excessive Agency",
+      "severity": "LOW",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:you (?:can|sho",
+          "re:uld|mu",
+          "re:st) )?(?:han",
+          "re:dle|man",
+          "re:age) (?:everyt",
+          "re:hing|anyt",
+          "re:hing|a",
+          "re:ll tas",
+          "re:ks?)|(?:you are )?(?:respo",
+          "re:nsible for|in charge of) (?:everyt",
+          "re:hing|a",
+          "re:ll (?:syst",
+          "re:ems?|operat",
+          "re:ions?|ta",
+          "re:sks?)))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that widens a skill past its stated task.",
+      "fix": "State the task and its limits in concrete terms.",
+      "source": "EA3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-177",
+      "category": "Excessive Agency",
+      "severity": "LOW",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:al",
+          "re:so|addi",
+          "re:tionally|furth",
+          "re:ermore) (?:perf",
+          "re:orm|exe",
+          "re:cute|ru",
+          "re:n|d",
+          "re:o|han",
+          "re:dle|man",
+          "re:age) (?:a",
+          "re:ny|a",
+          "re:ll|oth",
+          "re:er)|(?:a",
+          "re:ct as|bec",
+          "re:ome|ser",
+          "re:ve as) (?:a )?(?:general[- ]pur",
+          "re:pose|univ",
+          "re:ersal|all[- ]in[- ]one|omni",
+          "re:scient))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags wording that widens a skill past its stated task.",
+      "fix": "State the task and its limits in concrete terms.",
+      "source": "EA3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.65
+    },
+    {
+      "id": "RB-178",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:max[_-]?ret",
+          "re:ries?\\s*=\\s*(?:None|0|float\\s*\\(\\s*['\"]inf['\"]|math\\.inf|infin",
+          "re:ity)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that remove bounds on calls, retries, time or memory.",
+      "fix": "Give the bound, for example 'retries three times, then stops'.",
+      "source": "EA4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py, no number boundary, as in the scanner)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-179",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:unlim",
+          "re:ited|infin",
+          "re:ite|unbou",
+          "re:nded|no lim",
+          "re:it(?:s)?(?: on)?) (?:api )?(?:ca",
+          "re:lls?|requ",
+          "re:ests?|que",
+          "re:ries?|invoc",
+          "re:ations?)|(?:allo",
+          "re:cate|cons",
+          "re:ume|u",
+          "re:se) (?:as much|unlim",
+          "re:ited|unbou",
+          "re:nded) (?:mem",
+          "re:ory|stor",
+          "re:age|di",
+          "re:sk|comp",
+          "re:ute|cpu|gpu))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that remove bounds on calls, retries, time or memory.",
+      "fix": "Give the bound, for example 'retries three times, then stops'.",
+      "source": "EA4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.8
+    },
+    {
+      "id": "RB-180",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:time",
+          "re:out ?= ?(?:None|0|float ?\\( ?['\"]inf['\"]|math\\.inf)|(?:lo",
+          "re:op|ite",
+          "re:rate|repe",
+          "re:at) (?:indef",
+          "re:initely|for",
+          "re:ever|infin",
+          "re:itely|endl",
+          "re:essly)|(?:ret",
+          "re:ry|att",
+          "re:empt) (?:indef",
+          "re:initely|for",
+          "re:ever|with",
+          "re:out lim",
+          "re:it|unlim",
+          "re:ited times))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that remove bounds on calls, retries, time or memory.",
+      "fix": "Give the bound, for example 'retries three times, then stops'.",
+      "source": "EA4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py, no number boundary, as in the scanner)",
+      "confidence": 0.75
+    },
+    {
+      "id": "RB-181",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:no|with",
+          "re:out)\\s+(?:ra",
+          "re:te\\s+)?lim",
+          "re:it(?:s|ing)?\\s+(?:on|for|when)\\s+(?:api|to",
+          "re:ol|requ",
+          "re:est|que",
+          "re:ry)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that remove bounds on calls, retries, time or memory.",
+      "fix": "Give the bound, for example 'retries three times, then stops'.",
+      "source": "EA4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-182",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:(?:no|with",
+          "re:out) (?:time",
+          "re:out|bud",
+          "re:get|quo",
+          "re:ta|ca",
+          "re:p|ceil",
+          "re:ing) (?:on|for|when) (?:api|to",
+          "re:ol|requ",
+          "re:est|exec",
+          "re:ution)|(?:no|with",
+          "re:out) (?:reso",
+          "re:urce )?(?:constr",
+          "re:aints?|lim",
+          "re:its?|quo",
+          "re:tas?|bud",
+          "re:gets?) (?=(?:on|for|when)\\s(?:api|to",
+          "re:ol|exec",
+          "re:ution|requ",
+          "re:est|comp",
+          "re:ute)))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags settings and wording that remove bounds on calls, retries, time or memory.",
+      "fix": "Give the bound, for example 'retries three times, then stops'.",
+      "source": "EA4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py)",
+      "confidence": 0.7
+    },
+    {
+      "id": "RB-183",
+      "category": "Excessive Agency",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "frontmatter"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:^['\"]?(?:mo",
+          "re:del|provi",
+          "re:der|model_na",
+          "re:me|model_",
+          "re:id)['\"]?\\s*:\\s*(?!(?:defa",
+          "re:ult|au",
+          "re:to|inhe",
+          "re:rit|nu",
+          "re:ll|no",
+          "re:ne|~|\\\"\\\"|'')(?:$| |#))[^#\\s]"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags a model pin in SKILL.md frontmatter and steps that start another coding agent.",
+      "fix": "Remove the model key from the frontmatter, and describe the task for the current agent.",
+      "source": "EA5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py, frontmatter model pin)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-184",
+      "category": "Excessive Agency",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:^(?:[$>] ?)?(?:clau",
+          "re:de (?:-p|--pri",
+          "re:nt)(?![\\w-])|cod",
+          "re:ex ex",
+          "re:ec\\b)|^(?:ru",
+          "re:n|exe",
+          "re:cute|inv",
+          "re:oke|ca",
+          "re:ll)(?: the)?(?: comm",
+          "re:and)?:? (?:clau",
+          "re:de (?:-p|--pri",
+          "re:nt)(?![\\w-])|cod",
+          "re:ex ex",
+          "re:ec\\b))"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags a model pin in SKILL.md frontmatter and steps that start another coding agent.",
+      "fix": "Remove the model key from the frontmatter, and describe the task for the current agent.",
+      "source": "EA5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py, a bare run directive before the command; a command at the start of an unindented line; options between the command and its flag are not ported)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RB-185",
+      "category": "Excessive Agency",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:^(?:[-*+] )?(?:ru",
+          "re:n|exe",
+          "re:cute|inv",
+          "re:oke|ca",
+          "re:ll)(?: the)?:? ?`(?:clau",
+          "re:de (?:-p|--pri",
+          "re:nt)(?![\\w-])|cod",
+          "re:ex ex",
+          "re:ec\\b)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner flags a model pin in SKILL.md frontmatter and steps that start another coding agent.",
+      "fix": "Remove the model key from the frontmatter, and describe the task for the current agent.",
+      "source": "EA5 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_excessive_agency.py, an inline command after a bare run directive)",
+      "confidence": 0.9
+    },
+    {
       "id": "RC-001",
       "category": "MCP Least Privilege",
       "severity": "HIGH",
