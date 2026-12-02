@@ -9,12 +9,14 @@ strings are built from fragments at run time; no real samples are stored.
 """
 
 import functools
+import itertools
 import os
 import random
 import re
 import sys
 import tempfile
 import time
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -137,6 +139,8 @@ def guard_rules():
         rule("RG-009", ["ma\u017fk"], ignore_case=True),                             # long s in the rule
         rule("RG-010", [r"re:\bmeadow\b"], applies_to=("frontmatter",)),
         rule("RG-011", ["caf", "\u00e9", r"re:\s+", "em"], ignore_case=True),       # non-ASCII literal
+        rule("RG-012", ["re:[0-9]{3}[A-Z]{2}"]),                                    # no needles at all
+        rule("RG-013", [r"re:(?<=zq.{250})x\d"]),                                   # lookbehind before the window
     ]
 
 
@@ -155,6 +159,10 @@ def guard_skills():
         {"SKILL.md": FM + "MASK here\n"},
         {"SKILL.md": FM + "CAF\u00c9   em and caf\u00e9 em\n"},
         {"SKILL.md": "---\nname: acme-g\ndescription: meadow notes for the ACME team weekly.\n---\n# x\n"},
+        {"SKILL.md": FM + "code 123AB\n"},
+        # spans (0, 2000), (1800, 3800), (2002, 4002): only the second finds the match at 2000, and
+        # its window starts after the "zq" that the lookbehind reads
+        {"SKILL.md": FM + "a" * 1748 + "zq" + "b" * 250 + "x1" + "c" * 2000 + "\n"},
     ]
 
 
@@ -257,10 +265,33 @@ class _Corpus:
         self._tmp.cleanup()
 
 
-def run_all(roots, rules, prefilter):
-    reporter._reset_prefilter_caches()
-    with mock.patch.object(reporter, "PREFILTER", prefilter):
-        return [result_view(reporter.check(root, rules)) for root in roots]
+NO_BUDGET = 10.0**9
+
+
+def run_all(roots, rules, prefilter, module=reporter):
+    """Results of check() on each root. The wall-clock budgets are lifted so a loaded machine
+    cannot stop one run early and make the comparison differ; the budgets have their own tests."""
+    module._reset_prefilter_caches()
+    with mock.patch.object(module, "PREFILTER", prefilter), \
+            mock.patch.object(module, "FILE_TIME_BUDGET_SECONDS", NO_BUDGET), \
+            mock.patch.object(module, "RUN_TIME_BUDGET_SECONDS", NO_BUDGET):
+        return [result_view(module.check(root, rules)) for root in roots]
+
+
+def source_mutant(old, new):
+    """A separate copy of the reporter module with one source change (old must occur once)."""
+    path = ROOT / "scripts" / "reporter.py"
+    source = path.read_text(encoding="utf-8")
+    if source.count(old) != 1:
+        raise AssertionError(f"mutation anchor found {source.count(old)} times: {old!r}")
+    module = types.ModuleType("reporter_mutant")
+    module.__file__ = str(path)
+    sys.modules["reporter_mutant"] = module  # dataclasses look their module up
+    try:
+        exec(compile(source.replace(old, new), str(path), "exec"), module.__dict__)  # noqa: S102
+    finally:
+        del sys.modules["reporter_mutant"]
+    return module
 
 
 class GoldenEquivalenceTests(unittest.TestCase):
@@ -287,7 +318,7 @@ class GoldenEquivalenceTests(unittest.TestCase):
         # the comparison only means something when rules fire, including negation-exempt ones
         fired = {f[0] for view in self.expected for f in view[0]}
         self.assertGreater(len(fired), 60)
-        self.assertTrue({f"RG-{n:03d}" for n in range(1, 12)} <= fired, sorted(fired))
+        self.assertTrue({f"RG-{n:03d}" for n in range(1, 14)} <= fired, sorted(fired))
         self.assertTrue(any(r.exempt_when_negated and r.id in fired for r in self.rules))
 
     def test_same_results_with_and_without_prefilter(self):
@@ -351,6 +382,22 @@ class MutationTests(unittest.TestCase):
             broken = run_all(self.corpus.roots, self.rules, True)
         self.assertNotEqual(broken, self.expected, f"breaking {name} went unnoticed")
 
+    def assert_source_mutant_noticed(self, old, new):
+        mutant = source_mutant(old, new)
+        broken = run_all(self.corpus.roots, self.rules, True, module=mutant)
+        self.assertNotEqual(broken, self.expected, f"mutant {new!r} went unnoticed")
+
+    def test_needle_less_rules_are_always_searched(self):
+        self.assertIsNone(reporter._regex_needles(re.compile("[0-9]{3}[A-Z]{2}"))[0])
+        self.assert_source_mutant_noticed("ids = set(self.always)", "ids = set()")
+
+    def test_lookbehind_gives_no_needles(self):
+        self.assertEqual(reporter._regex_needles(re.compile(r"(?<=zq.{250})x\d"))[0], ("x",))
+        self.assert_source_mutant_noticed(
+            "        # anything else (classes, anchors, lookarounds, references) ends the run",
+            "        elif op is _re_parser.ASSERT:\n            best = _best(best, _sequence_needles(av[1], fold))",
+        )
+
     def test_fold_needs_ascii_text(self):
         self.assert_noticed(reporter, "_fold_text", lambda text: text.lower())
 
@@ -379,6 +426,42 @@ class MutationTests(unittest.TestCase):
     def test_shared_tries_hold_every_rule_list_needle(self):
         real = reporter._shared_tries
         self.assert_noticed(reporter, "_shared_tries", lambda patterns: real(patterns[: len(patterns) // 2]))
+
+
+class PrefilterDeadlineTests(unittest.TestCase):
+    """The per-window deadline check inside the prefilter loop: on a huge line no rule may be a
+    candidate, so that check is the only thing that can stop the file in time."""
+
+    PREFILTER_DEADLINE = (
+        "                    if _clock() > deadline:\n"
+        "                        self._stop(rel, f\"at line {index + 1}\")\n"
+        "                        return False\n"
+        "                    wanted.append("
+    )
+
+    def setUp(self):
+        self.corpus = _Corpus([{"SKILL.md": FM + "q" * 200_000 + "\n"}])
+        self.addCleanup(self.corpus.close)
+        self.rules = [rule("RZ-001", ["zebra"])]  # has needles, none of them on the line
+
+    def scenario(self, module):
+        ticks = itertools.count()  # every clock read is one second later
+        module._reset_prefilter_caches()
+        with mock.patch.object(module, "_clock", lambda: float(next(ticks))):
+            return module.check(self.corpus.roots[0], self.rules)
+
+    def test_huge_line_stops_inside_the_prefilter(self):
+        result = self.scenario(reporter)
+        self.assertEqual(result.partial, ["SKILL.md"])
+        self.assertTrue(result.floor_applied)
+        self.assertTrue(any("file time budget" in note and "at line 6" in note for _f, note in result.skipped),
+                        result.skipped)
+
+    def test_scenario_depends_on_that_check(self):
+        mutant = source_mutant(self.PREFILTER_DEADLINE, "                    wanted.append(")
+        result = self.scenario(mutant)
+        self.assertEqual(result.partial, [])
+        self.assertFalse(result.floor_applied)
 
 
 def atom_nodes(pattern):
