@@ -1732,11 +1732,14 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        rules_dir = Path(args.rules_dir)
+        # The recorded-hash speed-up applies only to the skill's own rules folder.
+        trusted = os.path.realpath(rules_dir) == os.path.realpath(DEFAULT_RULES_DIR)
         if args.command == "status":
-            rules = rc.load_rules(Path(args.rules_dir))
-            sys.stdout.write(status_text(rules, read_meta(Path(args.rules_dir))))
+            rules = rc.load_rules(rules_dir, trust_shipped=trusted)
+            sys.stdout.write(status_text(rules, read_meta(rules_dir)))
             return 0
-        rules = rc.load_rules(Path(args.rules_dir), include_learned=not args.no_learned)
+        rules = rc.load_rules(rules_dir, include_learned=not args.no_learned, trust_shipped=trusted)
         result = check(Path(args.target), rules)
         if args.json:
             data = result_to_dict(result, rules, args.target)
