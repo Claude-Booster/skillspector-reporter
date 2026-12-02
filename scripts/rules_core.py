@@ -981,19 +981,33 @@ def _collect(name: str, raw: bytes, learned: bool, probe: bool,
 # ----------------------------------------------------------------- scoring
 
 
-def score(findings: list[Finding], excluded_executable: bool = False) -> tuple[int, str]:
-    """Return (score, band) using severity weights and per-rule hit decay."""
-    per_rule: dict[str, list[Finding]] = {}
+_SEVERITY_RANK = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
+
+
+def score(findings: list[Finding], excluded_executable: bool = False,
+          decay_key: dict[str, str] | None = None) -> tuple[int, str]:
+    """Return (score, band) using severity weights and hit decay.
+
+    Like the scanner, repeat hits decay per scanner rule id: decay_key maps a
+    reporter rule id to its scanner id (a rule missing from it decays on its
+    own id). In each group the highest severity gets the full weight, and a
+    hit with confidence 0 or less adds nothing and uses no slot.
+    """
+    key = decay_key or {}
+    groups: dict[str, list[Finding]] = {}
     for f in findings:
         if f.severity not in SEVERITY_WEIGHTS:
             raise ValueError(f"unknown severity: {f.severity!r}")
         if math.isnan(f.confidence):
             raise ValueError("confidence is not a number")
-        per_rule.setdefault(f.rule_id, []).append(f)
+        if f.confidence <= 0.0:
+            continue
+        groups.setdefault(key.get(f.rule_id) or f.rule_id, []).append(f)
     total = 0.0
-    for hits in per_rule.values():
+    for hits in groups.values():
+        hits = sorted(hits, key=lambda f: _SEVERITY_RANK[f.severity])
         for weight, f in zip(HIT_WEIGHTS, hits):
-            conf = min(1.0, max(0.0, f.confidence))
+            conf = min(1.0, f.confidence)
             total += SEVERITY_WEIGHTS[f.severity] * conf * weight
     value = max(0, min(100, math.floor(total + 1e-9)))
     if excluded_executable:

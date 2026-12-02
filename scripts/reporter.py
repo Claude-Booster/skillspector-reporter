@@ -1380,6 +1380,23 @@ def _scanner_id(rule: rc.Rule) -> str:
     return parts[0] if parts else ""
 
 
+_SCANNER_ID_RE = re.compile(r"[A-Z]{1,5}[0-9]{1,2}")
+
+
+def scanner_ids(rules: list[rc.Rule]) -> dict[str, str]:
+    """Rule id -> the scanner rule id its source cites (the decay group).
+
+    A source that does not start with a scanner id (such as a bare URL) maps
+    to nothing, so that rule decays on its own id.
+    """
+    out = {}
+    for rule in rules:
+        sid = _scanner_id(rule)
+        if _SCANNER_ID_RE.fullmatch(sid):
+            out[rule.id] = sid
+    return out
+
+
 def _excerpt(line: str, start: int, end: int) -> str:
     lo = max(0, start - 40)
     return safe_text(line[lo : end + 40], EVIDENCE_CHARS)
@@ -1802,7 +1819,7 @@ def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
     scan.excluded_executable = unchecked.floor
     findings = sorted(scan.findings, key=lambda f: (f.file, f.line, f.rule_id))
     floor = scan.excluded_executable or bool(scan.partial)
-    value, band = rc.score(findings, excluded_executable=floor)
+    value, band = rc.score(findings, excluded_executable=floor, decay_key=scanner_ids(rules))
     return CheckResult(
         findings=findings,
         skipped=_cap_list(scan.skipped),
@@ -1857,12 +1874,21 @@ def result_to_dict(result: CheckResult, rules: list[rc.Rule], target: str) -> di
     }
 
 
-def fix_order(findings: list[rc.Finding]) -> list[tuple[str, int, int, rc.Finding]]:
-    """(rule id, points, hits, first finding), most points first."""
+def fix_order(findings: list[rc.Finding], rules: list[rc.Rule]) -> list[tuple[str, int, int, rc.Finding]]:
+    """(label, points, hits, first finding) per scanner id, most points first.
+
+    Hits decay per scanner id, so rules that share one are grouped; the label
+    names the scanner id and the rule ids in the group.
+    """
+    key = scanner_ids(rules)
     groups: dict[str, list[rc.Finding]] = {}
     for f in findings:
-        groups.setdefault(f.rule_id, []).append(f)
-    order = [(rid, rc.score(hits)[0], len(hits), hits[0]) for rid, hits in groups.items()]
+        groups.setdefault(key.get(f.rule_id) or f.rule_id, []).append(f)
+    order = []
+    for sid, hits in groups.items():
+        rids = sorted({f.rule_id for f in hits})
+        label = sid if rids == [sid] else f"{sid} ({', '.join(rids)})"
+        order.append((label, rc.score(hits, decay_key=key)[0], len(hits), hits[0]))
     return sorted(order, key=lambda item: (-item[1], item[0]))
 
 
@@ -1899,7 +1925,7 @@ def render_markdown(result: CheckResult, rules: list[rc.Rule], target: str) -> s
                 out.append(f"  - matched: `{safe_text(f.evidence, EVIDENCE_CHARS + 3)}`")
             out.append(f"  - fix: {safe_text(f.fix, 600)}")
         out += ["", "## Fix order (most points first)"]
-        for number, (rid, points, hits, first) in enumerate(fix_order(result.findings), 1):
+        for number, (rid, points, hits, first) in enumerate(fix_order(result.findings, rules), 1):
             out.append(f"{number}. {safe_text(rid)} ({first.severity}): {hits} hit(s), about {points} "
                        f"point(s). {safe_text(first.fix, 600)}")
     if result.skipped:

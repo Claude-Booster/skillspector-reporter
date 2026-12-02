@@ -75,6 +75,34 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(rc.score(hits), (100, "DO_NOT_INSTALL"))
 
 
+class ScannerDecayTests(unittest.TestCase):
+    """The scanner decays repeat hits per scanner rule id, not per reporter rule id."""
+
+    def test_rule_ids_sharing_a_decay_key_decay_as_one(self):
+        hits = [finding(f"RA-{i}") for i in range(4)]
+        key = {f"RA-{i}": "PE3" for i in range(4)}
+        # 25 + 12.5 + 6.25, the fourth hit is ignored
+        self.assertEqual(rc.score(hits, decay_key=key), (43, "CAUTION"))
+        self.assertEqual(rc.score(hits)[0], 100)
+
+    def test_distinct_decay_keys_do_not_share(self):
+        hits = [finding("RA-1", "LOW"), finding("RA-2", "LOW")]
+        self.assertEqual(rc.score(hits, decay_key={"RA-1": "PE3", "RA-2": "TM1"})[0], 10)
+
+    def test_unmapped_rule_falls_back_to_its_own_id(self):
+        hits = [finding("RA-1"), finding("RA-2")]
+        self.assertEqual(rc.score(hits, decay_key={"RA-1": "PE3"})[0], 50)
+
+    def test_highest_severity_gets_full_weight_in_a_group(self):
+        hits = [finding("RA-1", "LOW"), finding("RA-2", "CRITICAL")]
+        # 50 * 1.0 + 5 * 0.5
+        self.assertEqual(rc.score(hits, decay_key={"RA-1": "PE3", "RA-2": "PE3"})[0], 52)
+
+    def test_zero_confidence_does_not_use_a_slot(self):
+        hits = [finding("RA-1", confidence=0.0), finding("RA-2")]
+        self.assertEqual(rc.score(hits, decay_key={"RA-1": "PE3", "RA-2": "PE3"})[0], 25)
+
+
 class BuildPatternTests(unittest.TestCase):
     def test_literal_is_escaped(self):
         self.assertEqual(rc.build_pattern(["a.b"]), re.escape("a.b"))
