@@ -1,11 +1,12 @@
 """Pure rule model, validation, scoring and version helpers.
 
 Standard library only. No process, network or file-write code lives here:
-the only I/O is reading the rules JSON files in ``load_rules``.
+the only I/O is reading the rules JSON files and meta.json in ``load_rules``.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -29,7 +30,13 @@ MAX_REGEX_LEN = 300
 MAX_TOKENS = 64
 MAX_TOKEN_LEN = 300
 MAX_RULES_FILE_BYTES = 2 * 1024 * 1024
+MAX_META_FILE_BYTES = 64 * 1024
+# CPU seconds one probe search may take (best of PROBE_ATTEMPTS tries).
 PROBE_BUDGET_SECONDS = 0.5
+PROBE_ATTEMPTS = 3
+# Bump when the safe-regex checks or the probe change: a hash recorded by an
+# older version then no longer lets the loader skip the probe.
+PROBE_VERSION = 1
 # Longest line (characters) the checker searches; see is_safe_regex.
 MAX_SCAN_LINE = 2000
 RAW_PREFIX = "re:"
@@ -544,11 +551,16 @@ def _probe_lengths(limit: int = MAX_SCAN_LINE) -> list[int]:
 
 
 def _slow(compiled: re.Pattern, text: str) -> bool:
-    """True when a search exceeds the budget twice (one retry absorbs load spikes)."""
-    for _ in range(2):
-        start = time.perf_counter()
+    """True when every one of PROBE_ATTEMPTS searches exceeds the budget.
+
+    Timed by this thread's CPU time, so a paused or descheduled process
+    (machine load, a debugger, a suspended laptop) does not count as slow;
+    the best of the tries is kept to absorb cache and frequency noise.
+    """
+    for _ in range(PROBE_ATTEMPTS):
+        start = time.thread_time()
         compiled.search(text)
-        if time.perf_counter() - start <= PROBE_BUDGET_SECONDS:
+        if time.thread_time() - start <= PROBE_BUDGET_SECONDS:
             return False
     return True
 
@@ -560,28 +572,9 @@ def _raw_piece_errors(piece: str) -> list[str]:
     return ["raw regex pieces may only use printable ASCII characters"]
 
 
-def is_safe_regex(pattern: str, flags: int = 0) -> bool:
-    """Compile, length, restricted-language and bounded timing probe checks.
-
-    Pass the flags the pattern will be compiled with (for example
-    ``re.IGNORECASE``). Patterns must stay inside a small language (see
-    ``_has_risky_structure``): that structural check, not timing, is the main
-    defence. Allowed patterns are at most quadratic per line, so the checker
-    (Task 2) must truncate or skip lines longer than MAX_SCAN_LINE characters
-    and report that it did. The probe then times searches on crafted lines
-    up to MAX_SCAN_LINE characters, smallest first, and rejects a pattern
-    whose search exceeds PROBE_BUDGET_SECONDS. A single ``re.search`` call
-    cannot be interrupted in-process, so the probe only helps when slow
-    growth already shows up on the smaller sizes.
-    """
-    if not isinstance(pattern, str) or not pattern or len(pattern) > MAX_REGEX_LEN:
-        return False
-    try:
-        compiled = re.compile(pattern, flags)
-    except (re.error, RecursionError, OverflowError):
-        return False
-    if _has_risky_structure(pattern, flags):
-        return False
+def _timing_probe(pattern: str, flags: int) -> bool:
+    """True when no crafted line makes the compiled pattern slow (see is_safe_regex)."""
+    compiled = re.compile(pattern, flags)
     own = _probe_chars(pattern)
     own += [c for c in _class_samples(pattern, flags) if c not in own]
     extra = [c for c in _EXTRA_PROBE_CHARS if c not in own]
@@ -591,6 +584,36 @@ def is_safe_regex(pattern: str, flags: int = 0) -> bool:
                 if _slow(compiled, text):
                     return False
     return True
+
+
+def is_safe_regex(pattern: str, flags: int = 0, *, probe: bool = True) -> bool:
+    """Compile, length, restricted-language and bounded timing probe checks.
+
+    Pass the flags the pattern will be compiled with (for example
+    ``re.IGNORECASE``). Patterns must stay inside a small language (see
+    ``_has_risky_structure``): that structural check, not timing, is the main
+    defence. Allowed patterns are at most quadratic per line, so the checker
+    (Task 2) must truncate or skip lines longer than MAX_SCAN_LINE characters
+    and report that it did. The probe then times searches on crafted lines
+    up to MAX_SCAN_LINE characters, smallest first, and rejects a pattern
+    whose search exceeds PROBE_BUDGET_SECONDS of CPU time on every one of
+    PROBE_ATTEMPTS tries. A single ``re.search`` call cannot be interrupted
+    in-process, so the probe only helps when slow growth already shows up on
+    the smaller sizes.
+
+    ``probe=False`` skips only the timing probe; every other check runs.
+    ``load_rules`` uses it for a shipped rules file whose bytes match the
+    hash recorded in meta.json (see ``recorded_rules_hash``).
+    """
+    if not isinstance(pattern, str) or not pattern or len(pattern) > MAX_REGEX_LEN:
+        return False
+    try:
+        re.compile(pattern, flags)
+    except (re.error, RecursionError, OverflowError):
+        return False
+    if _has_risky_structure(pattern, flags):
+        return False
+    return not probe or _timing_probe(pattern, flags)
 
 # -------------------------------------------------------------- validation
 
@@ -649,6 +672,8 @@ _HIDDEN_RANGES = (
 def _is_hidden_char(ch: str) -> bool:
     """Control, format, ignorable and blank-looking characters can hide text."""
     code = ord(ch)
+    if code < 128:  # ASCII: only the C0 controls and DEL qualify
+        return code < 32 or code == 127
     return unicodedata.category(ch) in ("Cc", "Cf") or any(
         lo <= code <= hi for lo, hi in _HIDDEN_RANGES
     )
@@ -662,7 +687,9 @@ def _text_errors(name: str, value: object, required: bool = True) -> list[str]:
     errors = []
     if len(value) > MAX_TEXT:
         errors.append(f"{name}: longer than {MAX_TEXT} characters")
-    if any(_is_hidden_char(c) for c in value):
+    # ASCII fast path: printable ASCII is exactly ASCII without hidden characters
+    hidden = not value.isprintable() if value.isascii() else any(_is_hidden_char(c) for c in value)
+    if hidden:
         errors.append(f"{name}: contains control or invisible characters")
     if any(p.search(value) for p in _MODEL_DIRECTED):
         errors.append(f"{name}: text addressed to a model is not allowed")
@@ -674,7 +701,7 @@ def _text_errors(name: str, value: object, required: bool = True) -> list[str]:
     return errors
 
 
-def _detector_errors(detector: object) -> list[str]:
+def _detector_errors(detector: object, probe: bool = True) -> list[str]:
     if not isinstance(detector, dict):
         return ["detector: must be an object"]
     dtype = detector.get("type")
@@ -705,7 +732,7 @@ def _detector_errors(detector: object) -> list[str]:
                     piece = token[len(RAW_PREFIX):]
                     errors.extend(f"{name}: {e}" for e in _raw_piece_errors(piece))
             flags = re.IGNORECASE if detector.get("ignore_case") is True else 0
-            if not errors and not is_safe_regex(build_pattern(tokens), flags):
+            if not errors and not is_safe_regex(build_pattern(tokens), flags, probe=probe):
                 errors.append("detector.tokens: resulting pattern is not a safe regex")
     elif "tokens" in detector:
         errors.append("detector.tokens: only allowed for regex detectors")
@@ -737,8 +764,11 @@ def _param_errors(name: str, val: object) -> list[str]:
     return [f"{name}: must be a short string, number, boolean or list of those"]
 
 
-def validate_rule(data: dict) -> list[str]:
-    """Return a list of problems; an empty list means the rule is valid."""
+def validate_rule(data: dict, *, probe: bool = True) -> list[str]:
+    """Return a list of problems; an empty list means the rule is valid.
+
+    ``probe=False`` skips only the regex timing probe (see is_safe_regex).
+    """
     if not isinstance(data, dict):
         return ["rule: must be an object"]
     errors = []
@@ -774,7 +804,7 @@ def validate_rule(data: dict) -> list[str]:
     if "exempt_when_negated" in data and not isinstance(data["exempt_when_negated"], bool):
         errors.append("exempt_when_negated: must be a boolean")
     if "detector" in data:
-        errors.extend(_detector_errors(data["detector"]))
+        errors.extend(_detector_errors(data["detector"], probe))
     for name in ("why", "fix", "source"):
         if name in data:
             errors.extend(_text_errors(name, data[name]))
@@ -797,26 +827,34 @@ def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict:
     return out
 
 
-def _read_rules_file(path: Path) -> list[dict]:
+def _read_small_file(path: Path, limit: int) -> bytes:
+    """Bytes of a regular, non-link file of at most limit bytes; else RulesError."""
     try:
         info = path.lstat()
         if stat.S_ISLNK(info.st_mode):
             raise RulesError(f"{path.name}: symbolic links are not allowed")
         if not stat.S_ISREG(info.st_mode):
             raise RulesError(f"{path.name}: not a regular file")
-        if info.st_size > MAX_RULES_FILE_BYTES:
+        if info.st_size > limit:
             raise RulesError(f"{path.name}: file too large")
-        raw = path.read_bytes().decode("utf-8")
-        doc = json.loads(raw, object_pairs_hook=_reject_duplicate_keys)
-    except RulesError:
-        raise
-    except (OSError, UnicodeDecodeError, ValueError, RecursionError) as exc:
+        data = path.read_bytes()
+    except OSError as exc:
         raise RulesError(f"{path.name}: cannot read: {exc}") from exc
+    if len(data) > limit:
+        raise RulesError(f"{path.name}: file too large")
+    return data
+
+
+def _parse_rules(name: str, data: bytes) -> list[dict]:
+    try:
+        doc = json.loads(data.decode("utf-8"), object_pairs_hook=_reject_duplicate_keys)
+    except (UnicodeDecodeError, ValueError, RecursionError) as exc:
+        raise RulesError(f"{name}: cannot read: {exc}") from exc
     if not isinstance(doc, dict) or not isinstance(doc.get("rules"), list):
-        raise RulesError(f"{path.name}: must be an object with a 'rules' list")
+        raise RulesError(f"{name}: must be an object with a 'rules' list")
     extra = sorted(set(doc) - {"schema", "rules"})
     if extra:
-        raise RulesError(f"{path.name}: unknown top-level keys: {', '.join(extra)}")
+        raise RulesError(f"{name}: unknown top-level keys: {', '.join(extra)}")
     return doc["rules"]
 
 
@@ -836,8 +874,47 @@ def _to_rule(data: dict) -> Rule:
     )
 
 
-def load_rules(rules_dir: Path, include_learned: bool = True) -> list[Rule]:
-    """Load shipped (and optionally learned) rules; any problem raises RulesError."""
+def rules_sha256(data: bytes) -> str:
+    """Hex SHA-256 of a rules file's exact bytes (the shipped files are canonical JSON)."""
+    return hashlib.sha256(data).hexdigest()
+
+
+_SHA256_RE = re.compile(r"[0-9a-f]{64}")
+
+
+def recorded_rules_hash(rules_dir: Path) -> str | None:
+    """The rules.json hash recorded in meta.json for this PROBE_VERSION, else None.
+
+    None for any problem: meta.json missing, a link, not a regular file, too
+    large, not UTF-8 JSON, duplicate keys, not an object, no lower-case hex
+    ``rules_sha256``, or a ``probe_version`` other than PROBE_VERSION.
+    """
+    try:
+        data = _read_small_file(Path(rules_dir) / "meta.json", MAX_META_FILE_BYTES)
+        meta = json.loads(data.decode("utf-8"), object_pairs_hook=_reject_duplicate_keys)
+    except (RulesError, UnicodeDecodeError, ValueError, RecursionError):
+        return None
+    if not isinstance(meta, dict):
+        return None
+    version, digest = meta.get("probe_version"), meta.get("rules_sha256")
+    if type(version) is not int or version != PROBE_VERSION:
+        return None
+    if not isinstance(digest, str) or not _SHA256_RE.fullmatch(digest):
+        return None
+    return digest
+
+
+def load_rules(rules_dir: Path, include_learned: bool = True, *, trust_shipped: bool = False) -> list[Rule]:
+    """Load shipped (and optionally learned) rules; any problem raises RulesError.
+
+    With ``trust_shipped`` the regex timing probe is skipped for rules.json,
+    and only when its bytes hash to the value recorded in meta.json for this
+    PROBE_VERSION. That is a speed-up for the skill's own shipped rules, not a
+    trust boundary: whoever can edit rules.json can edit meta.json too. Every
+    other check always runs, learned.json is always fully probed, and any
+    mismatch or problem with meta.json means the full probe. The tests and
+    ``rules_hash.py update`` run the full probe on the shipped rules.
+    """
     rules_dir = Path(rules_dir)
     files = [("rules.json", False)]
     if include_learned:
@@ -846,8 +923,13 @@ def load_rules(rules_dir: Path, include_learned: bool = True) -> list[Rule]:
     seen: set[str] = set()
     problems: list[str] = []
     for name, learned in files:
-        for index, data in enumerate(_read_rules_file(rules_dir / name)):
-            errs = validate_rule(data)
+        raw = _read_small_file(rules_dir / name, MAX_RULES_FILE_BYTES)
+        probe = True
+        if trust_shipped and not learned:
+            recorded = recorded_rules_hash(rules_dir)
+            probe = recorded is None or recorded != rules_sha256(raw)
+        for index, data in enumerate(_parse_rules(name, raw)):
+            errs = validate_rule(data, probe=probe)
             label = f"{name}[{index}] {data.get('id') if isinstance(data, dict) else '?'}"
             if not errs:
                 is_lrn = bool(_LEARNED_ID_RE.fullmatch(data["id"]))

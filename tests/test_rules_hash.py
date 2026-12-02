@@ -11,7 +11,6 @@ import contextlib
 import hashlib
 import io
 import json
-import os
 import re
 import sys
 import tempfile
@@ -25,9 +24,9 @@ SCRIPTS = ROOT / "scripts"
 RULES_DIR = ROOT / "rules"
 sys.path.insert(0, str(SCRIPTS))
 
-import reporter  # noqa: E402
-import rules_core as rc  # noqa: E402
-import rules_hash  # noqa: E402
+import reporter
+import rules_core as rc
+import rules_hash
 
 FORBIDDEN_MODULES = {"subprocess", "socket", "urllib", "http", "requests", "httpx", "aiohttp", "ftplib",
                      "smtplib", "telnetlib", "ssl", "asyncio", "multiprocessing", "ctypes", "pty"}
@@ -230,8 +229,8 @@ class RecordedHashTests(unittest.TestCase):
             "upper-case hash": {"rules_sha256": good.upper(), "probe_version": rc.PROBE_VERSION},
             "short hash": {"rules_sha256": good[:-1], "probe_version": rc.PROBE_VERSION},
             "hash not a string": {"rules_sha256": [good], "probe_version": rc.PROBE_VERSION},
-            "duplicate keys": ('{"rules_sha256": "%s", "rules_sha256": "%s", "probe_version": %d}'
-                               % ("0" * 64, good, rc.PROBE_VERSION)).encode("ascii"),
+            "duplicate keys": (f'{{"rules_sha256": "{"0" * 64}", "rules_sha256": "{good}", '
+                               f'"probe_version": {rc.PROBE_VERSION}}}').encode("ascii"),
             "bad encoding": b"\xff\xfe{}",
             "oversize": b" " * (rc.MAX_META_FILE_BYTES + 1),
         }
