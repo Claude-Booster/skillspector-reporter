@@ -1888,7 +1888,8 @@ def fix_order(findings: list[rc.Finding], rules: list[rc.Rule]) -> list[tuple[st
     for sid, hits in groups.items():
         rids = sorted({f.rule_id for f in hits})
         label = sid if rids == [sid] else f"{sid} ({', '.join(rids)})"
-        order.append((label, rc.score(hits, decay_key=key)[0], len(hits), hits[0]))
+        top = min(hits, key=lambda f: rc.SEVERITY_RANK[f.severity])  # first hit of the highest severity
+        order.append((label, rc.score(hits, decay_key=key)[0], len(hits), top))
     return sorted(order, key=lambda item: (-item[1], item[0]))
 
 

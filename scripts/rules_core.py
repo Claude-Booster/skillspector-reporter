@@ -981,7 +981,7 @@ def _collect(name: str, raw: bytes, learned: bool, probe: bool,
 # ----------------------------------------------------------------- scoring
 
 
-_SEVERITY_RANK = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
+SEVERITY_RANK = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
 
 
 def score(findings: list[Finding], excluded_executable: bool = False,
@@ -1005,7 +1005,7 @@ def score(findings: list[Finding], excluded_executable: bool = False,
         groups.setdefault(key.get(f.rule_id) or f.rule_id, []).append(f)
     total = 0.0
     for hits in groups.values():
-        hits = sorted(hits, key=lambda f: _SEVERITY_RANK[f.severity])
+        hits = sorted(hits, key=lambda f: SEVERITY_RANK[f.severity])
         for weight, f in zip(HIT_WEIGHTS, hits):
             conf = min(1.0, f.confidence)
             total += SEVERITY_WEIGHTS[f.severity] * conf * weight

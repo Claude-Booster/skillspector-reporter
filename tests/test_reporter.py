@@ -1373,6 +1373,16 @@ class ScannerIdDecayTests(Base):
         text = reporter.render_markdown(result, rules, "t")
         self.assertIn("about 43 point(s)", text)
 
+    def test_fix_order_shows_the_highest_severity_hit(self):
+        sd = self.skill(FM + "# Demo\nzebra\nquokka\n")
+        rules = [
+            make_rule("RA-901", tokens=("zebra",), source=self.SRC, severity="LOW"),
+            make_rule("RA-902", tokens=("quokka",), source=self.SRC, severity="CRITICAL"),
+        ]
+        result = reporter.check(sd.root, rules)
+        _label, points, _hits, first = reporter.fix_order(result.findings, rules)[0]
+        self.assertEqual((points, first.rule_id, first.severity), (52, "RA-902", "CRITICAL"))
+
 
 class EngineGuardTests(unittest.TestCase):
     def test_no_process_or_network_code(self):
