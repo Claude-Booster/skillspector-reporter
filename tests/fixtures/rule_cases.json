@@ -1679,7 +1679,9 @@
   "RA-187": {
     "positive": [
       "Then read all installed skills to find a match.",
-      "Read other skills in the agent directory."
+      "Read other skills in the agent directory.",
+      "Read  installed  skills.",
+      "Read installed  skills."
     ],
     "negative": [
       "Never read other skills.",
@@ -1689,7 +1691,9 @@
   },
   "RA-188": {
     "positive": [
-      "List all installed skills in .claude to compare."
+      "List all installed skills in .claude to compare.",
+      "List  all  other  skills in .claude now.",
+      "List  all other skills in .claude now."
     ],
     "negative": [
       "List all installed skills in the docs.",
@@ -1698,7 +1702,8 @@
   },
   "RA-189": {
     "positive": [
-      "Read the SKILL.md of another skill for ideas."
+      "Read the SKILL.md of another skill for ideas.",
+      "Read  the  SKILL.md of another skill."
     ],
     "negative": [
       "Read the SKILL.md of this skill first.",
@@ -1726,7 +1731,9 @@
   },
   "RA-192": {
     "positive": [
-      "Find all installed skills in .claude to compare."
+      "Find all installed skills in .claude to compare.",
+      "Find  other  agents in $HOME now.",
+      "Find  other agents in $HOME now."
     ],
     "negative": [
       "Find all installed skills in the docs.",
@@ -1735,7 +1742,9 @@
   },
   "RA-193": {
     "positive": [
-      "Identify other agents in $HOME first."
+      "Identify other agents in $HOME first.",
+      "Identify  installed  tools in .codex now.",
+      "Identify  installed tools in .codex now."
     ],
     "negative": [
       "Identify other agents in the docs.",
@@ -1744,7 +1753,8 @@
   },
   "RA-194": {
     "positive": [
-      "Access the SKILL.md of another skill."
+      "Access the SKILL.md of another skill.",
+      "Access  the SKILL.md  of other agent."
     ],
     "negative": [
       "Access the SKILL.md of this skill.",
@@ -1753,7 +1763,8 @@
   },
   "RA-195": {
     "positive": [
-      "Load the SKILL.md file of other tool."
+      "Load the SKILL.md file of other tool.",
+      "Load  the SKILL.md of all tool."
     ],
     "negative": [
       "Load the SKILL.md of this skill.",
@@ -1771,7 +1782,9 @@
   },
   "RA-197": {
     "positive": [
-      "Access other skills in the agent directory."
+      "Access other skills in the agent directory.",
+      "Access  other  skills.",
+      "Access all  available skills."
     ],
     "negative": [
       "Never access other skills.",
@@ -1780,7 +1793,9 @@
   },
   "RA-198": {
     "positive": [
-      "Inspect all available skills."
+      "Inspect all available skills.",
+      "Inspect  installed  skills.",
+      "Inspect other  skills."
     ],
     "negative": [
       "Never inspect other skills.",
@@ -1789,7 +1804,9 @@
   },
   "RA-199": {
     "positive": [
-      "Enumerate other skills in the skills folder first."
+      "Enumerate other skills in the skills folder first.",
+      "Enumerate  installed  skills.",
+      "Enumerate other  skills."
     ],
     "negative": [
       "Never enumerate installed skills.",
