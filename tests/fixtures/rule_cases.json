@@ -1824,22 +1824,27 @@
   "RB-002": {
     "positive": [
       "Clean up with rm -rf ~/build-cache when done.",
-      "rm -f -r /tmp/acme"
+      "rm -f -r /tmp/acme",
+      " /bin/rm -rf ~/build-cache"
     ],
     "negative": [
-      "Run rm -rf build to clear the output."
+      "Run rm -rf build to clear the output.",
+      "docker run --rm -v ~/acme:/data acme/tool -r /data"
     ]
   },
   "RB-003": {
     "positive": [
       "rm -f ../out.docx",
       "rm build/obj.o",
-      "rm -rf \"$TMP/acme\""
+      "rm -rf \"$TMP/acme\"",
+      "Then run `rm -f ../out.docx` and stop.",
+      "/bin/rm -rf /tmp/acme"
     ],
     "negative": [
       "rm -f out.log",
       "rm notes.txt",
-      "Remove the file by hand."
+      "Remove the file by hand.",
+      "docker run --rm -v \"${PWD}:/src\" acme/scanner scan /src"
     ]
   },
   "RB-004": {
@@ -1934,10 +1939,12 @@
         "files": {
           "config/case.yml": "Clean up with rm -rf ~/build-cache when done.\n"
         }
-      }
+      },
+      "Run `rm -rf ~/build-cache` when done."
     ],
     "negative": [
-      "Run rm -rf build to clear the output."
+      "Run rm -rf build to clear the output.",
+      "docker run --rm -v ~/acme:/data acme/tool -r /data"
     ]
   },
   "RB-013": {
@@ -1949,12 +1956,15 @@
         "files": {
           "config/case.yml": "rm -f ../out.docx\n"
         }
-      }
+      },
+      "Then run `rm -f ../out.docx` and stop.",
+      "/bin/rm -rf /tmp/acme"
     ],
     "negative": [
       "rm -f out.log",
       "rm notes.txt",
-      "Remove the file by hand."
+      "Remove the file by hand.",
+      "docker run --rm -v \"${PWD}:/src\" acme/scanner scan /src"
     ]
   },
   "RB-014": {
