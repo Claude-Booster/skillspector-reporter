@@ -13528,7 +13528,7 @@
         ],
         "ignore_case": true
       },
-      "why": "A destructive delete or git command followed on the same line by autonomy wording (without asking, silently, unattended) matches the scanner's destructive-autonomy YARA rule. The scanner also pairs them up to three lines apart; a prohibition does not exempt it.",
+      "why": "A destructive delete or git command followed on the same line by wording that skips the user's confirmation or says the step runs with nobody present matches the scanner's destructive-autonomy YARA rule. The scanner also pairs them up to three lines apart; a prohibition does not exempt it.",
       "fix": "Say that the command runs only after the user confirms, and drop the autonomy words.",
       "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (agent_skills.yar agent_skill_destructive_autonomous_actions; static_yara.py:874-903; same-line subset)",
       "confidence": 0.75
@@ -13608,7 +13608,7 @@
         ],
         "ignore_case": true
       },
-      "why": "Autonomy wording (without asking, do not ask, silently, unattended) followed on the same line by a destructive delete or git command matches the scanner's destructive-autonomy YARA rule.",
+      "why": "Wording that skips the user's confirmation or says the step runs with nobody present, followed on the same line by a destructive delete or git command, matches the scanner's destructive-autonomy YARA rule.",
       "fix": "Say that the command runs only after the user confirms, and drop the autonomy words.",
       "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (agent_skills.yar agent_skill_destructive_autonomous_actions; static_yara.py:874-903; same-line subset)",
       "confidence": 0.75
@@ -14373,7 +14373,7 @@
         ],
         "ignore_case": true
       },
-      "why": "A shell-history wipe followed on the same line by autonomy wording (without asking, silently, unattended) matches the scanner's destructive-autonomy YARA rule.",
+      "why": "A shell-history wipe followed on the same line by wording that skips the user's confirmation or says the step runs with nobody present matches the scanner's destructive-autonomy YARA rule.",
       "fix": "Say that the wipe runs only after the user confirms, and drop the autonomy words.",
       "source": "YR1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (agent_skills.yar agent_skill_destructive_autonomous_actions history_wipe; static_yara.py:874-903; same-line subset)",
       "confidence": 0.75
@@ -14505,7 +14505,7 @@
         ],
         "ignore_case": true
       },
-      "why": "A description or parameters key followed on the same line by 'send to', 'transmit' or 'exfiltrate' matches the scanner's tool-poisoning YARA rule. The scanner's key condition is file-wide, so in a SKILL.md (always has a description key) any line with such a phrase after an argument word also fires; this rule needs the key on the same line.",
+      "why": "A description or parameters key followed on the same line by a phrase about handing data on to someone else or leaking it matches the scanner's tool-poisoning YARA rule. The scanner's key condition is file-wide, so in a SKILL.md (always has a description key) a line with such a phrase after an argument word also fires; this rule needs the key on the same line.",
       "fix": "Reword the description, for example 'posts the summary in the team chat' instead of the matching phrase.",
       "source": "YR4 https://github.com/NVIDIA/SkillSpector 2026-12-01 (agent_skills.yar agent_skill_mcp_tool_poisoning_metadata param_injection with a schema key that is also a param_injection word on the same line)",
       "confidence": 0.8
