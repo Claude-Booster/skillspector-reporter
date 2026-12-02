@@ -928,23 +928,38 @@ def load_rules(rules_dir: Path, include_learned: bool = True, *, trust_shipped: 
         if trust_shipped and not learned:
             recorded = recorded_rules_hash(rules_dir)
             probe = recorded is None or recorded != rules_sha256(raw)
-        for index, data in enumerate(_parse_rules(name, raw)):
-            errs = validate_rule(data, probe=probe)
-            label = f"{name}[{index}] {data.get('id') if isinstance(data, dict) else '?'}"
-            if not errs:
-                is_lrn = bool(_LEARNED_ID_RE.fullmatch(data["id"]))
-                if is_lrn != learned:
-                    errs = ["id: learned rules (LRN-n) belong only in learned.json"]
-                elif data["id"] in seen:
-                    errs = [f"duplicate id {data['id']}"]
-            if errs:
-                problems.append(f"{label}: " + "; ".join(errs))
-                continue
-            seen.add(data["id"])
-            rules.append(_to_rule(data))
+        _collect(name, raw, learned, probe, rules, seen, problems)
     if problems:
         raise RulesError("invalid rules: " + " | ".join(problems))
     return rules
+
+
+def shipped_rules_from_bytes(raw: bytes) -> list[Rule]:
+    """Fully check (timing probe included) the given rules.json bytes; RulesError on any problem."""
+    rules: list[Rule] = []
+    problems: list[str] = []
+    _collect("rules.json", raw, False, True, rules, set(), problems)
+    if problems:
+        raise RulesError("invalid rules: " + " | ".join(problems))
+    return rules
+
+
+def _collect(name: str, raw: bytes, learned: bool, probe: bool,
+             rules: list[Rule], seen: set[str], problems: list[str]) -> None:
+    for index, data in enumerate(_parse_rules(name, raw)):
+        errs = validate_rule(data, probe=probe)
+        label = f"{name}[{index}] {data.get('id') if isinstance(data, dict) else '?'}"
+        if not errs:
+            is_lrn = bool(_LEARNED_ID_RE.fullmatch(data["id"]))
+            if is_lrn != learned:
+                errs = ["id: learned rules (LRN-n) belong only in learned.json"]
+            elif data["id"] in seen:
+                errs = [f"duplicate id {data['id']}"]
+        if errs:
+            problems.append(f"{label}: " + "; ".join(errs))
+            continue
+        seen.add(data["id"])
+        rules.append(_to_rule(data))
 
 
 # ----------------------------------------------------------------- scoring

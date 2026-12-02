@@ -11,6 +11,7 @@ import contextlib
 import hashlib
 import io
 import json
+import os
 import re
 import sys
 import tempfile
@@ -181,6 +182,14 @@ class RecordedHashTests(unittest.TestCase):
         self.assertEqual(probe.call_count, 1)
         self.assertEqual(probe.call_args.args[0], "wombat")
 
+    def test_learned_file_matching_the_hash_is_still_probed(self):
+        d = RulesDir(self, shipped=[], learned=[rule("LRN-1", ("wombat",))], meta=None)
+        digest = hashlib.sha256((d.path / "learned.json").read_bytes()).hexdigest()
+        d.write("meta.json", {"rules_sha256": digest, "probe_version": rc.PROBE_VERSION})
+        with counting_probe() as probe:
+            rc.load_rules(d.path, trust_shipped=True)
+        self.assertEqual(probe.call_count, 1)
+
     def test_trusted_file_still_gets_structural_checks(self):
         d = RulesDir(self, shipped=[rule("XX1", ("re:(a+)+", "b"))])
         with counting_probe() as probe, self.assertRaises(rc.RulesError):
@@ -288,6 +297,17 @@ class ReporterTrustTests(unittest.TestCase):
         d = RulesDir(self)
         self.assertEqual(self.run_status(d.path), 1)
 
+    def test_check_command_uses_trust_for_default_dir_only(self):
+        d = RulesDir(self, learned=[rule("LRN-1", ("wombat",))])
+        target = ROOT / "tests" / "fixtures" / "acme-clean-skill"
+        for patched, args, want in ((True, [], 1), (True, ["--no-learned"], 0), (False, [], 2)):
+            with self.subTest(default=patched, args=args):
+                ctx = mock.patch.object(reporter, "DEFAULT_RULES_DIR", d.path) if patched else contextlib.nullcontext()
+                with ctx, contextlib.redirect_stdout(io.StringIO()), counting_probe() as probe:
+                    code = reporter.main(["check", str(target), "--rules-dir", str(d.path), *args])
+                self.assertEqual(code, 0)
+                self.assertEqual(probe.call_count, want)
+
 
 # ----------------------------------------------------------- rules_hash.py
 
@@ -343,6 +363,27 @@ class RulesHashToolTests(unittest.TestCase):
                 d.write("meta.json", bad)
                 self.assertEqual(self.run_tool("update", "--rules-dir", str(d.path))[0], 2)
                 self.assertEqual((d.path / "meta.json").read_bytes(), bad)
+
+    def test_update_validates_the_exact_bytes_it_records(self):
+        d = RulesDir(self, meta=None)
+        seen = []
+        real = rc.shipped_rules_from_bytes
+
+        def spy(data):
+            seen.append(data)
+            return real(data)
+
+        with mock.patch.object(rc, "shipped_rules_from_bytes", spy):
+            self.assertEqual(self.run_tool("update", "--rules-dir", str(d.path))[0], 0)
+        self.assertEqual(len(seen), 1)
+        meta = json.loads((d.path / "meta.json").read_bytes())
+        self.assertEqual(meta["rules_sha256"], hashlib.sha256(seen[0]).hexdigest())
+
+    @unittest.skipIf(os.name == "nt", "POSIX file modes")
+    def test_written_meta_is_world_readable(self):
+        d = RulesDir(self, meta=None)
+        self.assertEqual(self.run_tool("update", "--rules-dir", str(d.path))[0], 0)
+        self.assertEqual((d.path / "meta.json").stat().st_mode & 0o777, 0o644)
 
     def test_update_probes_the_bytes_it_records(self):
         # the full probe runs even when meta already matches (no self-trust)

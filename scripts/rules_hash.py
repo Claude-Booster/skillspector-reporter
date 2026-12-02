@@ -59,6 +59,7 @@ def _write_atomic(path: Path, data: bytes) -> None:
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
+        os.chmod(tmp, 0o644)  # mkstemp creates owner-only files; meta.json is shared data
         os.replace(tmp, path)
     except BaseException:
         try:
@@ -73,12 +74,9 @@ def update(rules_dir: Path) -> str:
     rules_dir = Path(rules_dir)
     meta = _read_meta(rules_dir)
     rules_path = rules_dir / "rules.json"
-    before = rc._read_small_file(rules_path, rc.MAX_RULES_FILE_BYTES)
-    rc.load_rules(rules_dir, include_learned=False)  # full probe, raises RulesError
-    after = rc._read_small_file(rules_path, rc.MAX_RULES_FILE_BYTES)
-    if after != before:
-        raise ToolError("rules.json changed while it was being checked; run update again")
-    digest = rc.rules_sha256(before)
+    data = rc._read_small_file(rules_path, rc.MAX_RULES_FILE_BYTES)
+    rc.shipped_rules_from_bytes(data)  # full probe of exactly these bytes; raises RulesError
+    digest = rc.rules_sha256(data)
     meta[HASH_KEY] = digest
     meta[VERSION_KEY] = rc.PROBE_VERSION
     _write_atomic(rules_dir / "meta.json", _canonical(meta))
