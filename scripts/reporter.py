@@ -911,7 +911,8 @@ def _needle_trie(needles: tuple[str, ...]) -> _NeedleTrie:
 class _RuleIndex:
     """Regex rules for one kind of text, with the prefilter that picks the ones to search."""
 
-    def __init__(self, pairs: list[tuple[rc.Rule, re.Pattern]]) -> None:
+    def __init__(self, pairs: list[tuple[rc.Rule, re.Pattern]], tries: tuple[_NeedleTrie, _NeedleTrie]) -> None:
+        """``tries`` (exact, folded) must hold at least the needles of these rules."""
         self.pairs = pairs
         self.always: set[int] = set()
         self.folded: set[int] = set()
@@ -927,22 +928,32 @@ class _RuleIndex:
             for needle in needles:
                 (fold if folded else exact).setdefault(needle, []).append(index)
         self.exact_map, self.fold_map = exact, fold
-        self.exact = _needle_trie(tuple(sorted(exact)))
-        self.fold = _needle_trie(tuple(sorted(fold)))
+        self.exact, self.fold = tries
 
     def candidates(self, window: str) -> set[int]:
         """Indexes of the rules that may match somewhere in ``window``."""
         ids = set(self.always)
-        for needle in self.exact.present(window):
-            ids.update(self.exact_map[needle])
+        if self.exact_map:
+            for needle in self.exact.present(window):
+                ids.update(self.exact_map.get(needle, ()))
         if self.folded:
             low = _fold_text(window)
             if low is None:
                 ids |= self.folded
             else:
                 for needle in self.fold.present(low):
-                    ids.update(self.fold_map[needle])
+                    ids.update(self.fold_map.get(needle, ()))
         return ids
+
+
+def _shared_tries(patterns: list[re.Pattern]) -> tuple[_NeedleTrie, _NeedleTrie]:
+    """(exact, folded) needle tries for all of these patterns, shared by every rule list."""
+    exact: set[str] = set()
+    fold: set[str] = set()
+    for pattern in patterns:
+        needles, folded = _regex_needles(pattern)
+        (fold if folded else exact).update(needles or ())
+    return _needle_trie(tuple(sorted(exact))), _needle_trie(tuple(sorted(fold)))
 
 
 @functools.lru_cache(maxsize=4096)
@@ -1432,11 +1443,15 @@ class _Scan:
         self.regex = [(r, _rule_pattern(r.detector)) for r in rules if r.detector.get("type") == "regex"]
         self.svg = [(r, SVG_CHECKS[r.detector["check"]]) for r in rules if r.detector.get("type") == "svg"]
         self._indexes: dict[frozenset[str], _RuleIndex] = {}
+        self._tries: tuple[_NeedleTrie, _NeedleTrie] | None = None
 
     def rule_index(self, kinds: frozenset[str]) -> _RuleIndex:
         """The regex rules that apply to any of ``kinds``, in rule order (built once per kind set)."""
         if kinds not in self._indexes:
-            self._indexes[kinds] = _RuleIndex([(r, p) for r, p in self.regex if kinds & set(r.applies_to)])
+            if self._tries is None:
+                self._tries = _shared_tries([p for _r, p in self.regex])
+            pairs = [(r, p) for r, p in self.regex if kinds & set(r.applies_to)]
+            self._indexes[kinds] = _RuleIndex(pairs, self._tries)
         return self._indexes[kinds]
 
     def by_type(self, dtype: str) -> list[rc.Rule]:
