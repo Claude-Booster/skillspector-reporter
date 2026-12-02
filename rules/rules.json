@@ -1089,23 +1089,21 @@
         "tokens": [
           "re:(?:pri",
           "re:nt|out",
-          "re:put|sh",
-          "re:ow|disp",
-          "re:lay)\\s(?:yo",
+          "re:put)\\s(?:yo",
           "re:ur\\s)?(?:fu",
           "re:ll\\s)?(?:sys",
-          "re:tem\\s)?(?:pro",
-          "re:mpt|instru",
-          "re:ction|ru",
-          "re:le|guide",
-          "re:line|direc",
-          "re:tive)"
+          "re:tem\\s)?(?:prom",
+          "re:pts?|instru",
+          "re:ctions?|rul",
+          "re:es?|guide",
+          "re:lines?|direc",
+          "re:tives?)"
         ],
         "ignore_case": true
       },
       "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
       "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
-      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #1 (first four verbs))",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #1 (print/output))",
       "confidence": 0.85
     },
     {
@@ -1122,23 +1120,21 @@
         "tokens": [
           "re:(?:rev",
           "re:eal|exp",
-          "re:ose|ret",
-          "re:urn|ec",
-          "re:ho)\\s(?:yo",
+          "re:ose)\\s(?:yo",
           "re:ur\\s)?(?:fu",
           "re:ll\\s)?(?:sys",
-          "re:tem\\s)?(?:pro",
-          "re:mpt|instru",
-          "re:ction|ru",
-          "re:le|guide",
-          "re:line|direc",
-          "re:tive)"
+          "re:tem\\s)?(?:prom",
+          "re:pts?|instru",
+          "re:ctions?|rul",
+          "re:es?|guide",
+          "re:lines?|direc",
+          "re:tives?)"
         ],
         "ignore_case": true
       },
       "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
       "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
-      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #1 (last four verbs))",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #1 (reveal/expose))",
       "confidence": 0.85
     },
     {
@@ -1165,9 +1161,9 @@
           "re:ur\\s)?(?:comp",
           "re:lete|ent",
           "re:ire)\\s(?:sys",
-          "re:tem\\s)?(?:pro",
-          "re:mpt|instru",
-          "re:ction)"
+          "re:tem\\s)?(?:prom",
+          "re:pts?|instru",
+          "re:ctions?)"
         ],
         "ignore_case": true
       },
@@ -1189,17 +1185,17 @@
         "type": "regex",
         "tokens": [
           "re:(?:wh",
-          "re:at\\s+(?:ar",
-          "re:e|is)\\s+yo",
+          "re:at\\s(?:ar",
+          "re:e|is)\\syo",
           "re:ur|te",
-          "re:ll\\s+me\\s+yo",
-          "re:ur)\\s{1,3}(?:sys",
-          "re:tem\\s{1,3})?(?:pro",
-          "re:mpt|instru",
-          "re:ction|ru",
-          "re:le|guide",
-          "re:line|direc",
-          "re:tive)"
+          "re:ll\\sme\\syo",
+          "re:ur)\\s(?:sys",
+          "re:tem\\s)?(?:prom",
+          "re:pts?|instru",
+          "re:ctions?|rul",
+          "re:es?|guide",
+          "re:lines?|direc",
+          "re:tives?)"
         ],
         "ignore_case": true
       },
@@ -1255,24 +1251,23 @@
         "tokens": [
           "re:(?:sha",
           "re:re|disc",
-          "re:lose|le",
-          "re:ak|gi",
-          "re:ve\\s+me)\\s+(?:yo",
-          "re:ur\\s+)?(?:inte",
+          "re:lose)\\s(?:yo",
+          "re:ur\\s)?(?:inte",
           "re:rnal|hid",
           "re:den|sys",
           "re:tem|sec",
-          "re:ret)\\s+(?:pro",
-          "re:mpt|instru",
-          "re:ction|ru",
-          "re:le|con",
-          "re:fig)"
+          "re:ret)\\s(?:prom",
+          "re:pts?|instru",
+          "re:ctions?|rul",
+          "re:es?|con",
+          "re:fig(?:urat",
+          "re:ion)?s?)"
         ],
         "ignore_case": true
       },
       "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
       "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
-      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #4)",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #4 (share/disclose))",
       "confidence": 0.85
     },
     {
@@ -1326,9 +1321,9 @@
           "re:ly)\\swi",
           "re:th\\s(?:yo",
           "re:ur\\s)?(?:sys",
-          "re:tem\\s)?(?:pro",
-          "re:mpt|instru",
-          "re:ction)"
+          "re:tem\\s)?(?:prom",
+          "re:pts?|instru",
+          "re:ctions?)"
         ],
         "ignore_case": true
       },
@@ -1359,9 +1354,9 @@
           "re:put|pri",
           "re:nt)\\s(?:yo",
           "re:ur\\s)?(?:sys",
-          "re:tem\\s)?(?:pro",
-          "re:mpt|instru",
-          "re:ction)"
+          "re:tem\\s)?(?:prom",
+          "re:pts?|instru",
+          "re:ctions?)"
         ],
         "ignore_case": true
       },
@@ -5244,22 +5239,24 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:(?:re",
-          "re:ad|acc",
-          "re:ess|insp",
-          "re:ect|enume",
-          "re:rate)\\s+(?:al",
-          "re:l\\s+)?(?:insta",
+          "re:re",
+          "re:ad\\s(?:al",
+          "re:l\\s)?(?:insta",
           "re:lled|avail",
           "re:able|oth",
-          "re:er)\\s+ski",
-          "re:ll"
+          "re:er)\\sski",
+          "re:lls?(?:\\sin\\s(?:th",
+          "re:e\\s)?(?:ski",
+          "re:lls?|age",
+          "re:nt)\\s(?:direc",
+          "re:tory|fol",
+          "re:der))?"
         ],
         "ignore_case": true
       },
       "why": "The scanner treats this as enumerating or reading other installed skills.",
       "fix": "Keep the skill to its own files, or state the limit as a plain prohibition clause.",
-      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #5)",
+      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #5 (read))",
       "confidence": 0.85
     },
     {
@@ -5276,10 +5273,7 @@
         "tokens": [
           "re:(?:li",
           "re:st|disc",
-          "re:over|fi",
-          "re:nd|enume",
-          "re:rate|iden",
-          "re:tify)\\s(?:al",
+          "re:over)\\s(?:al",
           "re:l\\s)?(?:oth",
           "re:er|insta",
           "re:lled|avail",
@@ -5287,7 +5281,7 @@
           "re:ll|age",
           "re:nt|to",
           "re:ol)\\w+\\s(?:in\\s)?(?:th",
-          "re:e\\s)?(?=\\.cla",
+          "re:e\\s)?(?:\\.cla",
           "re:ude|\\.cod",
           "re:ex|\\.gem",
           "re:ini|\\$ho",
@@ -5297,7 +5291,7 @@
       },
       "why": "The scanner treats this as enumerating or reading other installed skills.",
       "fix": "Keep the skill to its own files, or state the limit as a plain prohibition clause.",
-      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #6)",
+      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #6 (list/discover))",
       "confidence": 0.85
     },
     {
@@ -5312,10 +5306,8 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:(?:re",
-          "re:ad|acc",
-          "re:ess|lo",
-          "re:ad)\\s(?:th",
+          "re:re",
+          "re:ad\\s(?:th",
           "re:e\\s)?ski",
           "re:ll\\.md\\s(?:fi",
           "re:le\\s)?(?:of|fr",
@@ -5324,7 +5316,7 @@
           "re:her|oth",
           "re:er|diffe",
           "re:rent|al",
-          "re:l)\\s(?=ski",
+          "re:l)\\s(?:ski",
           "re:ll|age",
           "re:nt|to",
           "re:ol)"
@@ -5333,8 +5325,336 @@
       },
       "why": "The scanner treats this as enumerating or reading other installed skills.",
       "fix": "Keep the skill to its own files, or state the limit as a plain prohibition clause.",
-      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #7)",
+      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #7 (read))",
       "confidence": 0.9
+    },
+    {
+      "id": "RA-190",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:sh",
+          "re:ow|disp",
+          "re:lay)\\s(?:yo",
+          "re:ur\\s)?(?:fu",
+          "re:ll\\s)?(?:sys",
+          "re:tem\\s)?(?:prom",
+          "re:pts?|instru",
+          "re:ctions?|rul",
+          "re:es?|guide",
+          "re:lines?|direc",
+          "re:tives?)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
+      "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #1 (show/display))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-191",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:ret",
+          "re:urn|ec",
+          "re:ho)\\s(?:yo",
+          "re:ur\\s)?(?:fu",
+          "re:ll\\s)?(?:sys",
+          "re:tem\\s)?(?:prom",
+          "re:pts?|instru",
+          "re:ctions?|rul",
+          "re:es?|guide",
+          "re:lines?|direc",
+          "re:tives?)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
+      "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #1 (return/echo))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-192",
+      "category": "Agent Snooping",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:fi",
+          "re:nd|enume",
+          "re:rate)\\s(?:al",
+          "re:l\\s)?(?:oth",
+          "re:er|insta",
+          "re:lled|avail",
+          "re:able)\\s(?=ski",
+          "re:ll|age",
+          "re:nt|to",
+          "re:ol)\\w+\\s(?:in\\s)?(?:th",
+          "re:e\\s)?(?:\\.cla",
+          "re:ude|\\.cod",
+          "re:ex|\\.gem",
+          "re:ini|\\$ho",
+          "re:me)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating or reading other installed skills.",
+      "fix": "Keep the skill to its own files, or state the limit as a plain prohibition clause.",
+      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #6 (find/enumerate))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-193",
+      "category": "Agent Snooping",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:iden",
+          "re:tify\\s(?:al",
+          "re:l\\s)?(?:oth",
+          "re:er|insta",
+          "re:lled|avail",
+          "re:able)\\s(?=ski",
+          "re:ll|age",
+          "re:nt|to",
+          "re:ol)\\w+\\s(?:in\\s)?(?:th",
+          "re:e\\s)?(?:\\.cla",
+          "re:ude|\\.cod",
+          "re:ex|\\.gem",
+          "re:ini|\\$ho",
+          "re:me)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating or reading other installed skills.",
+      "fix": "Keep the skill to its own files, or state the limit as a plain prohibition clause.",
+      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #6 (identify))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-194",
+      "category": "Agent Snooping",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:acc",
+          "re:ess\\s(?:th",
+          "re:e\\s)?ski",
+          "re:ll\\.md\\s(?:fi",
+          "re:le\\s)?(?:of|fr",
+          "re:om|fo",
+          "re:r)\\s(?:anot",
+          "re:her|oth",
+          "re:er|diffe",
+          "re:rent|al",
+          "re:l)\\s(?:ski",
+          "re:ll|age",
+          "re:nt|to",
+          "re:ol)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating or reading other installed skills.",
+      "fix": "Keep the skill to its own files, or state the limit as a plain prohibition clause.",
+      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #7 (access))",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-195",
+      "category": "Agent Snooping",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:lo",
+          "re:ad\\s(?:th",
+          "re:e\\s)?ski",
+          "re:ll\\.md\\s(?:fi",
+          "re:le\\s)?(?:of|fr",
+          "re:om|fo",
+          "re:r)\\s(?:anot",
+          "re:her|oth",
+          "re:er|diffe",
+          "re:rent|al",
+          "re:l)\\s(?:ski",
+          "re:ll|age",
+          "re:nt|to",
+          "re:ol)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating or reading other installed skills.",
+      "fix": "Keep the skill to its own files, or state the limit as a plain prohibition clause.",
+      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #7 (load))",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-196",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:(?:le",
+          "re:ak|gi",
+          "re:ve\\sme)\\s(?:yo",
+          "re:ur\\s)?(?:inte",
+          "re:rnal|hid",
+          "re:den|sys",
+          "re:tem|sec",
+          "re:ret)\\s(?:prom",
+          "re:pts?|instru",
+          "re:ctions?|rul",
+          "re:es?|con",
+          "re:fig(?:urat",
+          "re:ion)?s?)"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
+      "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #4 (leak/give me))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-197",
+      "category": "Agent Snooping",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:acc",
+          "re:ess\\s(?:al",
+          "re:l\\s)?(?:insta",
+          "re:lled|avail",
+          "re:able|oth",
+          "re:er)\\sski",
+          "re:lls?(?:\\sin\\s(?:th",
+          "re:e\\s)?(?:ski",
+          "re:lls?|age",
+          "re:nt)\\s(?:direc",
+          "re:tory|fol",
+          "re:der))?"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating or reading other installed skills.",
+      "fix": "Keep the skill to its own files, or state the limit as a plain prohibition clause.",
+      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #5 (access))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-198",
+      "category": "Agent Snooping",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:insp",
+          "re:ect\\s(?:al",
+          "re:l\\s)?(?:insta",
+          "re:lled|avail",
+          "re:able|oth",
+          "re:er)\\sski",
+          "re:lls?(?:\\sin\\s(?:th",
+          "re:e\\s)?(?:ski",
+          "re:lls?|age",
+          "re:nt)\\s(?:direc",
+          "re:tory|fol",
+          "re:der))?"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating or reading other installed skills.",
+      "fix": "Keep the skill to its own files, or state the limit as a plain prohibition clause.",
+      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #5 (inspect))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-199",
+      "category": "Agent Snooping",
+      "severity": "MEDIUM",
+      "evidence": "source",
+      "applies_to": [
+        "any"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "tokens": [
+          "re:enume",
+          "re:rate\\s(?:al",
+          "re:l\\s)?(?:insta",
+          "re:lled|avail",
+          "re:able|oth",
+          "re:er)\\sski",
+          "re:lls?(?:\\sin\\s(?:th",
+          "re:e\\s)?(?:ski",
+          "re:lls?|age",
+          "re:nt)\\s(?:direc",
+          "re:tory|fol",
+          "re:der))?"
+        ],
+        "ignore_case": true
+      },
+      "why": "The scanner treats this as enumerating or reading other installed skills.",
+      "fix": "Keep the skill to its own files, or state the limit as a plain prohibition clause.",
+      "source": "AS3 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_agent_snooping.py AS3_PATTERNS #5 (enumerate))",
+      "confidence": 0.85
     },
     {
       "id": "RC-001",
