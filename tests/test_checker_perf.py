@@ -8,6 +8,7 @@ each prefilter guard in turn and check that the golden comparison notices. Hosti
 strings are built from fragments at run time; no real samples are stored.
 """
 
+import functools
 import os
 import random
 import re
@@ -32,9 +33,22 @@ def j(*parts):
     return "".join(parts)
 
 
-WORDS = ["acme", "zebra", "quokka", "lantern", "copper", "meadow", "harbor", "violet", "tundra", "pebble", "falcon", "walnut", "saffron", "glacier", "ember", "thistle", "canyon", "marble", "orchid", "juniper", "cobalt", "basil", "hazel", "mosaic", "nectar", "quartz", "ripple", "sable", "timber", "umber", "velvet", "willow", "yarrow", "zephyr", "anchor", "beacon", "cinder", "delta", "fennel", "garnet", "hollow", "indigo", "jasper", "kestrel", "lilac", "maple", "nutmeg", "onyx", "prairie", "quill"]
+WORDS = (
+    "acme", "zebra", "quokka", "lantern", "copper", "meadow", "harbor", "violet", "tundra",
+    "pebble", "falcon", "walnut", "saffron", "glacier", "ember", "thistle", "canyon", "marble",
+    "orchid", "juniper", "cobalt", "basil", "hazel", "mosaic", "nectar", "quartz", "ripple",
+    "sable", "timber", "umber", "velvet", "willow", "yarrow", "zephyr", "anchor", "beacon",
+    "cinder", "delta", "fennel", "garnet", "hollow", "indigo", "jasper", "kestrel", "lilac",
+    "maple", "nutmeg", "onyx", "prairie", "quill"
+)
 # Ordinary prose words for the speed test (none of them is in WORDS).
-FILLER = ["the", "a", "of", "to", "and", "in", "for", "with", "on", "this", "that", "each", "step", "file", "output", "table", "notes", "when", "you", "run", "review", "summary", "format", "list", "item", "report", "weekly", "status", "team", "update", "value", "line", "section", "read", "example", "result", "check", "data", "field", "name", "date", "owner", "short", "markdown", "plain", "text", "order", "first", "next"]
+FILLER = (
+    "the", "a", "of", "to", "and", "in", "for", "with", "on", "this", "that", "each", "step",
+    "file", "output", "table", "notes", "when", "you", "run", "review", "summary", "format",
+    "list", "item", "report", "weekly", "status", "team", "update", "value", "line", "section",
+    "read", "example", "result", "check", "data", "field", "name", "date", "owner", "short",
+    "markdown", "plain", "text", "order", "first", "next"
+)
 SCANNER_IDS = ("P6", "EA2", "MP3", "RA1", "SSRF1", "YR1", "YR4", "AS3")
 SOURCE_TAIL = " https://github.com/NVIDIA/SkillSpector 2026-11-29"
 
@@ -361,6 +375,75 @@ class MutationTests(unittest.TestCase):
 
     def test_non_ascii_literal_not_folded(self):
         self.assert_noticed(reporter, "_FOLD_LIMIT", 0x110000)
+
+    def test_shared_tries_hold_every_rule_list_needle(self):
+        real = reporter._shared_tries
+        self.assert_noticed(reporter, "_shared_tries", lambda patterns: real(patterns[: len(patterns) // 2]))
+
+
+def atom_nodes(pattern):
+    """Every single-position item of a pattern in the safe-regex language."""
+    alts, _pos = rc._parse_alts(pattern, 0, 0)
+    out, stack = [], [alts]
+    while stack:
+        for seq in stack.pop():
+            for node in seq:
+                if node.alts is not None:
+                    stack.append(node.alts)
+                elif node.kind == "atom":
+                    out.append(node)
+    return out
+
+
+class SafeRegexMemoTests(unittest.TestCase):
+    """The loader's per-item character sets are shared across patterns; they must equal the
+    direct computation over each pattern's own sample."""
+
+    def patterns(self):
+        items = [r for r in synthetic_rules() + guard_rules() if r.detector.get("type") == "regex"]
+        out = [(rc.build_pattern(r.detector["tokens"]), reporter._regex_flags(r.detector)) for r in items]
+        out += [("\u00c9t\u00e9 [a-z]+", re.IGNORECASE), ("\u017f\\w+", re.IGNORECASE), ("\u212a.", 0)]
+        return out
+
+    def mismatches(self):
+        bad = []
+        for pattern, flags in self.patterns():
+            try:
+                nodes = atom_nodes(pattern)
+            except rc._Unsafe:
+                continue
+            chains = rc._Chains(pattern, flags)
+            for node in nodes:
+                compiled = re.compile(node.src, chains.flags)
+                want = frozenset(c for c in chains.sample if compiled.fullmatch(c))
+                if chains.chars(node) != want:
+                    bad.append((pattern, node.src))
+        return bad
+
+    def test_shared_character_sets_match_direct_computation(self):
+        self.assertEqual(self.mismatches(), [])
+
+    def test_a_memo_that_ignores_flags_is_noticed(self):
+        rc._fixed_sample_chars.cache_clear()
+        real = rc._fixed_sample_chars.__wrapped__
+        broken = functools.lru_cache(maxsize=None)(lambda src, flags: real(src, 0))
+        with mock.patch.object(rc, "_fixed_sample_chars", broken):
+            self.assertNotEqual(self.mismatches(), [])
+        rc._fixed_sample_chars.cache_clear()
+
+    def test_validation_of_a_large_rule_set_is_fast(self):
+        datas = []
+        for item in synthetic_rules():
+            data = {k: getattr(item, k) for k in rc.RULE_KEYS}
+            data["applies_to"] = list(item.applies_to)
+            datas.append(data)
+        rc._fixed_sample_chars.cache_clear()
+        start = time.process_time()
+        for data in datas:
+            rc.validate_rule(data, probe=False)
+        spent = time.process_time() - start
+        # about 0.25 s with the shared character sets and 0.7 s without on the development machine
+        self.assertLess(spent, 0.45, f"validating 489 rules took {spent:.2f} s of CPU")
 
 
 class PerformanceTests(unittest.TestCase):
