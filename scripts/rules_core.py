@@ -6,6 +6,7 @@ the only I/O is reading the rules JSON files and meta.json in ``load_rules``.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import math
@@ -329,6 +330,16 @@ def _branch_count(alts: list[list[_Node]]) -> int:
     return min(total, _MAX_BRANCHES + 1)
 
 
+_FIXED_SAMPLE = frozenset(chr(i) for i in range(128)) | frozenset(_SAMPLE_EXTRA)
+
+
+@functools.lru_cache(maxsize=4096)
+def _fixed_sample_chars(src: str, flags: int) -> frozenset[str]:
+    """The characters of _FIXED_SAMPLE that one regex item matches (shared across patterns)."""
+    compiled = re.compile(src, flags)
+    return frozenset(c for c in _FIXED_SAMPLE if compiled.fullmatch(c))
+
+
 class _Chains:
     """Longest chain of variable repeats that can share characters.
 
@@ -353,7 +364,9 @@ class _Chains:
         self.flags = flags | re.DOTALL
         extra = {c for c in pattern if not c.isascii()}
         extra |= {v for c in extra for v in (c.lower(), c.upper()) if len(v) == 1}
-        self.sample = frozenset(chr(i) for i in range(128)) | frozenset(_SAMPLE_EXTRA) | extra
+        # the pattern's own characters beyond the fixed sample; the rest is shared by all patterns
+        self.extra = frozenset(extra) - _FIXED_SAMPLE
+        self.sample = _FIXED_SAMPLE | self.extra
         self.cache: dict[str, frozenset[str]] = {}
         self.longest = 0
         self.degree = 0
@@ -367,8 +380,11 @@ class _Chains:
                         out |= self.chars(child)
             return out
         if node.src not in self.cache:
-            compiled = re.compile(node.src, self.flags)
-            self.cache[node.src] = frozenset(c for c in self.sample if compiled.fullmatch(c))
+            found = _fixed_sample_chars(node.src, self.flags)
+            if self.extra:
+                compiled = re.compile(node.src, self.flags)
+                found |= frozenset(c for c in self.extra if compiled.fullmatch(c))
+            self.cache[node.src] = found
         return self.cache[node.src]
 
     def walk(self, seq: list[_Node], states: set) -> set:
