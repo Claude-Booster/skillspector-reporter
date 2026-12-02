@@ -3249,7 +3249,9 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:su\\s+-\\s*$|su\\s+ro",
+          "re:su\\s+-\\s*$|",
+          "re:s",
+          "re:u\\s+ro",
           "re:ot"
         ],
         "ignore_case": true
