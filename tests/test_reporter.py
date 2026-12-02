@@ -1335,6 +1335,55 @@ class Round4Tests(Base):
         self.assertNotIn("a file", reason)
 
 
+class ScannerIdDecayTests(Base):
+    """Several reporter rules citing one scanner id must decay as one scanner rule."""
+
+    SRC = "PE3 https://github.com/NVIDIA/SkillSpector 2026-12-01"
+
+    def _rules(self, source_b=SRC):
+        return [
+            make_rule("RA-901", tokens=("zebra",), source=self.SRC),
+            make_rule("RA-902", tokens=("quokka",), source=source_b),
+            make_rule("RA-903", tokens=("wombat",), source=self.SRC),
+        ]
+
+    def test_shared_scanner_id_decays_as_one(self):
+        sd = self.skill(FM + "# Demo\nzebra\nquokka\nwombat\n")
+        result = reporter.check(sd.root, self._rules())
+        self.assertEqual(len(result.findings), 3)
+        self.assertEqual((result.score, result.band), (43, "CAUTION"))
+
+    def test_distinct_scanner_ids_do_not_share(self):
+        sd = self.skill(FM + "# Demo\nzebra\nquokka\n")
+        other = "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01"
+        result = reporter.check(sd.root, self._rules(source_b=other))
+        self.assertEqual(result.score, 50)
+
+    def test_fix_order_groups_by_scanner_id(self):
+        sd = self.skill(FM + "# Demo\nzebra\nquokka\nwombat\n")
+        rules = self._rules()
+        result = reporter.check(sd.root, rules)
+        order = reporter.fix_order(result.findings, rules)
+        self.assertEqual(len(order), 1)
+        label, points, hits, _first = order[0]
+        self.assertEqual((points, hits), (43, 3))
+        self.assertIn("PE3", label)
+        for rid in ("RA-901", "RA-902", "RA-903"):
+            self.assertIn(rid, label)
+        text = reporter.render_markdown(result, rules, "t")
+        self.assertIn("about 43 point(s)", text)
+
+    def test_fix_order_shows_the_highest_severity_hit(self):
+        sd = self.skill(FM + "# Demo\nzebra\nquokka\n")
+        rules = [
+            make_rule("RA-901", tokens=("zebra",), source=self.SRC, severity="LOW"),
+            make_rule("RA-902", tokens=("quokka",), source=self.SRC, severity="CRITICAL"),
+        ]
+        result = reporter.check(sd.root, rules)
+        _label, points, _hits, first = reporter.fix_order(result.findings, rules)[0]
+        self.assertEqual((points, first.rule_id, first.severity), (52, "RA-902", "CRITICAL"))
+
+
 class EngineGuardTests(unittest.TestCase):
     def test_no_process_or_network_code(self):
         for name in ("reporter.py", "rules_core.py"):

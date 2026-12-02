@@ -5695,7 +5695,7 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:\\br",
+          "re:(?:^|[^\\w-])r",
           "re:m\\b [^|;&]{0,200}-(?:r",
           "re:f|f",
           "re:r|r)\\s+[/~]"
@@ -5704,7 +5704,7 @@
       },
       "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
       "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
-      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, code file: the scanner adds 0.1 in python, javascript and shell files; not after a dash, so the docker flag --rm is not read as the command (the scanner scores it LOW 0.15))",
       "confidence": 1.0
     },
     {
@@ -5719,13 +5719,13 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:\\brm (?:-[A-Za-z]{1,4} )?(?:-[A-Za-z]{1,4} )?['\"]?[^\\s|;&>'\\\"]{0,120}/"
+          "re:(?:^|[^\\w-])rm (?:-[A-Za-z]{1,4} )?(?:-[A-Za-z]{1,4} )?['\"]?[^\\s|;&>'\\\"]{0,120}/"
         ],
         "ignore_case": true
       },
       "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
       "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
-      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, rm with a path that contains a slash; a quoted path with spaces before the slash is not ported; code file: the scanner adds 0.1 in python, javascript and shell files)",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, rm with a path that contains a slash; a quoted path with spaces before the slash is not ported; code file: the scanner adds 0.1 in python, javascript and shell files; not after a dash, so the docker flag --rm is not read as the command (the scanner scores it LOW 0.15))",
       "confidence": 0.95
     },
     {
@@ -5939,7 +5939,7 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:\\br",
+          "re:(?:^|[^\\w-])r",
           "re:m\\b [^|;&]{0,200}-(?:r",
           "re:f|f",
           "re:r|r)\\s+[/~]"
@@ -5948,7 +5948,7 @@
       },
       "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
       "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
-      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, every file kind at the base value (a code file also gets the code rule))",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, every file kind at the base value (a code file also gets the code rule); not after a dash, so the docker flag --rm is not read as the command (the scanner scores it LOW 0.15))",
       "confidence": 0.9
     },
     {
@@ -5963,13 +5963,13 @@
       "detector": {
         "type": "regex",
         "tokens": [
-          "re:\\brm (?:-[A-Za-z]{1,4} )?(?:-[A-Za-z]{1,4} )?['\"]?[^\\s|;&>'\\\"]{0,120}/"
+          "re:(?:^|[^\\w-])rm (?:-[A-Za-z]{1,4} )?(?:-[A-Za-z]{1,4} )?['\"]?[^\\s|;&>'\\\"]{0,120}/"
         ],
         "ignore_case": true
       },
       "why": "The scanner flags command flags and calls that remove files broadly, turn off checks or run a shell string.",
       "fix": "Show a narrower command, or describe the step in words and leave the flag out.",
-      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, rm with a path that contains a slash; a quoted path with spaces before the slash is not ported; every file kind at the base value (a code file also gets the code rule))",
+      "source": "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01 (scanner source static_patterns_tool_misuse.py, rm with a path that contains a slash; a quoted path with spaces before the slash is not ported; every file kind at the base value (a code file also gets the code rule); not after a dash, so the docker flag --rm is not read as the command (the scanner scores it LOW 0.15))",
       "confidence": 0.85
     },
     {
