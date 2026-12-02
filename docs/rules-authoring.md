@@ -21,7 +21,7 @@ Read these before you start:
 |---|---|
 | `rules/rules.json` | `{"schema": 1, "rules": [ ...rule objects... ]}`. These are the shipped rules. No other top-level keys are allowed, and a duplicate JSON key is an error. It is stored in the canonical form of section 9.1. |
 | `rules/learned.json` | It has the same shape. It ships with `"rules": []` **(tested)**, and only `scripts/learn_rules.py` writes it. |
-| `rules/meta.json` | `built_against` (scanner version, `2.13.7`), `created` and `verified` (dates in YYYY-MM-DD form), and `sources` (https URLs on the allowed hosts) **(tested)**. |
+| `rules/meta.json` | `built_against` (scanner version, `2.13.7`), `created` and `verified` (dates in YYYY-MM-DD form), and `sources` (https URLs on the allowed hosts) **(tested)**. It also holds `rules_sha256` (the SHA-256 of `rules/rules.json`) and `probe_version`. Never edit these two by hand: run `python scripts/rules_hash.py update` after every change to `rules/rules.json` (see section 9). |
 | `tests/fixtures/rule_cases.json` | The positive and negative cases for every rule (see section 7). |
 
 Loading fails closed. One invalid rule makes the whole load fail, and the CLI then exits with code 2.
@@ -64,6 +64,7 @@ The prefix `RA-` is this project's family A. It is not the scanner's Rogue Agent
 - It contains an `https://` URL whose host is on the allowed list, and a real YYYY-MM-DD calendar date (so `2026-02-30` fails). A bare host such as `https://github.com` is accepted. The date is when the source was read.
 - Example: `PE3 https://github.com/NVIDIA/SkillSpector 2026-11-29 (catalogue section 1.4)`.
 - Many rules can share one scanner id. Compare mode and calibration read the scanner id from here.
+- The score decays repeat hits per scanner id, as the scanner does: all hits of the rules that cite one id count as one group, the highest severity first, at weights 1, 0.5 and 0.25, and later hits add nothing. A hit with confidence 0 uses no slot. So splitting one scanner rule into several reporter rules does not raise the score. The fix order groups the same way. YARA rules cite the scanner's collapsed ids `YR1` to `YR4`, so they decay per category too.
 - A `ledger` rule cites `AE1`, the nearest scanner id for reference problems, because the scanner's own `reference_missing` is a ledger reason and has no rule id.
 
 ## 4. Evidence levels
@@ -108,7 +109,7 @@ Practical tips:
 - Avoid a leading `\s*\S+\s*:`, and avoid `\d+\.\d+` and `\s*\w+` without a literal anchor.
 - Use short literal alternations, such as `(?:a|b|c)`.
 - Set `"ignore_case": true` for case-insensitive matching. Inline `(?i)` is rejected.
-- Loading probes every regex, so keep the patterns simple.
+- `python scripts/rules_hash.py update` runs the timing probe on every regex before it records the hash. A normal load skips the probe for `rules/rules.json` only when its bytes match `rules_sha256` and `probe_version` in `rules/meta.json`; otherwise it probes every regex, and learned rules are always probed. Keep the patterns simple either way.
 
 ## 6. Detector parameter shapes
 
@@ -344,9 +345,10 @@ Tips:
 1. Read `tests/fixtures/HISTORY.md` and the catalogue section for the family.
 2. Write the history rules first, then the remaining text-triggered rules.
 3. Write each rule together with its cases. Run the data test until it passes, except for the "family ... is empty" tests of the families that are still unwritten.
-4. Commit one family per commit. Stage `rules/rules.json` and `tests/fixtures/rule_cases.json` by explicit path. Never skip hooks.
+4. Run `python scripts/rules_hash.py update`. It probes every regex, then records `rules_sha256` and `probe_version` in `rules/meta.json`. `python scripts/rules_hash.py check` exits 0 when the recorded hash matches. Without the update, every load probes the full rule set again, which is slow.
+5. Commit one family per commit. Stage `rules/rules.json`, `rules/meta.json` and `tests/fixtures/rule_cases.json` by explicit path. Never skip hooks.
 
-A family changes only `rules/rules.json` and `tests/fixtures/rule_cases.json`. It never edits `tests/test_rules_data.py`. That file's shared constants (`FAMILIES`, `NEGATION_EXEMPT`, `NEGATION_EXEMPT_YARA`, the id range and the base skill) already cover all four families. If a family needs one changed, it asks the coordinator.
+A family changes only `rules/rules.json`, `tests/fixtures/rule_cases.json` and the two hash keys in `rules/meta.json` (through `rules_hash.py update`). It never edits `tests/test_rules_data.py`. That file's shared constants (`FAMILIES`, `NEGATION_EXEMPT`, `NEGATION_EXEMPT_YARA`, the id range and the base skill) already cover all four families. If a family needs one changed, it asks the coordinator.
 
 ### 9.1 Canonical file form (tested)
 
