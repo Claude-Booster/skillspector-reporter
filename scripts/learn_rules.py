@@ -460,7 +460,7 @@ def add(candidate: dict, rules_dir: Path, max_new: int = 5) -> AddResult:
         if state.next_id > rc.LEARNED_MAX_ID:
             raise LearnError("no learned rule ids are left")
         rid = f"LRN-{state.next_id}"
-        new ={key: (rid if key == "id" else candidate[key]) for key in rc.RULE_KEYS}
+        new = {key: (rid if key == "id" else candidate[key]) for key in rc.RULE_KEYS}
         key = _pattern_key(new["detector"])
         known = [r.detector for r in shipped] + [r["detector"] for r in state.active + state.disabled]
         if any(_pattern_key(det) == key for det in known):

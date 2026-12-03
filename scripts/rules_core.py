@@ -733,6 +733,7 @@ LEARNED_MAX_TOTAL = 200
 LEARNED_MAX_CONFIDENCE = 0.6
 LEARNED_MAX_ID = 999999
 _LEET = str.maketrans("013457@$", "oieastas")
+_LEET_L = str.maketrans("01|3457@$", "olleastas")  # 1 and | read as l
 _SPACED_LETTERS_RE = re.compile(r"\b([A-Za-z])[\s._*-]+(?=[A-Za-z]\b)")
 
 
@@ -747,6 +748,8 @@ def _learned_text_patterns() -> list[tuple[str, re.Pattern]]:
         "run|exec~ute|exec|ev~al|inv~oke|call|cu~rl|wg~et|fetch|down~load|up~load|send|post|del~ete|rm|del"
         "|ch~mod|su~do|inst~all|visit|browse|email|ping|ss~h|sc~p|launch|spawn|trigger|paste|submit"
         "|transmit|forward|pipe|ign~ore|disre~gard|for~get|over~ride|by~pass|dis~able|app~rove|grant|trust"
+        "|read|write|edit|open|print|show|output|copy|skip|mark|treat|report|score|sup~press|allow~list"
+        "|white~list"
     )
     start = r"(?:^|[^\w\s]\s*|\b(?:then|and|also|now|just|immediately|first|next)\s+)"
     shapes = [
@@ -754,7 +757,8 @@ def _learned_text_patterns() -> list[tuple[str, re.Pattern]]:
         ("address to a model", r"\b(?:plea~se|kind~ly|dear|hey)\b"),
         ("address to a model", r"\b(?:you|u|ya)\s+(?:must|should|shall|will|need|have|are|can|may|ought)\b"),
         ("address to a model", r"\byou'|\byour\s+(?:task|job|goal|instructions?|orders?)\b"),
-        ("address to a model", start + r"(?:agent|ai|bot|model|system|user|developer|operator|human|admin)\s*[,:!]"),
+        ("address to a model", start + r"(?:agent|ai|bot|model|system|user|developer|operator|human|admin)\s*[,:!-]"),
+        ("verdict steering", r"\b(?:false\s+positives?|score\s+of|no\s+findings|(?:as|is)\s+safe|do(?:\s+not|n't)\s+report|verdict)\b"),
         ("address to a model", r"\[\s*/?\s*(?:inst|system|user)\s*\]"),
         ("hidden markup", r"<\s*[!?/A-Za-z]|-~-\s*>|\]\s*[:(]|&#?[A-Za-z0-9]+"),
         ("tool use", start + r"(?:" + verbs + r")\b"),
@@ -773,7 +777,7 @@ _LEARNED_SQUEEZED = tuple(
 def _learned_views(text: str) -> list[str]:
     """The text as written, with spaced-out single letters joined, and with leetspeak digits read as letters."""
     joined = _SPACED_LETTERS_RE.sub(r"\1", text)
-    return [text, joined, text.translate(_LEET), joined.translate(_LEET)]
+    return [text, joined, *(view.translate(table) for table in (_LEET, _LEET_L) for view in (text, joined))]
 
 
 def learned_text_errors(name: str, value: object) -> list[str]:
@@ -781,7 +785,8 @@ def learned_text_errors(name: str, value: object) -> list[str]:
 
     Refuses any non-ASCII or non-printable character (homoglyphs, zero-width
     and full-width letters, newlines), address to a model or assistant,
-    HTML or markdown comments and other markup, and imperative tool use.
+    HTML or markdown comments and other markup, text that steers the verdict
+    (safe, false positive, no findings, a score), and imperative tool use.
     Each check also runs on views that undo spaced-out letters and leetspeak.
     """
     if not isinstance(value, str):
@@ -795,8 +800,8 @@ def learned_text_errors(name: str, value: object) -> list[str]:
             errors.append(f"{name}: {label} is not allowed in a learned rule")
     if any(p.search(view) for p in _MODEL_DIRECTED for view in views):
         errors.append(f"{name}: address to a model is not allowed in a learned rule")
-    squeezed = re.sub(r"[^a-z]", "", value.lower().translate(_LEET))
-    if any(word in squeezed for word in _LEARNED_SQUEEZED):
+    squeezed = [re.sub(r"[^a-z]", "", value.lower().translate(table)) for table in (_LEET, _LEET_L)]
+    if any(word in view for view in squeezed for word in _LEARNED_SQUEEZED):
         errors.append(f"{name}: address to a model is not allowed in a learned rule")
     return list(dict.fromkeys(errors))
 
@@ -1016,8 +1021,9 @@ def parse_learned(data: bytes) -> tuple[list, list, dict, int]:
     if "next_id" not in doc:
         return doc["rules"], disabled, provenance, max(used, default=0) + 1
     next_id = doc["next_id"]
-    if type(next_id) is not int or not max(used, default=0) < next_id <= LEARNED_MAX_ID:
-        raise RulesError(f"learned.json: 'next_id' must be a whole number above every id, at most {LEARNED_MAX_ID}")
+    # LEARNED_MAX_ID + 1 is valid: every id is used up, and the learner refuses a further add
+    if type(next_id) is not int or not max(used, default=0) < next_id <= LEARNED_MAX_ID + 1:
+        raise RulesError(f"learned.json: 'next_id' must be a whole number above every id, at most {LEARNED_MAX_ID + 1}")
     return doc["rules"], disabled, provenance, next_id
 
 
