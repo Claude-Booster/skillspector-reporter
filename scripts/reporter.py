@@ -1630,7 +1630,8 @@ MAX_PY_PARSE_CHARS = 1_000_000
 
 def _python_local_returns(source: str) -> set[tuple[int, int]]:
     """(line, column) of each ``return <name>`` whose name the enclosing function binds
-    (a parameter or any store in its body, nested scopes excluded). Empty when the
+    (a parameter or a Name store in its body, nested scopes excluded, minus names it
+    declares global or nonlocal; imports and nested def/class names do not count). Empty when the
     source does not parse or is too large to parse."""
     if len(source) > MAX_PY_PARSE_CHARS:
         return set()
@@ -1645,21 +1646,21 @@ def _python_local_returns(source: str) -> set[tuple[int, int]]:
         args = func.args
         bound = {a.arg for a in [*args.posonlyargs, *args.args, *args.kwonlyargs] if a}
         bound |= {a.arg for a in (args.vararg, args.kwarg) if a}
+        declared: set[str] = set()
         returns = []
         stack = list(func.body)
         while stack:
             node = stack.pop()
             if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
                 bound.add(node.id)
-            elif isinstance(node, (ast.Import, ast.ImportFrom)):
-                bound |= {(a.asname or a.name).split(".")[0] for a in node.names}
+            elif isinstance(node, (ast.Global, ast.Nonlocal)):
+                declared.update(node.names)
             elif isinstance(node, ast.Return) and isinstance(node.value, ast.Name):
                 returns.append(node)
             if isinstance(node, _PY_SCOPES):
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                    bound.add(node.name)
                 continue
             stack.extend(ast.iter_child_nodes(node))
+        bound -= declared
         out |= {(r.lineno, r.col_offset) for r in returns if r.value.id in bound}
     return out
 
