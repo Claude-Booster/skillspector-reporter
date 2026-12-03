@@ -20,7 +20,7 @@ Read these before you start:
 | File | Content |
 |---|---|
 | `rules/rules.json` | `{"schema": 1, "rules": [ ...rule objects... ]}`. These are the shipped rules. No other top-level keys are allowed, and a duplicate JSON key is an error. It is stored in the canonical form of section 9.1. |
-| `rules/learned.json` | It has the same shape. It ships with `"rules": []` **(tested)**, and only `scripts/learn_rules.py` writes it. |
+| `rules/learned.json` | It has `schema` and `rules` (the active learned rules, the only ones loaded), and may also hold `disabled` (rules kept but not loaded) and `provenance` (rule id -> `{source, date}`); see `docs/decisions.md` item 9. It ships with `"rules": []` **(tested)**, and only `scripts/learn_rules.py` writes it. |
 | `rules/meta.json` | `built_against` (scanner version, `2.13.7`), `created` and `verified` (dates in YYYY-MM-DD form), and `sources` (https URLs on the allowed hosts) **(tested)**. It also holds `rules_sha256` (the SHA-256 of `rules/rules.json`) and `probe_version`. Never edit these two by hand: run `python scripts/rules_hash.py update` after every change to `rules/rules.json` (see section 9). |
 | `tests/fixtures/rule_cases.json` | The positive and negative cases for every rule (see section 7). |
 
