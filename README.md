@@ -13,8 +13,8 @@ An agent skill that predicts what NVIDIA SkillSpector would flag in a skill fold
 ## What it does
 
 - **Predicts findings.** A read-only checker applies 494 shipped rules to a skill folder and prints each predicted finding with file, line, severity, evidence level and a fix, plus a predicted score and band (SAFE, CAUTION or DO_NOT_INSTALL).
-- **Covers the language-model stage.** Claude reviews the same folder against a written rubric that describes what the scanner's language-model stage judges, and reports those predictions separately.
-- **Keeps its rules current.** At the start of each session Claude reads the official release notes, and every report prints a rules freshness line: current, versions behind, or latest version unknown.
+- **Semantic review by Claude.** Claude reviews the same folder against a written rubric that describes what the scanner's language-model stage judges, and reports those predictions separately. This is Claude's judgement, not the scanner's model.
+- **Tracks rule freshness.** The rules mirror one SkillSpector release. At the start of each session Claude reads the official release notes, and every report prints a rules freshness line: current, versions behind, or latest version unknown.
 - **Compares with a real scan.** Given a real SkillSpector JSON report of the same folder, it lists matched findings, missed findings and false alarms.
 - **Learns new rules safely.** A missed pattern can become a learned rule, but only through one validating writer that checks, caps and can undo every change.
 
@@ -28,7 +28,7 @@ It is not a security verdict on third-party skills, and it does not scan ordinar
 
 ## Install
 
-Requirements: Python 3.10 or later (standard library only) and an agent that loads skills from a folder, such as Claude Code.
+Requirements: Python 3.12 or later (standard library only) and an agent that loads skills from a folder, such as Claude Code.
 
 1. Download this repository: clone it, or use Download ZIP on the repository page.
 2. Put the folder, named `skillspector-reporter`, inside the skills folder your agent reads. For Claude Code that is the `skills` folder in your user configuration folder (for every project) or in a project's configuration folder (for that project only).
@@ -50,20 +50,20 @@ Learned rules: 0
 Built against: SkillSpector 2.13.7 (verified 2026-11-29)
 ```
 
-Check a skill folder. Pass the latest SkillSpector version you read from the official releases page, so the report can say whether the rules are current:
+Check a skill folder. Pass the latest SkillSpector version you read from the official releases page, so the report can say how far the rules are behind it:
 
 ```
-python scripts/reporter.py check <skill-dir> --latest 2.13.7
-python scripts/reporter.py check <skill-dir> --latest 2.13.7 --json
+python scripts/reporter.py check <skill-dir> --latest 2.13.8
+python scripts/reporter.py check <skill-dir> --latest 2.13.8 --json
 python scripts/reporter.py check <skill-dir> --no-learned
 ```
 
-On the mock skill `acme-mixed-skill` (in `tests/fixtures/compare/`) the report reads (shortened):
+On the mock skill `acme-mixed-skill` (in `tests/fixtures/compare/`), checked with `--latest 2.13.8`, the report reads (shortened):
 
 ```
 Predicted risk score: 36 / 100 (CAUTION)
 Rules checked: 494 (0 learned)
-Rules freshness: built against SkillSpector 2.13.7 (verified 2026-11-29); latest is 2.13.7: current.
+Rules freshness: built against SkillSpector 2.13.7 (verified 2026-11-29); latest is 2.13.8: 1 patch version behind.
 
 ## Findings (2)
 
@@ -142,7 +142,7 @@ A pattern that no rule covers, found by the semantic review, the refresh or a `c
 
 ## Accuracy and limits
 
-The checker mirrors the SkillSpector 2.13.7 rules (`built_against` in `rules/meta.json`). Calibration on 2026-12-03 compared it with the scanner's static stage, version 2.13.7 and again 2.13.8, on 12 real snapshots of five hardened skills (7 taken before their fixes, 5 clean) and on ACME mock skills. The method, the mocks and every known miss are in [docs/calibration.md](docs/calibration.md).
+The checker mirrors the SkillSpector 2.13.7 rules (`built_against` in `rules/meta.json`). Calibration on 2026-12-03 used the scanner's static stage. The 12 real snapshots of five hardened skills (7 taken before their fixes, 5 clean) were scanned with 2.13.7 and again with 2.13.8. The ACME mock skills were compared with 2.13.8 only. The method, the mocks and every known miss are in [docs/calibration.md](docs/calibration.md).
 
 | Scanner | Recall, text findings | Recall, all scanner ids | Precision | Predicted findings on clean sets that the scan does not report |
 |---|---|---|---|---|

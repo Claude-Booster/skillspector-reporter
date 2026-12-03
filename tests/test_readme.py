@@ -253,7 +253,7 @@ class ReadmeCommandsTest(unittest.TestCase):
         shown = fenced_block_after(readme_text(), CHECK_MARKER)
         proc = subprocess.run([sys.executable, "-I", str(SCRIPTS / "reporter.py"), "check",
                                str(ROOT / "tests" / "fixtures" / "compare" / "acme-mixed-skill"),
-                               "--latest", "2.13.7"], capture_output=True, timeout=300, check=False)
+                               "--latest", "2.13.8"], capture_output=True, timeout=300, check=False)
         self.assertEqual(proc.returncode, 1, proc.stderr.decode("utf-8", "replace"))
         real = proc.stdout.decode("utf-8").replace("\r\n", "\n").splitlines()
         lines = [ln for ln in shown.splitlines() if ln.strip() and ln.strip() != "..."]
@@ -275,6 +275,30 @@ class ReadmeCommandsTest(unittest.TestCase):
         self.assertEqual(len(lines), 4)
         for line in lines:
             self.assertIn(line, real, line)
+
+
+class PythonVersionTest(unittest.TestCase):
+    """The stated minimum Python is the lowest version the CI matrix tests."""
+
+    STATED = re.compile(r"Python (3\.\d+) or later")
+
+    def stated(self, path):
+        found = set(self.STATED.findall(path.read_text(encoding="utf-8")))
+        self.assertEqual(len(found), 1, f"{path.name} states {sorted(found) or 'no'} minimum Python")
+        return found.pop()
+
+    def test_readme_and_skill_agree(self):
+        self.assertEqual(self.stated(README), self.stated(ROOT / "SKILL.md"))
+
+    def test_minimum_is_lowest_ci_version(self):
+        workflow = ROOT / ".github" / "workflows" / "tests.yml"
+        if not workflow.is_file():  # left out of a git-archive or Download ZIP copy (export-ignore)
+            self.skipTest(".github/ is not in this tree")
+        m = re.search(r"^\s*python-version:\s*\[([^\]]+)\]", workflow.read_text(encoding="utf-8"), re.MULTILINE)
+        self.assertIsNotNone(m, "tests.yml has no python-version matrix list")
+        versions = [v.strip().strip("\"'") for v in m.group(1).split(",")]
+        lowest = min(versions, key=lambda v: tuple(int(x) for x in v.split(".")))
+        self.assertEqual(self.stated(README), lowest)
 
 
 class LicenseTest(unittest.TestCase):
@@ -354,7 +378,7 @@ class SvgTest(unittest.TestCase):
         self.assertIsNotNone(m, "sample report has no score and band")
         proc = subprocess.run([sys.executable, "-I", str(SCRIPTS / "reporter.py"), "check",
                                str(ROOT / "tests" / "fixtures" / "compare" / "acme-mixed-skill"),
-                               "--latest", "2.13.7"], capture_output=True, timeout=300, check=False)
+                               "--latest", "2.13.8"], capture_output=True, timeout=300, check=False)
         live = re.search(r"^Predicted risk score: (\d+) / 100 \(([A-Z_]+)\)", proc.stdout.decode("utf-8"), re.MULTILINE)
         self.assertIsNotNone(live, proc.stderr.decode("utf-8", "replace"))
         self.assertEqual(m.groups(), live.groups())
