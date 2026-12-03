@@ -4,3 +4,5 @@ node_modules/
 __pycache__/
 .venv/
 .githooks/.blocked
+rules/.learned.lock
+rules/.learned.*.tmp
