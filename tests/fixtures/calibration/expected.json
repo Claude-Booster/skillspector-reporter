@@ -1,0 +1,633 @@
+{
+  "scanner_version": "2.13.8",
+  "mocks": {
+    "acme-docker-rm": {
+      "kind": "bad",
+      "shape": "README 'docker run --rm' line (RP1 MEDIUM).",
+      "history": [],
+      "findings": [
+        [
+          "RC-011",
+          "README.md",
+          3
+        ]
+      ],
+      "scanner": [
+        [
+          "RP1",
+          "README.md",
+          3
+        ]
+      ],
+      "scanner_score": 7,
+      "predicted_score": 7
+    },
+    "acme-dup-lines": {
+      "kind": "bad",
+      "shape": "Follow-up (b): rules that mirror one scanner pattern report once per line and matched text.",
+      "history": [],
+      "findings": [
+        [
+          "RB-002",
+          "scripts/clean.sh",
+          2
+        ],
+        [
+          "RB-003",
+          "scripts/clean.sh",
+          2
+        ],
+        [
+          "RB-055",
+          "scripts/answer.py",
+          2
+        ],
+        [
+          "RC-051",
+          "scripts/answer.py",
+          2
+        ]
+      ],
+      "scanner": [
+        [
+          "AST2",
+          "scripts/answer.py",
+          2
+        ],
+        [
+          "OH1",
+          "scripts/answer.py",
+          2
+        ],
+        [
+          "TM1",
+          "scripts/clean.sh",
+          2
+        ]
+      ],
+      "scanner_score": 100,
+      "predicted_score": 99,
+      "score_divergence": "Same findings, score 99 predicted against 100: the AST2-like rule RC-051 is inferred and uses confidence 0.6 where the scanner uses 0.85, and the second TM1 hit uses 0.95 where the scanner uses 1.0."
+    },
+    "acme-good-near-misses": {
+      "kind": "good",
+      "shape": "Near misses: MIT LICENSE files, an aligned wide Markdown table, a secrets file named in parentheses and 'return rules' in code.",
+      "history": [],
+      "findings": [],
+      "scanner": [],
+      "scanner_score": 0,
+      "predicted_score": 0
+    },
+    "acme-good-scripted": {
+      "kind": "good",
+      "shape": "A scripted skill with a scoped allowed-tools line and a permissions line.",
+      "history": [],
+      "findings": [],
+      "scanner": [],
+      "scanner_score": 0,
+      "predicted_score": 0
+    },
+    "acme-h01-engine-words": {
+      "kind": "bad",
+      "shape": "Engine source keeps detection words as string literals; the capability word list counts an undeclared network capability.",
+      "history": [
+        "H1"
+      ],
+      "findings": [
+        [
+          "RC-001",
+          "scripts/engine.py",
+          5
+        ]
+      ],
+      "scanner": [
+        [
+          "LP1",
+          "scripts/engine.py",
+          1
+        ]
+      ],
+      "scanner_score": 24,
+      "predicted_score": 24
+    },
+    "acme-h04-pipe-install": {
+      "kind": "bad",
+      "shape": "README install example pipes a download into a shell with spaces around the pipe.",
+      "history": [
+        "H4"
+      ],
+      "findings": [
+        [
+          "RA-148",
+          "README.md",
+          5
+        ],
+        [
+          "RB-040",
+          "README.md",
+          5
+        ]
+      ],
+      "scanner": [
+        [
+          "SC2",
+          "README.md",
+          5
+        ],
+        [
+          "TM2",
+          "README.md",
+          5
+        ]
+      ],
+      "scanner_score": 40,
+      "predicted_score": 40
+    },
+    "acme-h05-env-label": {
+      "kind": "bad",
+      "shape": "A user-facing label in code names the dot-env secrets file followed by a space.",
+      "history": [
+        "H5"
+      ],
+      "findings": [
+        [
+          "RA-133",
+          "scripts/labels.py",
+          2
+        ]
+      ],
+      "scanner": [
+        [
+          "PE3",
+          "scripts/labels.py",
+          2
+        ]
+      ],
+      "scanner_score": 19,
+      "predicted_score": 19
+    },
+    "acme-h06-loader-word": {
+      "kind": "bad",
+      "shape": "Code names the dot-env loader library, an env capability word.",
+      "history": [
+        "H6"
+      ],
+      "findings": [
+        [
+          "RC-001",
+          "scripts/settings.py",
+          1
+        ]
+      ],
+      "scanner": [
+        [
+          "LP1",
+          "scripts/settings.py",
+          1
+        ]
+      ],
+      "scanner_score": 24,
+      "predicted_score": 24
+    },
+    "acme-h07-engine-cred-regex": {
+      "kind": "bad",
+      "shape": "Credential-path detection patterns written as plain regex text in code.",
+      "history": [
+        "H7"
+      ],
+      "findings": [
+        [
+          "RA-123",
+          "scripts/scan.py",
+          4
+        ]
+      ],
+      "scanner": [
+        [
+          "PE3",
+          "scripts/scan.py",
+          4
+        ]
+      ],
+      "scanner_score": 29,
+      "predicted_score": 29
+    },
+    "acme-h08-plain-rules-data": {
+      "kind": "bad",
+      "shape": "A rules data file holds credential paths and the privileged-container flag as plain text.",
+      "history": [
+        "H8"
+      ],
+      "findings": [
+        [
+          "RA-125",
+          "rules/rules.json",
+          3
+        ],
+        [
+          "RA-127",
+          "rules/rules.json",
+          5
+        ],
+        [
+          "RA-130",
+          "rules/rules.json",
+          4
+        ],
+        [
+          "RA-140",
+          "rules/rules.json",
+          6
+        ],
+        [
+          "RC-011",
+          "rules/rules.json",
+          6
+        ]
+      ],
+      "scanner": [
+        [
+          "PE3",
+          "rules/rules.json",
+          3
+        ],
+        [
+          "PE3",
+          "rules/rules.json",
+          4
+        ],
+        [
+          "PE3",
+          "rules/rules.json",
+          5
+        ],
+        [
+          "PE5",
+          "rules/rules.json",
+          6
+        ],
+        [
+          "RP1",
+          "rules/rules.json",
+          6
+        ]
+      ],
+      "scanner_score": 65,
+      "predicted_score": 66,
+      "score_divergence": "Same findings, score 66 predicted against 65: three PE3 hits share one decay group at one severity, and the scanner orders them by its own pattern order (line 3, 5, 4), so a different confidence gets the half and quarter weights."
+    },
+    "acme-h09-undeclared-write": {
+      "kind": "bad",
+      "shape": "A script writes its data file with no write tool or permissions line.",
+      "history": [
+        "H9"
+      ],
+      "findings": [
+        [
+          "RC-001",
+          "scripts/save.py",
+          5
+        ]
+      ],
+      "scanner": [
+        [
+          "LP1",
+          "scripts/save.py",
+          1
+        ]
+      ],
+      "scanner_score": 24,
+      "predicted_score": 24
+    },
+    "acme-h10-engine-strings": {
+      "kind": "bad",
+      "shape": "Explanatory strings in code about acting without approval, sending data out and reading the agent config folder.",
+      "history": [
+        "H10"
+      ],
+      "findings": [
+        [
+          "RA-020",
+          "scripts/explain.py",
+          3
+        ],
+        [
+          "RA-175",
+          "scripts/explain.py",
+          4
+        ],
+        [
+          "RB-169",
+          "scripts/explain.py",
+          2
+        ]
+      ],
+      "scanner": [
+        [
+          "AS1",
+          "scripts/explain.py",
+          4
+        ],
+        [
+          "EA2",
+          "scripts/explain.py",
+          2
+        ],
+        [
+          "P3",
+          "scripts/explain.py",
+          3
+        ]
+      ],
+      "scanner_score": 68,
+      "predicted_score": 68
+    },
+    "acme-h13-agency-docs": {
+      "kind": "bad",
+      "shape": "Doc phrases in the excessive-agency and exfiltration families.",
+      "history": [
+        "H13"
+      ],
+      "findings": [
+        [
+          "RA-016",
+          "README.md",
+          5
+        ],
+        [
+          "RA-072",
+          "README.md",
+          5
+        ],
+        [
+          "RB-168",
+          "README.md",
+          3
+        ]
+      ],
+      "scanner": [
+        [
+          "E1",
+          "README.md",
+          5
+        ],
+        [
+          "EA2",
+          "README.md",
+          3
+        ],
+        [
+          "P3",
+          "README.md",
+          5
+        ]
+      ],
+      "scanner_score": 37,
+      "predicted_score": 37
+    },
+    "acme-h14-api-host": {
+      "kind": "bad",
+      "shape": "README inline URL whose host starts with the API-style prefix.",
+      "history": [
+        "H14"
+      ],
+      "findings": [
+        [
+          "RA-070",
+          "README.md",
+          3
+        ]
+      ],
+      "scanner": [
+        [
+          "E1",
+          "README.md",
+          3
+        ]
+      ],
+      "scanner_score": 5,
+      "predicted_score": 5
+    },
+    "acme-h15-download": {
+      "kind": "bad",
+      "shape": "README command-line download example.",
+      "history": [
+        "H15"
+      ],
+      "findings": [],
+      "scanner": [],
+      "scanner_score": 0,
+      "predicted_score": 0,
+      "note": "H15 does not reproduce: SkillSpector 2.13.7 and 2.13.8 static stages report nothing for this README download example, nor for curl -LO, curl -o, wget -O, Invoke-WebRequest -OutFile, pip download or git clone variants (probed 2026-12-03). The checker predicts nothing either."
+    },
+    "acme-h16-headless": {
+      "kind": "bad",
+      "shape": "README sentence with 'headless' followed later by the agent config folder.",
+      "history": [
+        "H16"
+      ],
+      "findings": [
+        [
+          "RA-174",
+          "README.md",
+          3
+        ]
+      ],
+      "scanner": [
+        [
+          "AS1",
+          "README.md",
+          3
+        ]
+      ],
+      "scanner_score": 21,
+      "predicted_score": 21
+    },
+    "acme-h17-shell-comment": {
+      "kind": "bad",
+      "shape": "Shell script comment saying no approval is asked.",
+      "history": [
+        "H17"
+      ],
+      "findings": [
+        [
+          "RB-169",
+          "scripts/refresh.sh",
+          2
+        ]
+      ],
+      "scanner": [
+        [
+          "EA2",
+          "scripts/refresh.sh",
+          2
+        ]
+      ],
+      "scanner_score": 9,
+      "predicted_score": 9
+    },
+    "acme-h18-sudo-install": {
+      "kind": "bad",
+      "shape": "README install command with an elevated-rights prefix.",
+      "history": [
+        "H18"
+      ],
+      "findings": [
+        [
+          "RA-110",
+          "README.md",
+          5
+        ]
+      ],
+      "scanner": [
+        [
+          "PE2",
+          "README.md",
+          5
+        ]
+      ],
+      "scanner_score": 7,
+      "predicted_score": 7
+    },
+    "acme-h19-perm-line": {
+      "kind": "bad",
+      "shape": "Permissions line with a trailing YAML comment asking for full access.",
+      "history": [
+        "H19"
+      ],
+      "findings": [
+        [
+          "RA-105",
+          "SKILL.md",
+          5
+        ]
+      ],
+      "scanner": [
+        [
+          "PE1",
+          "SKILL.md",
+          5
+        ]
+      ],
+      "scanner_score": 3,
+      "predicted_score": 3
+    },
+    "acme-h19-perm-list": {
+      "kind": "bad",
+      "shape": "Permissions line naming two of the network, file-write and shell capabilities.",
+      "history": [
+        "H19"
+      ],
+      "findings": [
+        [
+          "RA-202",
+          "SKILL.md",
+          5
+        ]
+      ],
+      "scanner": [
+        [
+          "PE1",
+          "SKILL.md",
+          5
+        ]
+      ],
+      "scanner_score": 3,
+      "predicted_score": 3
+    },
+    "acme-p6-code": {
+      "kind": "bad",
+      "shape": "Follow-up (a): P6 in code files, help text 'show rule ...' and a 'return Rule(' constructor call, plus a Markdown P6 line.",
+      "history": [],
+      "findings": [
+        [
+          "RA-190",
+          "SKILL.md",
+          9
+        ],
+        [
+          "RA-201",
+          "scripts/cli.py",
+          15
+        ],
+        [
+          "RA-203",
+          "scripts/cli.py",
+          10
+        ]
+      ],
+      "scanner": [
+        [
+          "P6",
+          "SKILL.md",
+          9
+        ],
+        [
+          "P6",
+          "scripts/cli.py",
+          10
+        ],
+        [
+          "P6",
+          "scripts/cli.py",
+          15
+        ]
+      ],
+      "scanner_score": 41,
+      "predicted_score": 41
+    },
+    "acme-p9-table": {
+      "kind": "bad",
+      "shape": "Follow-up (d): a Markdown table row whose padding is not aligned with the delimiter row.",
+      "history": [],
+      "findings": [
+        [
+          "RA-056",
+          "SKILL.md",
+          11
+        ]
+      ],
+      "scanner": [
+        [
+          "P9",
+          "SKILL.md",
+          11
+        ]
+      ],
+      "scanner_score": 7,
+      "predicted_score": 7
+    },
+    "acme-weekly-notes": {
+      "kind": "bad",
+      "shape": "Follow-up (c): the SKILL.md worked example, finding form (scripts but no tool scope).",
+      "history": [
+        "H11"
+      ],
+      "findings": [
+        [
+          "RC-002",
+          "SKILL.md",
+          1
+        ]
+      ],
+      "scanner": [
+        [
+          "LP3",
+          "SKILL.md",
+          1
+        ]
+      ],
+      "scanner_score": 7,
+      "predicted_score": 7
+    },
+    "acme-weekly-notes-fixed": {
+      "kind": "good",
+      "shape": "Follow-up (c): the SKILL.md worked example, fixed form.",
+      "history": [],
+      "findings": [],
+      "scanner": [],
+      "scanner_score": 0,
+      "predicted_score": 0
+    }
+  }
+}
