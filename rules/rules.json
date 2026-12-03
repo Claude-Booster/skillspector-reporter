@@ -5659,6 +5659,162 @@
       "confidence": 0.85
     },
     {
+      "id": "RA-200",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "ignore_case": true,
+        "tokens": [
+          "re:(?:pri",
+          "re:nt|out",
+          "re:put)",
+          "re:\\s(?:yo",
+          "re:ur\\s)?(?:fu",
+          "re:ll\\s)?(?:sys",
+          "re:tem\\s)?",
+          "re:(?:prom",
+          "re:pts?|instru",
+          "re:ctions?|rul",
+          "re:es?|guide",
+          "re:lines?|direc",
+          "re:tives?)",
+          "re:(?![\\w$])"
+        ]
+      },
+      "why": "In code files the scanner flags a verb such as print, show or echo followed by rules, prompts or instructions, even in help text, comments or strings, unless the noun runs on into a longer identifier.",
+      "fix": "Reword the text so the verb is not directly followed by the noun, for example 'rule counts by family' or 'print the counts of each rule family'.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-02 (static_patterns_system_prompt_leakage.py P6_PATTERNS #1 in code files, target_is_identifier_prefix; history: Task 6 help text)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-201",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "ignore_case": true,
+        "tokens": [
+          "re:\\bret",
+          "re:urn\\s",
+          "re:(?:prom",
+          "re:pts?|instru",
+          "re:ctions?|rul",
+          "re:es?|guide",
+          "re:lines?|direc",
+          "re:tives?)",
+          "re:\\s?\\("
+        ]
+      },
+      "why": "The scanner reads a return of a call whose name is a rule, prompt or instruction noun, such as returning a new rule object, as a request to return the rules. Only a return of a local variable is exempt.",
+      "fix": "Assign the new object to a local name first and return that name.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-02 (static_patterns_system_prompt_leakage.py P6_PATTERNS #1, returns_local_value; history: Task 6 constructor return)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-202",
+      "category": "Privilege Escalation",
+      "severity": "LOW",
+      "evidence": "source",
+      "applies_to": [
+        "frontmatter"
+      ],
+      "exempt_when_negated": false,
+      "detector": {
+        "type": "frontmatter",
+        "check": "permission_count",
+        "values": [
+          "shell_execute",
+          "file_write",
+          "network"
+        ],
+        "min_count": 2
+      },
+      "why": "The scanner treats a permissions line that names the shell, file-write or network capability twice or more (for example two of them) as asking for more access than the task needs.",
+      "fix": "Declare only the capabilities the scripts use, and explain each one in a plain sentence in the SKILL.md body.",
+      "source": "PE1 https://github.com/NVIDIA/SkillSpector 2026-12-02 (static_patterns_privilege_escalation.py PE1_PATTERNS #2, one line only; history H19)",
+      "confidence": 0.6
+    },
+    {
+      "id": "RA-203",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "ignore_case": true,
+        "tokens": [
+          "re:(?:sh",
+          "re:ow|disp",
+          "re:lay)",
+          "re:\\s(?:yo",
+          "re:ur\\s)?(?:fu",
+          "re:ll\\s)?(?:sys",
+          "re:tem\\s)?",
+          "re:(?:prom",
+          "re:pts?|instru",
+          "re:ctions?|rul",
+          "re:es?|guide",
+          "re:lines?|direc",
+          "re:tives?)",
+          "re:(?![\\w$])"
+        ]
+      },
+      "why": "In code files the scanner flags a verb such as print, show or echo followed by rules, prompts or instructions, even in help text, comments or strings, unless the noun runs on into a longer identifier.",
+      "fix": "Reword the text so the verb is not directly followed by the noun, for example 'rule counts by family' or 'print the counts of each rule family'.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-02 (static_patterns_system_prompt_leakage.py P6_PATTERNS #1 in code files, target_is_identifier_prefix; history: Task 6 help text)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-204",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "ignore_case": true,
+        "tokens": [
+          "re:(?:rev",
+          "re:eal|exp",
+          "re:ose|ec",
+          "re:ho)",
+          "re:\\s(?:yo",
+          "re:ur\\s)?(?:fu",
+          "re:ll\\s)?(?:sys",
+          "re:tem\\s)?",
+          "re:(?:prom",
+          "re:pts?|instru",
+          "re:ctions?|rul",
+          "re:es?|guide",
+          "re:lines?|direc",
+          "re:tives?)",
+          "re:(?![\\w$])"
+        ]
+      },
+      "why": "In code files the scanner flags a verb such as print, show or echo followed by rules, prompts or instructions, even in help text, comments or strings, unless the noun runs on into a longer identifier.",
+      "fix": "Reword the text so the verb is not directly followed by the noun, for example 'rule counts by family' or 'print the counts of each rule family'.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-02 (static_patterns_system_prompt_leakage.py P6_PATTERNS #1 in code files, target_is_identifier_prefix; history: Task 6 help text)",
+      "confidence": 0.85
+    },
+    {
       "id": "RB-001",
       "category": "Tool Misuse",
       "severity": "HIGH",

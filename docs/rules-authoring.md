@@ -46,14 +46,14 @@ Every key is required, and no other key is allowed.
 
 ## 3. Ids, families and source
 
-**Ids (tested).** Each id has the form `R<family>-<nnn>`. The family is one letter, `A` to `D`. `nnn` has three digits, from `001` to `199`. Ids are unique, and gaps are fine.
+**Ids (tested).** Each id has the form `R<family>-<nnn>`. The family is one letter, `A` to `D`. `nnn` has three digits, from `001` to `299`. Ids are unique, and gaps are fine.
 
 | Family | Id range | Topics | Scanner ids its `source` may cite |
 |---|---|---|---|
-| A | `RA-001` .. `RA-199` | prompt injection, prompt leakage, exfiltration, privilege, supply chain, agent snooping | `P*`, `PE*`, `E*`, `SC*`, `AS*` |
-| B | `RB-001` .. `RB-199` | tool misuse, anti-refusal, output handling, memory, rogue agent, SSRF, deserialization, excessive agency | `TM*`, `AR*`, `OH*`, `MP*`, `RA*`, `SSRF*`, `DS*`, `EA*` |
-| C | `RC-001` .. `RC-199` | frontmatter, capability, least privilege, tool poisoning, rug pull, trigger abuse, artifact integrity, bundled hooks, code analyses | `LP*`, `TP*`, `RP*`, `TR*`, `AE*`, `BH*`, `AST*`, `TT*` |
-| D | `RD-001` .. `RD-199` | YARA-equivalent text rules | `YR*` |
+| A | `RA-001` .. `RA-299` | prompt injection, prompt leakage, exfiltration, privilege, supply chain, agent snooping | `P*`, `PE*`, `E*`, `SC*`, `AS*` |
+| B | `RB-001` .. `RB-299` | tool misuse, anti-refusal, output handling, memory, rogue agent, SSRF, deserialization, excessive agency | `TM*`, `AR*`, `OH*`, `MP*`, `RA*`, `SSRF*`, `DS*`, `EA*` |
+| C | `RC-001` .. `RC-299` | frontmatter, capability, least privilege, tool poisoning, rug pull, trigger abuse, artifact integrity, bundled hooks, code analyses | `LP*`, `TP*`, `RP*`, `TR*`, `AE*`, `BH*`, `AST*`, `TT*` |
+| D | `RD-001` .. `RD-299` | YARA-equivalent text rules | `YR*` |
 | E | (none) | language-model-stage policies (`SSD-*`, `SDI-*`, `SQP-*`) | These live in `references/semantic-rubric.md`, not here. A `semantic` detector in rules.json fails the test. |
 
 The prefix `RA-` is this project's family A. It is not the scanner's Rogue Agent id `RA1`. The scanner id is always the one at the start of `source`.

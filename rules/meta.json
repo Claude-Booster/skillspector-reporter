@@ -6,6 +6,6 @@
     "https://github.com/NVIDIA/SkillSpector",
     "https://docs.nvidia.com/skills/scanning-agent-skills.html"
   ],
-  "rules_sha256": "5843bcc12516f8d47a97c7be03b615cc8a867324f509ed3cb48811d15e24385a",
+  "rules_sha256": "34f98bfa3cfff1ebb94008a0a25e5f9fbd0dd08a386246bb06ca60750f4f794e",
   "probe_version": 1
 }
