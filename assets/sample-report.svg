@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 580" width="1000" height="580" role="img" aria-labelledby="t d">
 <title id="t">Sample check report for a mock ACME skill</title>
-<desc id="d">A check report for the mock skill acme-mixed-skill. Predicted risk score 36 of 100, band CAUTION, on a scale with three bands: SAFE from 0 to 20, CAUTION from 21 to 50, DO_NOT_INSTALL from 51 to 100. Rules freshness: current. Two HIGH findings of rule RC-001 in scripts/notes.py, on lines 8 and 12, each a capability that SKILL.md does not declare, with the fix: declare the capability in SKILL.md.</desc>
+<desc id="d">A check report for the mock skill acme-mixed-skill. Predicted risk score 36 of 100, band CAUTION, on a scale with three bands: SAFE from 0 to 20, CAUTION from 21 to 50, DO_NOT_INSTALL from 51 to 100. Rules freshness: built against 2.13.7, one patch version behind the latest 2.13.8. Two HIGH findings of rule RC-001 in scripts/notes.py, on lines 8 and 12, each a capability that SKILL.md does not declare, with the fix: declare the capability in SKILL.md.</desc>
 <style>
 .bg{fill:#eef1f3}.rule{stroke:#dde2e6}.ink{fill:#1d2733}.soft{fill:#56616e}.sheet{fill:#fbfcfc;stroke:#c3cad1}
 .safe{fill:#2f6f4e}.caution{fill:#935d0e}.block{fill:#9e2b25}.on{fill:#fbfcfc}.hair{stroke:#c3cad1}
@@ -20,7 +20,7 @@
 <rect class="sheet" x="32" y="28" width="936" height="524" rx="8"/>
 
 <text class="serif ink" x="64" y="76" font-size="26">Check report</text>
-<text class="mono soft" x="64" y="102" font-size="14">python scripts/reporter.py check acme-mixed-skill --latest 2.13.7</text>
+<text class="mono soft" x="64" y="102" font-size="14">python scripts/reporter.py check acme-mixed-skill --latest 2.13.8</text>
 <text class="serif soft" x="936" y="62" font-size="15" text-anchor="end">Predicted risk score</text>
 <text class="serif ink" x="936" y="100" font-size="38" text-anchor="end"><tspan class="caution">36</tspan> / 100</text>
 <text class="mono caution" x="936" y="124" font-size="14" text-anchor="end">CAUTION</text>
@@ -39,7 +39,7 @@
 </g>
 
 <path class="hair" d="M64 224H936" stroke-width="1"/>
-<text class="mono soft" x="64" y="258" font-size="13">Rules freshness: built against SkillSpector 2.13.7; latest is 2.13.7: current.</text>
+<text class="mono soft" x="64" y="258" font-size="13">Rules freshness: built against SkillSpector 2.13.7; latest is 2.13.8: 1 patch version behind.</text>
 
 <text class="serif ink" x="64" y="314" font-size="20">Findings (2) in scripts/notes.py</text>
 <g class="mono" font-size="14">
