@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="t d">
 <title id="t">skillspector-reporter</title>
-<desc id="d">Banner. On the left, the name skillspector-reporter and the line: predicts SkillSpector findings for an agent skill folder and explains each one with a fix. On the right, a SKILL.md page with numbered lines; a scan passes down the page, two lines are marked as findings, and a stamp reads CAUTION 28.</desc>
+<desc id="d">Banner. On the left, the name skillspector-reporter and the line: predicts SkillSpector findings for an agent skill folder and explains each one with a fix. On the right, a SKILL.md page with numbered lines; a scan passes down the page, two lines are marked as findings, and a stamp reads CAUTION 36.</desc>
 <style>
 .bg{fill:#eef1f3}.rule{stroke:#dde2e6}.ink{fill:#1d2733}.soft{fill:#56616e}
 .sheet{fill:#fbfcfc;stroke:#c3cad1}.tab{fill:#e2e7eb}.bar{fill:#bcc4cc}.gut{fill:#66717d}
@@ -53,6 +53,6 @@
 <g class="land">
 <rect class="stamp" x="1000" y="258" width="156" height="48" rx="6" stroke-width="2.5"/>
 <rect class="stamp" x="1005" y="263" width="146" height="38" rx="4" stroke-width="1"/>
-<text class="stampt serif" x="1078" y="290" font-size="19" text-anchor="middle" letter-spacing="1">CAUTION 28</text>
+<text class="stampt serif" x="1078" y="290" font-size="19" text-anchor="middle" letter-spacing="1">CAUTION 36</text>
 </g>
 </svg>

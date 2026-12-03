@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 580" width="1000" height="580" role="img" aria-labelledby="t d">
 <title id="t">Sample check report for a mock ACME skill</title>
-<desc id="d">A check report for the mock skill acme-mixed-skill. Predicted risk score 28 of 100, band CAUTION, on a scale with three bands: SAFE from 0 to 20, CAUTION from 21 to 50, DO_NOT_INSTALL from 51 to 100. Rules freshness: current. Two HIGH findings of rule RC-001 in scripts/notes.py, on lines 8 and 12, each a capability that SKILL.md does not declare, with the fix: declare the capability in SKILL.md.</desc>
+<desc id="d">A check report for the mock skill acme-mixed-skill. Predicted risk score 36 of 100, band CAUTION, on a scale with three bands: SAFE from 0 to 20, CAUTION from 21 to 50, DO_NOT_INSTALL from 51 to 100. Rules freshness: current. Two HIGH findings of rule RC-001 in scripts/notes.py, on lines 8 and 12, each a capability that SKILL.md does not declare, with the fix: declare the capability in SKILL.md.</desc>
 <style>
 .bg{fill:#eef1f3}.rule{stroke:#dde2e6}.ink{fill:#1d2733}.soft{fill:#56616e}.sheet{fill:#fbfcfc;stroke:#c3cad1}
 .safe{fill:#2f6f4e}.caution{fill:#935d0e}.block{fill:#9e2b25}.on{fill:#fbfcfc}.hair{stroke:#c3cad1}
@@ -22,15 +22,15 @@
 <text class="serif ink" x="64" y="76" font-size="26">Check report</text>
 <text class="mono soft" x="64" y="102" font-size="14">python scripts/reporter.py check acme-mixed-skill --latest 2.13.7</text>
 <text class="serif soft" x="936" y="62" font-size="15" text-anchor="end">Predicted risk score</text>
-<text class="serif ink" x="936" y="100" font-size="38" text-anchor="end"><tspan class="caution">28</tspan> / 100</text>
+<text class="serif ink" x="936" y="100" font-size="38" text-anchor="end"><tspan class="caution">36</tspan> / 100</text>
 <text class="mono caution" x="936" y="124" font-size="14" text-anchor="end">CAUTION</text>
 
 <g transform="translate(64 136)">
 <rect class="safe" x="0" y="20" width="174" height="14" rx="3"/>
 <rect class="caution" x="178" y="20" width="257" height="14" rx="3"/>
 <rect class="block" x="439" y="20" width="433" height="14" rx="3"/>
-<path class="caution" d="M244 14l-8-12h16z"/>
-<text class="mono caution" x="244" y="-2" font-size="13" text-anchor="middle">28</text>
+<path class="caution" d="M314 14l-8-12h16z"/>
+<text class="mono caution" x="314" y="-2" font-size="13" text-anchor="middle">36</text>
 <g class="mono" font-size="13">
 <text class="safe" x="0" y="54">SAFE 0-20</text>
 <text class="caution" x="178" y="54">CAUTION 21-50</text>
