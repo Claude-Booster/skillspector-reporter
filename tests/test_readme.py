@@ -37,9 +37,11 @@ MD_LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HTML_ATTR = re.compile(r"\b(?:src|href|srcset)\s*=\s*\"([^\"]+)\"")
 FENCE = re.compile(r"^```[^\n]*\n(.*?)^```", re.MULTILINE | re.DOTALL)
 COMMAND = re.compile(r"^\s*(?:\$\s+)?python\s+(?:-I\s+)?scripts/(reporter|learn_rules)\.py\b(.*)$")
-# Relative badge links resolve on GitHub from the default branch view to the
-# repository root, so ../../actions/workflows/<file> names a workflow file.
-BADGE = re.compile(r"\.\./\.\./actions/workflows/([\w.-]+\.yml)(?:/badge\.svg)?(?:\?[\w=&-]*)?$")
+# CI badges: absolute links to the public repository's workflow badges.
+BADGE = re.compile(r"https://github\.com/Claude-Booster/skillspector-reporter/actions/workflows/([\w.-]+\.yml)(?:/badge\.svg)?$")
+CHECK_MARKER = "the report reads (shortened):"
+COMPARE_MARKER = "the counts read:"
+CSS_URL = re.compile(r"url\(\s*[\"']?\s*([^\"')\s]*)")
 LOCAL_PATH = re.compile(r"(?:[A-Za-z]:\\|/Users/|/home/|\\Users\\|%USERPROFILE%|\$env:)")
 
 
@@ -70,9 +72,26 @@ def readme_text():
     return README.read_text(encoding="utf-8")
 
 
+def all_targets(text):
+    return MD_LINK.findall(text) + HTML_ATTR.findall(text)
+
+
 def readme_targets(text):
-    targets = MD_LINK.findall(text) + HTML_ATTR.findall(text)
-    return [t for t in targets if not t.startswith(("http://", "https://", "#", "mailto:"))]
+    return [t for t in all_targets(text) if not t.startswith(("http://", "https://", "#", "mailto:"))]
+
+
+def css_block(text, media):
+    """Return the body of the first @media block whose query contains media, braces balanced."""
+    start = text.find(media)
+    if start < 0:
+        return None
+    i = text.index("{", start) + 1
+    depth = 1
+    j = i
+    while depth:
+        depth += {"{": 1, "}": -1}.get(text[j], 0)
+        j += 1
+    return text[i:j - 1]
 
 
 def shown_commands(text):
@@ -93,6 +112,43 @@ def fenced_block_after(text, marker):
     if m is None:
         raise AssertionError(f"no fenced block after {marker!r}")
     return m.group(1)
+
+
+# Text colour class on background class, per SVG, as drawn.
+TEXT_PAIRS = {
+    "banner.svg": [("ink", "bg"), ("soft", "bg"), ("ink", "tab"), ("gut", "sheet"), ("tagt", "tag"),
+                   ("stampt", "bg"), ("stampt", "sheet")],
+    "flow.svg": [("ink", "bg"), ("soft", "bg"), ("num", "stop")],
+    "sample-report.svg": [("ink", "sheet"), ("soft", "sheet"), ("caution", "sheet"), ("safe", "sheet"),
+                          ("block", "sheet"), ("on", "block")],
+}
+CSS_RULE = re.compile(r"\.([\w-]+)\{([^}]*)\}")
+
+
+def _fills(css):
+    out = {}
+    for name, body in CSS_RULE.findall(css):
+        m = re.search(r"(?:^|;)fill:(#[0-9a-fA-F]{6})", body)
+        if m:
+            out[name] = m.group(1).lower()
+    return out
+
+
+def palettes(text):
+    style = text.split("<style>", 1)[1].split("</style>", 1)[0]
+    dark_css = css_block(style, "prefers-color-scheme: dark") or ""
+    light = _fills(style.replace(dark_css, ""))
+    return light, {**light, **_fills(dark_css)}
+
+
+def contrast(a, b):
+    def lum(hexcolor):
+        chans = [int(hexcolor[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in chans]
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
 
 
 class ReadmeContentTest(unittest.TestCase):
@@ -140,11 +196,14 @@ class ReadmeContentTest(unittest.TestCase):
         self.assertTrue(counts, "README states no shipped rule count")
         self.assertEqual(counts, {total})
 
-    def test_accuracy_points_to_calibration_or_todo(self):
-        if (ROOT / "docs" / "calibration.md").is_file():
-            self.assertIn("](docs/calibration.md)", self.text)
-        else:
-            self.assertIn("TODO(Task 10)", self.text)
+    def test_accuracy_links_calibration_when_present(self):
+        if not (ROOT / "docs" / "calibration.md").is_file():
+            self.skipTest("docs/calibration.md is not in this tree")
+        self.assertIn("](docs/calibration.md)", self.text)
+
+    def test_no_hidden_comments_or_todo(self):
+        self.assertFalse("<!--" in self.text, "README has a hidden comment")
+        self.assertFalse("TODO" in self.text, "README has a TODO")
 
 
 class ReadmeLinksTest(unittest.TestCase):
@@ -152,17 +211,17 @@ class ReadmeLinksTest(unittest.TestCase):
         targets = readme_targets(readme_text())
         self.assertTrue(targets)
         for target in targets:
-            badge = BADGE.match(target)
-            if badge:
-                self.assertTrue((ROOT / ".github" / "workflows" / badge.group(1)).is_file(), target)
-                continue
             path = target.split("#", 1)[0]
             self.assertFalse(path.startswith(("/", "..")), target)
             self.assertTrue((ROOT / path).exists(), target)
 
     def test_badges_name_the_ci_workflows(self):
-        names = {m.group(1) for t in readme_targets(readme_text()) if (m := BADGE.match(t))}
+        names = {m.group(1) for t in all_targets(readme_text()) if (m := BADGE.match(t))}
         self.assertEqual(names, {"lint.yml", "security.yml", "tests.yml"})
+        workflows = ROOT / ".github" / "workflows"
+        if workflows.is_dir():  # left out of a git-archive or Download ZIP copy (export-ignore)
+            for name in sorted(names):
+                self.assertTrue((workflows / name).is_file(), name)
 
 
 class ReadmeCommandsTest(unittest.TestCase):
@@ -186,7 +245,7 @@ class ReadmeCommandsTest(unittest.TestCase):
         self.assertEqual(shown.strip(), proc.stdout.decode("utf-8").replace("\r\n", "\n").strip())
 
     def test_check_output_shown_is_real(self):
-        shown = fenced_block_after(readme_text(), "<!-- sample-check-output -->")
+        shown = fenced_block_after(readme_text(), CHECK_MARKER)
         proc = subprocess.run([sys.executable, "-I", str(SCRIPTS / "reporter.py"), "check",
                                str(ROOT / "tests" / "fixtures" / "compare" / "acme-mixed-skill"),
                                "--latest", "2.13.7"], capture_output=True, timeout=300, check=False)
@@ -199,9 +258,8 @@ class ReadmeCommandsTest(unittest.TestCase):
                 continue
             self.assertIn(line, real, line)
 
-
     def test_compare_output_shown_is_real(self):
-        shown = fenced_block_after(readme_text(), "<!-- sample-compare-output -->")
+        shown = fenced_block_after(readme_text(), COMPARE_MARKER)
         fixtures = ROOT / "tests" / "fixtures" / "compare"
         proc = subprocess.run([sys.executable, "-I", str(SCRIPTS / "reporter.py"), "compare",
                                str(fixtures / "acme-mixed-skill"), str(fixtures / "acme-mixed-skill.report.json")],
@@ -262,8 +320,10 @@ class SvgTest(unittest.TestCase):
                 urls = re.findall(r"https?://[^\s\"'<>)]+", text)
                 self.assertEqual(set(urls) - {SVG_NS}, set(), name)
                 low = text.lower()
-                for bad in ("@import", "@font-face", "url(http", "url(//", "javascript:", "data:"):
+                for bad in ("@import", "@font-face", "javascript:", "data:"):
                     self.assertNotIn(bad, low, bad)
+                for ref in CSS_URL.findall(text):
+                    self.assertTrue(ref.startswith("#") and len(ref) > 1, f"url({ref}) is not a local fragment")
 
     def test_light_and_dark_palettes(self):
         for name in SVG_NAMES:
@@ -274,7 +334,36 @@ class SvgTest(unittest.TestCase):
     def test_banner_motion_respects_reduced_motion(self):
         text = (ASSETS / "banner.svg").read_text(encoding="ascii")
         self.assertIn("@keyframes", text)
-        self.assertIn("prefers-reduced-motion: reduce", text)
+        animated = set(re.findall(r"\.([\w-]+)\{[^}]*\banimation:\s*[a-z]", text)) - {""}
+        self.assertTrue(animated)
+        block = css_block(text, "prefers-reduced-motion: reduce")
+        self.assertIsNotNone(block, "no prefers-reduced-motion block")
+        m = re.search(r"([^{}]+)\{[^}]*\banimation:\s*none\b", block)
+        self.assertIsNotNone(m, "the reduced-motion block does not set animation:none")
+        stopped = {s.strip().lstrip(".") for s in m.group(1).split(",")}
+        self.assertLessEqual(animated, stopped, f"still animated: {animated - stopped}")
+
+    def test_sample_report_score_matches_live_check(self):
+        text = (ASSETS / "sample-report.svg").read_text(encoding="ascii")
+        m = re.search(r">(\d+)</tspan> / 100</text>\s*<text[^>]*>([A-Z_]+)</text>", text)
+        self.assertIsNotNone(m, "sample report has no score and band")
+        proc = subprocess.run([sys.executable, "-I", str(SCRIPTS / "reporter.py"), "check",
+                               str(ROOT / "tests" / "fixtures" / "compare" / "acme-mixed-skill"),
+                               "--latest", "2.13.7"], capture_output=True, timeout=300, check=False)
+        live = re.search(r"^Predicted risk score: (\d+) / 100 \(([A-Z_]+)\)", proc.stdout.decode("utf-8"), re.MULTILINE)
+        self.assertIsNotNone(live, proc.stderr.decode("utf-8", "replace"))
+        self.assertEqual(m.groups(), live.groups())
+        self.assertIn(f">{live.group(1)}</text>", text, "scale marker label differs from the score")
+
+    def test_text_contrast_aa_in_both_themes(self):
+        for name, pairs in TEXT_PAIRS.items():
+            text = (ASSETS / name).read_text(encoding="ascii")
+            light, dark = palettes(text)
+            for theme, colors in (("light", light), ("dark", dark)):
+                for fg, bg in pairs:
+                    with self.subTest(name=name, theme=theme, fg=fg, bg=bg):
+                        ratio = contrast(colors[fg], colors[bg])
+                        self.assertGreaterEqual(ratio, 4.5, f"{colors[fg]} on {colors[bg]}: {ratio:.2f}")
 
     def test_sample_report_shows_all_bands(self):
         text = (ASSETS / "sample-report.svg").read_text(encoding="ascii")

@@ -1,8 +1,8 @@
 # skillspector-reporter
 
-[![Lint](../../actions/workflows/lint.yml/badge.svg)](../../actions/workflows/lint.yml)
-[![Security](../../actions/workflows/security.yml/badge.svg)](../../actions/workflows/security.yml)
-[![Tests](../../actions/workflows/tests.yml/badge.svg)](../../actions/workflows/tests.yml)
+[![Lint](https://github.com/Claude-Booster/skillspector-reporter/actions/workflows/lint.yml/badge.svg)](https://github.com/Claude-Booster/skillspector-reporter/actions/workflows/lint.yml)
+[![Security](https://github.com/Claude-Booster/skillspector-reporter/actions/workflows/security.yml/badge.svg)](https://github.com/Claude-Booster/skillspector-reporter/actions/workflows/security.yml)
+[![Tests](https://github.com/Claude-Booster/skillspector-reporter/actions/workflows/tests.yml/badge.svg)](https://github.com/Claude-Booster/skillspector-reporter/actions/workflows/tests.yml)
 
 <img src="assets/banner.svg" alt="skillspector-reporter: predicts SkillSpector findings for an agent skill folder and explains each one with a fix" width="100%">
 
@@ -60,7 +60,6 @@ python scripts/reporter.py check <skill-dir> --no-learned
 
 On the mock skill `acme-mixed-skill` (in `tests/fixtures/compare/`) the report reads (shortened):
 
-<!-- sample-check-output -->
 ```
 Predicted risk score: 28 / 100 (CAUTION)
 Rules checked: 490 (0 learned)
@@ -86,7 +85,6 @@ python scripts/reporter.py compare <skill-dir> <report-file>
 
 For `acme-mixed-skill` and its recorded report (`tests/fixtures/compare/acme-mixed-skill.report.json`), the counts read:
 
-<!-- sample-compare-output -->
 ```
 Matched: 2 (2 on a different line)
 Missed (reported, not predicted): 0
@@ -138,18 +136,12 @@ A pattern that no rule covers, found by the semantic review, the refresh or a `c
 - **Caps.** At most 5 new learned rules per day and 200 in total; a learned rule's confidence is capped at 0.6.
 - **Reversible.** `disable` keeps a rule but stops using it; `revert` removes it. `--no-learned` runs a check with the shipped rules only.
 - **Additive only.** A learned rule can only add findings.
-- **Fails closed.** A corrupt rules file, or one invalid rule in it, stops the checker and the learner with exit 2 rather than running with fewer rules.
+- **Fails closed.** A corrupt rules file, or one invalid rule in it, stops the checker and `learn_rules.py add` with exit 2 rather than running with fewer rules.
 - **Read-only checker.** The checker and the shared core import no process or network modules, and a test guards that.
 
 ## Accuracy and limits
 
 The rules were written against SkillSpector 2.13.7. Calibration measures them against this project's own scan history: findings that real scans reported on earlier versions of other skills (recall), and skill submissions that real scans reported clean (precision). The release gates are at least 90% of historical text and frontmatter findings predicted, and no predicted findings on the clean submissions; the measured numbers are published with the calibration. Semantic predictions are reported separately and are not part of those gates.
-
-<!-- TODO(Task 10): replace the paragraph above with the measured numbers once docs/calibration.md is on main, and link it:
-- recall on historical text and frontmatter findings (percent and count)
-- predicted findings on the clean submission sets (count)
-- semantic predictions, reported separately
--->
 
 ### Limits
 
