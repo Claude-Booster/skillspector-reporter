@@ -3,7 +3,7 @@
 <desc id="d">A check report for the mock skill acme-mixed-skill. Predicted risk score 28 of 100, band CAUTION, on a scale with three bands: SAFE from 0 to 20, CAUTION from 21 to 50, DO_NOT_INSTALL from 51 to 100. Rules freshness: current. Two HIGH findings of rule RC-001 in scripts/notes.py, on lines 8 and 12, each a capability that SKILL.md does not declare, with the fix: declare the capability in SKILL.md.</desc>
 <style>
 .bg{fill:#eef1f3}.rule{stroke:#dde2e6}.ink{fill:#1d2733}.soft{fill:#56616e}.sheet{fill:#fbfcfc;stroke:#c3cad1}
-.safe{fill:#2f6f4e}.caution{fill:#a86b12}.block{fill:#9e2b25}.on{fill:#fbfcfc}.hair{stroke:#c3cad1}
+.safe{fill:#2f6f4e}.caution{fill:#935d0e}.block{fill:#9e2b25}.on{fill:#fbfcfc}.hair{stroke:#c3cad1}
 .fixbg{fill:#f3d36b}.fixbg{fill-opacity:.35}
 .serif{font-family:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif}
 .mono{font-family:'Cascadia Mono',Consolas,'SF Mono',Menlo,'DejaVu Sans Mono',monospace}

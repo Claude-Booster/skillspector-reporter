@@ -3,14 +3,14 @@
 <desc id="d">Banner. On the left, the name skillspector-reporter and the line: predicts SkillSpector findings for an agent skill folder and explains each one with a fix. On the right, a SKILL.md page with numbered lines; a scan passes down the page, two lines are marked as findings, and a stamp reads CAUTION 28.</desc>
 <style>
 .bg{fill:#eef1f3}.rule{stroke:#dde2e6}.ink{fill:#1d2733}.soft{fill:#56616e}
-.sheet{fill:#fbfcfc;stroke:#c3cad1}.tab{fill:#e2e7eb}.bar{fill:#bcc4cc}.gut{fill:#8b96a1}
-.mark{fill:#f3d36b}.tag{fill:#9e2b25}.tagt{fill:#fbfcfc}.stamp{fill:none;stroke:#a86b12}.stampt{fill:#a86b12}
+.sheet{fill:#fbfcfc;stroke:#c3cad1}.tab{fill:#e2e7eb}.bar{fill:#bcc4cc}.gut{fill:#66717d}
+.mark{fill:#f3d36b}.tag{fill:#9e2b25}.tagt{fill:#fbfcfc}.stamp{fill:none;stroke:#935d0e}.stampt{fill:#935d0e}
 .beam{fill:#2c4a6e}
 .serif{font-family:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif}
 .mono{font-family:'Cascadia Mono',Consolas,'SF Mono',Menlo,'DejaVu Sans Mono',monospace}
 @media (prefers-color-scheme: dark){
 .bg{fill:#171c22}.rule{stroke:#222932}.ink{fill:#e6e9ec}.soft{fill:#a3adb8}
-.sheet{fill:#1f262e;stroke:#3a444f}.tab{fill:#29313a}.bar{fill:#46515d}.gut{fill:#75818d}
+.sheet{fill:#1f262e;stroke:#3a444f}.tab{fill:#29313a}.bar{fill:#46515d}.gut{fill:#8e99a5}
 .mark{fill:#7a6420}.tag{fill:#e0705f}.tagt{fill:#1f262e}.stamp{stroke:#e3a643}.stampt{fill:#e3a643}
 .beam{fill:#8fb3da}}
 .scan{opacity:0;animation:sweep 2.6s ease-in-out .4s 1 both}
@@ -30,7 +30,7 @@
 <text class="ink" x="64" y="132" font-size="52" letter-spacing="-.5">skillspector-reporter</text>
 <text class="ink" x="66" y="180" font-size="22">Predicts SkillSpector findings for an agent skill folder,</text>
 <text class="ink" x="66" y="210" font-size="22">and explains each one with a fix.</text>
-<text class="soft" x="66" y="256" font-size="16">Offline, standard-library Python. An independent project, not affiliated with NVIDIA.</text>
+<text class="soft" x="66" y="256" font-size="16">Scripts run locally, standard-library Python. An independent project, not affiliated with NVIDIA.</text>
 </g>
 <g transform="translate(760 40)">
 <path class="tab" d="M0 14a10 10 0 0 1 10-10h104l14 22H0z"/>
