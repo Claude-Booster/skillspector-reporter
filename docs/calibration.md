@@ -90,9 +90,17 @@ Documented, not fixed (the same before Task 7):
 - **P6 in data files.** The checker does not run P6 on .json, .yaml or .toml; the scanner does (4 mocks).
 - **Runs of whitespace.** The rules use a single `\s` where the scanner uses `\s+`, so "print  your  rules" or a tab plus spaces is missed (4 mocks). Changing them to `\s+` would put more overlapping variable repeats in each rule than the safe-regex language allows.
 - **Matches across lines.** The scanner matches across the lines of a paragraph, as in a multi-line template literal; the line-based checker does not (1 mock).
-- **PE1 edge cases.** A `permissions` key with its colon on the next line, and a file whose line breaks are lone CRs, are missed.
+- **PE1 edge case.** A `permissions` key with its colon on the next line is missed. A file whose line breaks are lone CRs is not a miss: the checker fires on it too.
+- **P6 in .mts and .cts files.** These are not checker code files, so the P6 rules do not run on them, as with the data files.
+- **Identifier characters.** The checker treats a letter, digit, `_` or `$` (`str.isalnum()`) after the target as an identifier. The scanner uses Unicode `ID_Continue` plus `$`, ZWNJ and ZWJ. They differ only on rare non-ASCII characters: a combining mark or ZWJ is exempt in the scanner and reported by the checker, and a character such as a superscript digit is exempt in the checker and reported by the scanner.
 
-Errs high (not seen on the mocks): the JavaScript non-extraction spans, `_is_benign_print_rules_taxonomy` and the report-label exemption are not mirrored.
+Fixed after round 3 review: the Python local-return exemption counted imports, nested def or class names and `global`/`nonlocal` names as local. It now binds only parameters and assignment targets, minus `global`/`nonlocal` names, as the scanner does; six ACME shapes match the scanner on 2.13.8.
+
+Python version: the checker parses Python with `feature_version=(3, 13)`, the version the scanner venv runs. Syntax that needs 3.14 (t-strings, `except A, B:`) does not parse there, so the scanner reports P6 and the checker does not exempt either, whichever interpreter runs the checker.
+
+Errs high (not seen on the mocks):
+- The JavaScript non-extraction spans, `_is_benign_print_rules_taxonomy` and the report-label exemption are not mirrored.
+- The scanner also exempts a Python return of an expression built on a local name, such as `return rules[0]` or `return rules.copy()`. The checker exempts only a bare name, so it reports these.
 
 ### Executable files and the multiplier
 
