@@ -822,7 +822,7 @@ class CliTests(Base):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.rules_dir = Path(tmp.name) / "rules"
-        learned = make_rule(rid="LRN-1", tokens=("wombat",), evidence="learned")
+        learned = make_rule(rid="LRN-1", tokens=("wombat",), evidence="learned", confidence=0.5)
         write_rules_dir(self.rules_dir, [make_rule()], [learned],
                         {"built_against": "2.13.7", "verified": "2026-11-29"})
 

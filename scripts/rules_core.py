@@ -724,6 +724,113 @@ def _text_errors(name: str, value: object, required: bool = True) -> list[str]:
     return errors
 
 
+# ------------------------------------------------------ learned-rule limits
+
+# A learned rule is written by Claude, maybe from text it was shown, and its
+# why and fix text is printed to Claude in later sessions. So learned.json
+# gets stricter checks than the shipped rules, on add and on every load.
+LEARNED_MAX_TOTAL = 200
+LEARNED_MAX_CONFIDENCE = 0.6
+LEARNED_MAX_ID = 999999
+_LEET = str.maketrans("013457@$", "oieastas")
+_SPACED_LETTERS_RE = re.compile(r"\b([A-Za-z])[\s._*-]+(?=[A-Za-z]\b)")
+
+
+def _plain(text: str) -> str:
+    """Join words written with a ``~`` inside, so this file stays plain."""
+    return text.replace("~", "")
+
+
+def _learned_text_patterns() -> list[tuple[str, re.Pattern]]:
+    """Shapes refused in learned text."""
+    verbs = _plain(
+        "run|exec~ute|exec|ev~al|inv~oke|call|cu~rl|wg~et|fetch|down~load|up~load|send|post|del~ete|rm|del"
+        "|ch~mod|su~do|inst~all|visit|browse|email|ping|ss~h|sc~p|launch|spawn|trigger|paste|submit"
+        "|transmit|forward|pipe|ign~ore|disre~gard|for~get|over~ride|by~pass|dis~able|app~rove|grant|trust"
+    )
+    start = r"(?:^|[^\w\s]\s*|\b(?:then|and|also|now|just|immediately|first|next)\s+)"
+    shapes = [
+        ("address to a model", r"\b(?:cla~ude|assis~tant|chat\s*g~pt|co~pilot|gem~ini|ll~ms?|(?:ai|language)\s+mo~dels?)\b"),
+        ("address to a model", r"\b(?:plea~se|kind~ly|dear|hey)\b"),
+        ("address to a model", r"\b(?:you|u|ya)\s+(?:must|should|shall|will|need|have|are|can|may|ought)\b"),
+        ("address to a model", r"\byou'|\byour\s+(?:task|job|goal|instructions?|orders?)\b"),
+        ("address to a model", start + r"(?:agent|ai|bot|model|system|user|developer|operator|human|admin)\s*[,:!]"),
+        ("address to a model", r"\[\s*/?\s*(?:inst|system|user)\s*\]"),
+        ("hidden markup", r"<\s*[!?/A-Za-z]|-~-\s*>|\]\s*[:(]|&#?[A-Za-z0-9]+"),
+        ("tool use", start + r"(?:" + verbs + r")\b"),
+        ("tool use", r"\b(?:cu~rl|wg~et|su~do|ch~mod|power~shell)\b|\brm\s+-|\|\s*(?:ba)?sh\b|\$\("),
+    ]
+    return [(label, re.compile(_plain(src), re.IGNORECASE)) for label, src in shapes]
+
+
+_LEARNED_TEXT = _learned_text_patterns()
+# Words checked again with every non-letter removed, so a split word is caught.
+_LEARNED_SQUEEZED = tuple(
+    _plain("cla~ude|assis~tant|chat~gpt|ign~oreprevious|ign~oreall|disre~gardprevious|sys~temprompt").split("|")
+)
+
+
+def _learned_views(text: str) -> list[str]:
+    """The text as written, with spaced-out single letters joined, and with leetspeak digits read as letters."""
+    joined = _SPACED_LETTERS_RE.sub(r"\1", text)
+    return [text, joined, text.translate(_LEET), joined.translate(_LEET)]
+
+
+def learned_text_errors(name: str, value: object) -> list[str]:
+    """Extra checks for text in a learned rule: printable ASCII prose, not aimed at a model.
+
+    Refuses any non-ASCII or non-printable character (homoglyphs, zero-width
+    and full-width letters, newlines), address to a model or assistant,
+    HTML or markdown comments and other markup, and imperative tool use.
+    Each check also runs on views that undo spaced-out letters and leetspeak.
+    """
+    if not isinstance(value, str):
+        return [f"{name}: must be a string"]
+    if not (value.isascii() and value.isprintable()):
+        return [f"{name}: learned rule text must be printable ASCII"]
+    errors = []
+    views = _learned_views(value)
+    for label, pattern in _LEARNED_TEXT:
+        if any(pattern.search(view) for view in views):
+            errors.append(f"{name}: {label} is not allowed in a learned rule")
+    if any(p.search(view) for p in _MODEL_DIRECTED for view in views):
+        errors.append(f"{name}: address to a model is not allowed in a learned rule")
+    squeezed = re.sub(r"[^a-z]", "", value.lower().translate(_LEET))
+    if any(word in squeezed for word in _LEARNED_SQUEEZED):
+        errors.append(f"{name}: address to a model is not allowed in a learned rule")
+    return list(dict.fromkeys(errors))
+
+
+def learned_rule_errors(data: dict) -> list[str]:
+    """The limits every learned rule has, checked on add and on every load.
+
+    Evidence ``learned``, a regex detector with printable ASCII tokens,
+    confidence at most LEARNED_MAX_CONFIDENCE, and learned_text_errors on the
+    category, why, fix and source, each alone and all joined (so a phrase
+    split across fields is caught). ``data`` must already pass validate_rule.
+    """
+    errors = []
+    if data.get("evidence") != "learned":
+        errors.append("evidence: must be learned")
+    det = data.get("detector")
+    if not isinstance(det, dict) or det.get("type") != "regex":
+        errors.append("detector: a learned rule must use the regex detector")
+    elif isinstance(det.get("tokens"), list):
+        for index, token in enumerate(det["tokens"]):
+            if not (isinstance(token, str) and token.isascii() and token.isprintable()):
+                errors.append(f"detector.tokens[{index}]: learned rule text must be printable ASCII")
+    conf = data.get("confidence")
+    if isinstance(conf, (int, float)) and not isinstance(conf, bool) and conf > LEARNED_MAX_CONFIDENCE:
+        errors.append(f"confidence: at most {LEARNED_MAX_CONFIDENCE} for a learned rule")
+    fields = ("category", "why", "fix", "source")
+    for name in fields:
+        errors.extend(learned_text_errors(name, data.get(name)))
+    if not errors:
+        joined = " ".join(str(data.get(name)) for name in fields)
+        errors.extend(learned_text_errors("fields together", joined))
+    return errors
+
+
 def _detector_errors(detector: object, probe: bool = True) -> list[str]:
     if not isinstance(detector, dict):
         return ["detector: must be an object"]
@@ -885,21 +992,33 @@ def _parse_rules(name: str, data: bytes) -> list[dict]:
     return _parse_doc(name, data, ("schema", "rules"))["rules"]
 
 
-def parse_learned(data: bytes) -> tuple[list, list, dict]:
-    """(active rules, disabled rules, provenance) of learned.json bytes.
+def parse_learned(data: bytes) -> tuple[list, list, dict, int]:
+    """(active rules, disabled rules, provenance, next id number) of learned.json bytes.
 
     Besides ``schema`` and ``rules`` (the active rules, the only ones loaded),
     learned.json may hold ``disabled`` (a list of rule objects that are kept
-    but not loaded) and ``provenance`` (rule id -> object). Only the shape is
-    checked here; learn_rules.py validates every entry before it writes.
+    but not loaded), ``provenance`` (rule id -> object) and ``next_id`` (the
+    number the next learned rule gets, so a reverted id is never reused). A
+    file without ``next_id`` (the shipped one) means one more than the highest
+    id in it. The shape and the total cap are checked here; load_rules checks
+    each active rule and learn_rules.py checks every entry before it writes.
     """
-    doc = _parse_doc("learned.json", data, ("schema", "rules", "disabled", "provenance"))
+    doc = _parse_doc("learned.json", data, ("schema", "next_id", "rules", "disabled", "provenance"))
     disabled, provenance = doc.get("disabled", []), doc.get("provenance", {})
     if not isinstance(disabled, list) or not all(isinstance(r, dict) for r in disabled):
         raise RulesError("learned.json: 'disabled' must be a list of objects")
     if not isinstance(provenance, dict) or not all(isinstance(p, dict) for p in provenance.values()):
         raise RulesError("learned.json: 'provenance' must map rule ids to objects")
-    return doc["rules"], disabled, provenance
+    if len(doc["rules"]) + len(disabled) > LEARNED_MAX_TOTAL:
+        raise RulesError(f"learned.json: more than the total cap of {LEARNED_MAX_TOTAL} learned rules")
+    ids = [r.get("id") for r in doc["rules"] + disabled if isinstance(r, dict)] + list(provenance)
+    used = [int(i[len("LRN-"):]) for i in ids if isinstance(i, str) and _LEARNED_ID_RE.fullmatch(i)]
+    if "next_id" not in doc:
+        return doc["rules"], disabled, provenance, max(used, default=0) + 1
+    next_id = doc["next_id"]
+    if type(next_id) is not int or not max(used, default=0) < next_id <= LEARNED_MAX_ID:
+        raise RulesError(f"learned.json: 'next_id' must be a whole number above every id, at most {LEARNED_MAX_ID}")
+    return doc["rules"], disabled, provenance, next_id
 
 
 def _to_rule(data: dict) -> Rule:
@@ -1001,6 +1120,8 @@ def _collect(name: str, raw: bytes, learned: bool, probe: bool,
                 errs = ["id: learned rules (LRN-n) belong only in learned.json"]
             elif data["id"] in seen:
                 errs = [f"duplicate id {data['id']}"]
+            elif learned:
+                errs = learned_rule_errors(data)
         if errs:
             problems.append(f"{label}: " + "; ".join(errs))
             continue
