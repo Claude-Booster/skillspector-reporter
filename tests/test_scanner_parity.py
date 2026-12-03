@@ -293,6 +293,16 @@ class P6ReturnTest(Base):
         self.assertEqual(self.ids(reporter.check(sd.root, [self.rule()])),
                          [("RA-205", "scripts/a.py", n) for n in (3, 6, 10, 16, 21, 25)])
 
+    def test_syntax_newer_than_the_scanner_python_is_not_exempt(self):
+        # The scanner venv runs Python 3.13, so 3.14-only syntax does not parse there and P6 fires.
+        sd = self.skill()
+        sd.write("scripts/a.py", "def f(rules):\n    return rules\n\n\nX = t'hi'\n")
+        sd.write("scripts/b.py", "def f(rules):\n    try:\n        pass\n    except A, B:\n        pass\n"
+                                 "    return rules\n")
+        sd.write("scripts/c.py", "def f(rules):\n    return rules\n")
+        self.assertEqual(self.ids(reporter.check(sd.root, [self.rule()])),
+                         [("RA-205", "scripts/a.py", 2), ("RA-205", "scripts/b.py", 6)])
+
 
 class P6IdentifierTest(Base):
     """target_is_identifier_prefix: only in the scanner's identifier file types, and only

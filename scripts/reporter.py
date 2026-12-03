@@ -1626,6 +1626,7 @@ def _context_exempt(sid: str, rel: str, text: _FileText, index: int, match: re.M
 _PY_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda, ast.ListComp, ast.SetComp,
               ast.DictComp, ast.GeneratorExp)
 MAX_PY_PARSE_CHARS = 1_000_000
+PY_SCANNER_VERSION = (3, 13)  # the Python the scanner venv runs
 
 
 def _python_local_returns(source: str) -> set[tuple[int, int]]:
@@ -1636,7 +1637,9 @@ def _python_local_returns(source: str) -> set[tuple[int, int]]:
     if len(source) > MAX_PY_PARSE_CHARS:
         return set()
     try:
-        tree = ast.parse(source)
+        # The scanner venv parses with Python 3.13: newer syntax (t-strings, `except A, B:`)
+        # fails there and is reported, so it is not exempt here either.
+        tree = ast.parse(source, feature_version=PY_SCANNER_VERSION)
     except (SyntaxError, ValueError, RecursionError, MemoryError):
         return set()
     out: set[tuple[int, int]] = set()
