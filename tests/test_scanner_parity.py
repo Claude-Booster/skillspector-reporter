@@ -278,6 +278,21 @@ class P6ReturnTest(Base):
                          [("RA-205", "scripts/a.py", 7), ("RA-205", "scripts/a.py", 10),
                           ("RA-205", "scripts/a.py", 11), ("RA-205", "scripts/b.py", 3)])
 
+    def test_imports_nested_defs_and_global_names_are_not_local(self):
+        # The scanner binds only parameters and Name Store targets, minus global/nonlocal names.
+        sd = self.skill()
+        sd.write("scripts/a.py", (
+            "def f1():\n    import rules\n    return rules\n"                       # 3
+            "def f2():\n    from x import rules\n    return rules\n"                # 6
+            "def f3():\n    global rules\n    rules = 1\n    return rules\n"        # 10
+            "def f4():\n    rules = 0\n    def g():\n        nonlocal rules\n"
+            "        rules = 1\n        return rules\n    return g\n"               # 16
+            "def f5():\n    def rules():\n        pass\n    return rules\n"         # 21
+            "def f6():\n    class rules:\n        pass\n    return rules\n"         # 25
+        ))
+        self.assertEqual(self.ids(reporter.check(sd.root, [self.rule()])),
+                         [("RA-205", "scripts/a.py", n) for n in (3, 6, 10, 16, 21, 25)])
+
 
 class P6IdentifierTest(Base):
     """target_is_identifier_prefix: only in the scanner's identifier file types, and only
