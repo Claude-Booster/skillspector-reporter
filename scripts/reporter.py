@@ -2134,15 +2134,18 @@ def compare(predicted: list[rc.Finding], report: dict, id_map: dict[str, str] | 
             else:
                 still.append(n)
         left = still
-    missed = []
-    for n in left:
-        sid, locs = entries[n]
-        known = {file for file, _ in locs if file is not None}
-        if sid and take(by_sid.get(sid, []), lambda i, known=known: not known or files[i] in known):
+    # Fallback pass: issues that name a file go first, so an issue without a
+    # file cannot take a finding that a file-specific issue needs.
+    known = {n: {file for file, _ in entries[n][1] if file is not None} for n in left}
+    unmatched = []
+    for n in sorted(left, key=lambda n: not known[n]):
+        sid = entries[n][0]
+        if sid and take(by_sid.get(sid, []), lambda i, files_ok=known[n]: not files_ok or files[i] in files_ok):
             matched += 1
             line_differs += 1
         else:
-            missed.append(_issue_summary(issues[n]))
+            unmatched.append(n)
+    missed = [_issue_summary(issues[n]) for n in sorted(unmatched)]
     false_alarms = [f for i, f in enumerate(predicted) if not used[i]]
     return CompareResult(missed=missed, false_alarms=false_alarms, matched=matched, line_differs=line_differs)
 
@@ -2150,8 +2153,10 @@ def compare(predicted: list[rc.Finding], report: dict, id_map: dict[str, str] | 
 def load_report(path: Path) -> dict:
     """A scanner JSON report from a file: bounded read; any problem is a CompareError."""
     # os.open/os.read rather than open(): the engine guard test forbids open() here.
+    # O_NONBLOCK (POSIX) lets a FIFO open without waiting for a writer; fstat then rejects it.
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
     try:
-        fd = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+        fd = os.open(path, flags)
         try:
             info = os.fstat(fd)
             if not stat.S_ISREG(info.st_mode):

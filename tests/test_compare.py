@@ -9,11 +9,13 @@ import contextlib
 import copy
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
@@ -150,6 +152,13 @@ class MissingFieldsTest(unittest.TestCase):
         for m in res.missed:
             self.assertIsNone(m["line"])
 
+    def test_fallback_prefers_issue_with_file(self):
+        report = {"issues": [{"id": "P4"}, {"id": "P4", "location": {"file": "a.md", "start_line": 9}}]}
+        res = reporter.compare([finding("P4", "a.md", 3)], report)
+        self.assertEqual(res.matched, 1)
+        self.assertEqual(len(res.missed), 1)
+        self.assertIsNone(res.missed[0]["file"])
+
     def test_issue_without_id_is_missed(self):
         res = reporter.compare([LP3], {"issues": [{"severity": "HIGH"}]}, IDS)
         self.assertEqual(res.matched, 0)
@@ -241,6 +250,31 @@ class CompareCliTest(unittest.TestCase):
         code, _, err = self.run_main("compare", str(COMPARE_SKILL), str(path))
         self.assertEqual(code, 2)
         self.assertIn("too large", err)
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "POSIX only")
+    def test_fifo_report_does_not_hang(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        fifo = Path(tmp.name) / "report.json"
+        os.mkfifo(fifo)
+        proc = subprocess.run([sys.executable, "-B", "-I", str(SCRIPTS / "reporter.py"), "compare",
+                               str(COMPARE_SKILL), str(fifo)], capture_output=True, timeout=60, check=False)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn(b"not a regular file", proc.stderr)
+
+    def test_load_report_opens_non_blocking(self):
+        seen = []
+        real_open = os.open
+
+        def spy(path, flags, *rest):
+            seen.append(flags)
+            return real_open(path, flags, *rest)
+
+        with mock.patch.object(reporter.os, "open", spy):
+            reporter.load_report(COMPARE_REPORT)
+        nonblock = getattr(os, "O_NONBLOCK", 0)  # 0 on Windows, where the check is trivial
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(seen[0] & nonblock, nonblock)
 
     def test_bad_skill_dir_exit_2(self):
         code, _, err = self.run_main("compare", str(FIXTURES / "no-such-skill"), str(COMPARE_REPORT))
