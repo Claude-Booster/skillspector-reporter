@@ -156,6 +156,7 @@ class LocalCalibrationScriptTest(unittest.TestCase):
         self.assertEqual((m["text_matched"], m["text_issues"]), (1, 2))
         self.assertEqual((m["predicted"], m["false_alarms"], m["clean_false_alarms"]), (2, 1, 1))
         self.assertIn("missed E1 README.md:1", calibrate_local.render(m))
+        self.assertEqual((m["all_matched"], m["all_issues"], m["excluded"]), (1, 3, {"AST1": 1}))
 
     def test_main_without_the_variable_does_nothing(self):
         from unittest import mock

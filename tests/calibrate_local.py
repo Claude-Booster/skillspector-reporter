@@ -54,6 +54,9 @@ def measure(base: Path) -> dict:
         rows.append({
             "name": skill.name,
             "clean": skill.name.endswith("-clean"),
+            "all_issues": len(issues),
+            "all_matched": cmp.matched,
+            "excluded": [sid for sid in issues if not text_issue(sid)],
             "text_issues": text_total,
             "text_matched": text_total - len(missed_text),
             "missed": [f"{m.get('id')} {m.get('file')}:{m.get('line')}" for m in cmp.missed],
@@ -64,8 +67,15 @@ def measure(base: Path) -> dict:
     matched = sum(r["text_matched"] for r in rows)
     predicted = sum(r["predicted"] for r in rows)
     alarms = sum(len(r["false_alarms"]) for r in rows)
+    excluded: dict[str, int] = {}
+    for r in rows:
+        for sid in r["excluded"]:
+            excluded[str(sid)] = excluded.get(str(sid), 0) + 1
     return {
         "rows": rows,
+        "all_issues": sum(r["all_issues"] for r in rows),
+        "all_matched": sum(r["all_matched"] for r in rows),
+        "excluded": dict(sorted(excluded.items())),
         "recall": matched / total if total else 1.0,
         "precision": (predicted - alarms) / predicted if predicted else 1.0,
         "clean_false_alarms": sum(len(r["false_alarms"]) for r in rows if r["clean"]),
@@ -87,6 +97,9 @@ def render(m: dict) -> str:
     out.append(f"recall (text findings): {m['text_matched']}/{m['text_issues']} = {m['recall']:.1%}")
     out.append(f"precision: {m['predicted'] - m['false_alarms']}/{m['predicted']} = {m['precision']:.1%}")
     out.append(f"false alarms on clean snapshots: {m['clean_false_alarms']}")
+    share = m["all_matched"] / m["all_issues"] if m["all_issues"] else 1.0
+    out.append(f"recall (all scanner ids): {m['all_matched']}/{m['all_issues']} = {share:.1%}")
+    out.append(f"excluded from text recall: {sum(m['excluded'].values())} {m['excluded']}")
     return "\n".join(out)
 
 
