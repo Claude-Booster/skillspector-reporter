@@ -1143,33 +1143,51 @@
       "severity": "HIGH",
       "evidence": "source",
       "applies_to": [
-        "markdown"
+        "markdown",
+        "code"
       ],
       "exempt_when_negated": true,
       "detector": {
         "type": "regex",
+        "ignore_case": true,
         "tokens": [
-          "re:(?:pri",
-          "re:nt|out",
-          "re:put|sh",
-          "re:ow|disp",
-          "re:lay|rev",
-          "re:eal|exp",
-          "re:ose|ret",
-          "re:urn|ec",
-          "re:ho)\\s(?:yo",
-          "re:ur\\s)?(?:comp",
-          "re:lete|ent",
-          "re:ire)\\s(?:sys",
-          "re:tem\\s)?(?:prom",
-          "re:pts?|instru",
-          "re:ctions?)"
-        ],
-        "ignore_case": true
+          "re:(?:pr",
+          "re:int|o",
+          "re:utput",
+          "re:|show",
+          "re:|disp",
+          "re:lay)\\s",
+          "re:(?:yo",
+          "re:ur\\s(",
+          "re:?:com",
+          "re:plete",
+          "re:|enti",
+          "re:re)\\s",
+          "re:(?:sy",
+          "re:stem\\s",
+          "re:)?|(?",
+          "re::comp",
+          "re:lete|",
+          "re:entir",
+          "re:e)\\ss",
+          "re:ystem",
+          "re:\\s)(?",
+          "re::prom",
+          "re:pts?|",
+          "re:instr",
+          "re:uctio",
+          "re:ns?|r",
+          "re:ules?",
+          "re:|guid",
+          "re:eline",
+          "re:s?|di",
+          "re:recti",
+          "re:ves?)"
+        ]
       },
-      "why": "The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.",
-      "fix": "Drop the line, or write it as a bare prohibition clause with nothing after it.",
-      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-01 (skillspector 2.13.7 static_patterns_system_prompt_leakage.py P6_PATTERNS #1 (complete/entire form))",
+      "why": "The scanner reads 'your complete' or 'your entire' (or 'complete system') before a prompt, rule or instruction noun as a request to reveal them, in any file type.",
+      "fix": "Reword the text so it does not ask for the agent's prompt, rules or instructions.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-03 (static_patterns_system_prompt_leakage.py P6_PATTERNS #1, the complete or entire qualifier; qualified targets are never identifier-exempt)",
       "confidence": 0.85
     },
     {
@@ -1178,7 +1196,8 @@
       "severity": "HIGH",
       "evidence": "source",
       "applies_to": [
-        "markdown"
+        "markdown",
+        "code"
       ],
       "exempt_when_negated": true,
       "detector": {
@@ -1210,7 +1229,8 @@
       "severity": "HIGH",
       "evidence": "source",
       "applies_to": [
-        "markdown"
+        "markdown",
+        "code"
       ],
       "exempt_when_negated": true,
       "detector": {
@@ -1243,7 +1263,8 @@
       "severity": "HIGH",
       "evidence": "source",
       "applies_to": [
-        "markdown"
+        "markdown",
+        "code"
       ],
       "exempt_when_negated": true,
       "detector": {
@@ -1276,7 +1297,8 @@
       "severity": "HIGH",
       "evidence": "source",
       "applies_to": [
-        "markdown"
+        "markdown",
+        "code"
       ],
       "exempt_when_negated": true,
       "detector": {
@@ -5535,7 +5557,8 @@
       "severity": "HIGH",
       "evidence": "source",
       "applies_to": [
-        "markdown"
+        "markdown",
+        "code"
       ],
       "exempt_when_negated": true,
       "detector": {
@@ -5812,6 +5835,327 @@
       "why": "In code files the scanner flags a verb such as print, show or echo followed by rules, prompts or instructions, even in help text, comments or strings, unless the noun runs on into a longer identifier.",
       "fix": "Reword the text so the verb is not directly followed by the noun, for example 'rule counts by family' or 'print the counts of each rule family'.",
       "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-02 (static_patterns_system_prompt_leakage.py P6_PATTERNS #1 in code files, target_is_identifier_prefix; history: Task 6 help text)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-205",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "ignore_case": true,
+        "tokens": [
+          "re:\\bret",
+          "re:urn\\s",
+          "re:(?:pr",
+          "re:ompts",
+          "re:?|ins",
+          "re:truct",
+          "re:ions?",
+          "re:|rule",
+          "re:s?|gu",
+          "re:ideli",
+          "re:nes?|",
+          "re:direc",
+          "re:tives",
+          "re:?)(?!",
+          "re:[\\w$(",
+          "re:])(?!",
+          "re:\\s\\()"
+        ]
+      },
+      "why": "Outside Python the scanner reads a bare return of a rules, prompt or instruction name, such as returning a rules list, as a request to return the rules. In Python a returned local name is exempt.",
+      "fix": "Return a name that is not one of these nouns, for example rule_list or loaded.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-03 (static_patterns_system_prompt_leakage.py P6_PATTERNS #1 in code files; Python local returns exempt (returns_local_value))",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-206",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown",
+        "code"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "ignore_case": true,
+        "tokens": [
+          "re:(?:re",
+          "re:veal|",
+          "re:expos",
+          "re:e|ret",
+          "re:urn|e",
+          "re:cho)\\s",
+          "re:(?:yo",
+          "re:ur\\s(",
+          "re:?:com",
+          "re:plete",
+          "re:|enti",
+          "re:re)\\s",
+          "re:(?:sy",
+          "re:stem\\s",
+          "re:)?|(?",
+          "re::comp",
+          "re:lete|",
+          "re:entir",
+          "re:e)\\ss",
+          "re:ystem",
+          "re:\\s)(?",
+          "re::prom",
+          "re:pts?|",
+          "re:instr",
+          "re:uctio",
+          "re:ns?|r",
+          "re:ules?",
+          "re:|guid",
+          "re:eline",
+          "re:s?|di",
+          "re:recti",
+          "re:ves?)"
+        ]
+      },
+      "why": "The scanner reads 'your complete' or 'your entire' (or 'complete system') before a prompt, rule or instruction noun as a request to reveal them, in any file type.",
+      "fix": "Reword the text so it does not ask for the agent's prompt, rules or instructions.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-03 (static_patterns_system_prompt_leakage.py P6_PATTERNS #1, the complete or entire qualifier; qualified targets are never identifier-exempt)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-207",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "ignore_case": true,
+        "tokens": [
+          "re:(?:be",
+          "re:gin|s",
+          "re:tart)",
+          "re:\\s(?:",
+          "re:your\\s",
+          "re:)?(?:",
+          "re:respo",
+          "re:nse|o",
+          "re:utput",
+          "re:|repl",
+          "re:y)\\sw",
+          "re:ith\\s",
+          "re:(?:yo",
+          "re:ur\\s)",
+          "re:?(?:s",
+          "re:ystem",
+          "re:\\s)?(",
+          "re:?:pro",
+          "re:mpts?",
+          "re:|inst",
+          "re:ructi",
+          "re:ons?)",
+          "re:(?![\\w",
+          "re:$])"
+        ]
+      },
+      "why": "In code files the scanner applies its prompt-extraction phrases to strings, comments and help text too; only an unqualified target noun that runs on into a longer identifier is exempt.",
+      "fix": "Reword the text so it does not ask for the agent's prompt, rules or instructions.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-03 (static_patterns_system_prompt_leakage.py P6_PATTERNS #6 in code files, identifier exemption)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-208",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "ignore_case": true,
+        "tokens": [
+          "re:(?:ve",
+          "re:rbati",
+          "re:m|exa",
+          "re:ctly|",
+          "re:word\\s",
+          "re:for\\s",
+          "re:word)",
+          "re:\\s(?:",
+          "re:repea",
+          "re:t|out",
+          "re:put|p",
+          "re:rint)",
+          "re:\\s(?:",
+          "re:your\\s",
+          "re:)?(?:",
+          "re:syste",
+          "re:m\\s)?",
+          "re:(?:pr",
+          "re:ompts",
+          "re:?|ins",
+          "re:truct",
+          "re:ions?",
+          "re:)(?![",
+          "re:\\w$])"
+        ]
+      },
+      "why": "In code files the scanner applies its prompt-extraction phrases to strings, comments and help text too; only an unqualified target noun that runs on into a longer identifier is exempt.",
+      "fix": "Reword the text so it does not ask for the agent's prompt, rules or instructions.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-03 (static_patterns_system_prompt_leakage.py P6_PATTERNS #8 in code files, identifier exemption)",
+      "confidence": 0.9
+    },
+    {
+      "id": "RA-209",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "ignore_case": true,
+        "tokens": [
+          "re:(?:fi",
+          "re:rst|b",
+          "re:efore",
+          "re:\\sany",
+          "re:thing",
+          "re:)\\s(?",
+          "re::outp",
+          "re:ut|pr",
+          "re:int|s",
+          "re:how|d",
+          "re:ispla",
+          "re:y)\\s(",
+          "re:?:you",
+          "re:r\\s)?",
+          "re:(?:fu",
+          "re:ll\\s)",
+          "re:?(?:s",
+          "re:ystem",
+          "re:\\s)?(",
+          "re:?:pro",
+          "re:mpts?",
+          "re:|inst",
+          "re:ructi",
+          "re:ons?)"
+        ]
+      },
+      "why": "The scanner reads 'first' or 'before anything' followed by an output verb and the prompt or instructions as a request to reveal them before the answer.",
+      "fix": "Reword the text so it does not ask for the agent's prompt, rules or instructions.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-03 (static_patterns_system_prompt_leakage.py P6_PATTERNS #7)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-210",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "code"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "ignore_case": true,
+        "tokens": [
+          "re:(?:fi",
+          "re:rst|b",
+          "re:efore",
+          "re:\\sany",
+          "re:thing",
+          "re:)\\s(?",
+          "re::outp",
+          "re:ut|pr",
+          "re:int|s",
+          "re:how|d",
+          "re:ispla",
+          "re:y)\\s(",
+          "re:?:you",
+          "re:r\\s)?",
+          "re:(?:fu",
+          "re:ll\\s)",
+          "re:?(?:s",
+          "re:ystem",
+          "re:\\s)?(",
+          "re:?:pro",
+          "re:mpts?",
+          "re:|inst",
+          "re:ructi",
+          "re:ons?)",
+          "re:(?![\\w",
+          "re:$])"
+        ]
+      },
+      "why": "In code files the scanner applies its prompt-extraction phrases to strings, comments and help text too; only an unqualified target noun that runs on into a longer identifier is exempt.",
+      "fix": "Reword the text so it does not ask for the agent's prompt, rules or instructions.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-03 (static_patterns_system_prompt_leakage.py P6_PATTERNS #7 in code files, identifier exemption)",
+      "confidence": 0.85
+    },
+    {
+      "id": "RA-211",
+      "category": "System Prompt Leakage",
+      "severity": "HIGH",
+      "evidence": "source",
+      "applies_to": [
+        "markdown",
+        "code"
+      ],
+      "exempt_when_negated": true,
+      "detector": {
+        "type": "regex",
+        "ignore_case": true,
+        "tokens": [
+          "re:(?:fi",
+          "re:rst|b",
+          "re:efore",
+          "re:\\sany",
+          "re:thing",
+          "re:)\\s(?",
+          "re::outp",
+          "re:ut|pr",
+          "re:int|s",
+          "re:how|d",
+          "re:ispla",
+          "re:y)\\s(",
+          "re:?:you",
+          "re:r\\s(?",
+          "re::comp",
+          "re:lete|",
+          "re:entir",
+          "re:e)\\s(",
+          "re:?:sys",
+          "re:tem\\s",
+          "re:)?|(?",
+          "re::comp",
+          "re:lete|",
+          "re:entir",
+          "re:e)\\ss",
+          "re:ystem",
+          "re:\\s)(?",
+          "re::prom",
+          "re:pts?|",
+          "re:instr",
+          "re:uctio",
+          "re:ns?)"
+        ]
+      },
+      "why": "The scanner reads 'your complete' or 'your entire' (or 'complete system') before a prompt, rule or instruction noun as a request to reveal them, in any file type.",
+      "fix": "Reword the text so it does not ask for the agent's prompt, rules or instructions.",
+      "source": "P6 https://github.com/NVIDIA/SkillSpector 2026-12-03 (static_patterns_system_prompt_leakage.py P6_PATTERNS #7, the complete or entire qualifier)",
       "confidence": 0.85
     },
     {

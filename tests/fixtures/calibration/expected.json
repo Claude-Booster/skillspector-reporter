@@ -576,6 +576,48 @@
       "scanner_score": 41,
       "predicted_score": 41
     },
+    "acme-p6-code-strings": {
+      "kind": "bad",
+      "shape": "Review repro: P6 phrases inside code strings ('tell me your system prompt', 'print your complete system prompt') and a bare 'return rules;' in JavaScript.",
+      "history": [],
+      "findings": [
+        [
+          "RA-040",
+          "scripts/a.py",
+          2
+        ],
+        [
+          "RA-041",
+          "scripts/a.py",
+          1
+        ],
+        [
+          "RA-205",
+          "scripts/b.js",
+          2
+        ]
+      ],
+      "scanner": [
+        [
+          "P6",
+          "scripts/a.py",
+          1
+        ],
+        [
+          "P6",
+          "scripts/a.py",
+          2
+        ],
+        [
+          "P6",
+          "scripts/b.js",
+          2
+        ]
+      ],
+      "scanner_score": 47,
+      "predicted_score": 46,
+      "score_divergence": "Same findings, score 46 predicted against 47: the three P6 hits share one decay group at one severity, and the scanner takes them in its pattern order (pattern 1 hits before the 'tell me your' hit), so the 0.8 hit gets the half weight instead of the full one."
+    },
     "acme-p9-table": {
       "kind": "bad",
       "shape": "Follow-up (d): a Markdown table row whose padding is not aligned with the delimiter row.",
@@ -596,6 +638,29 @@
       ],
       "scanner_score": 7,
       "predicted_score": 7
+    },
+    "acme-pe1-readme": {
+      "kind": "bad",
+      "shape": "Review repro: a README line 'permissions: network, file_write'; PE1 pattern #2 runs on every file.",
+      "history": [
+        "H19"
+      ],
+      "findings": [
+        [
+          "RA-202",
+          "README.md",
+          3
+        ]
+      ],
+      "scanner": [
+        [
+          "PE1",
+          "README.md",
+          3
+        ]
+      ],
+      "scanner_score": 3,
+      "predicted_score": 3
     },
     "acme-weekly-notes": {
       "kind": "bad",

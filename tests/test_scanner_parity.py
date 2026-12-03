@@ -207,6 +207,16 @@ class PermissionCountTest(Base):
         # the scanner's pattern does not cross a line break, so a block list is silent
         self.assertEqual(self.run_with("permissions:\n  - file_write\n  - network").findings, [])
 
+    def test_any_file_line_counts_as_the_scanner_reads_every_file(self):
+        # PE1 pattern #2 runs on every file (IGNORECASE | MULTILINE), not only the frontmatter
+        sd = self.skill()
+        sd.write("README.md", "# Demo\n\nPermissions: network, file_write\n")
+        sd.write("scripts/a.py", "DOC = 'permission: network only'\n")
+        sd.write("config.yaml", "permissions: [network, file_write]\n")
+        sd.write("notes.json", '{"permissions": "network file_write"}\n')  # a quote before the colon
+        self.assertEqual(self.ids(reporter.check(sd.root, [self.rule()])),
+                         [("RA-202", "README.md", 3), ("RA-202", "config.yaml", 1)])
+
     def test_one_value_or_no_permissions_key_is_silent(self):
         self.assertEqual(self.run_with("permissions: [file_read, file_write]").findings, [])
         self.assertEqual(self.run_with("allowed-tools: Read").findings, [])
@@ -215,6 +225,22 @@ class PermissionCountTest(Base):
         bad = make_rule(rid="RA-202", applies_to=("frontmatter",), source="PE1" + SRC,
                         detector={"type": "frontmatter", "check": "permission_count", "values": ["network"]})
         self.assertIn("missing parameter min_count", reporter.rule_param_errors(bad))
+
+
+class P6ReturnTest(Base):
+    """P6 #1 'return rules': a Python local return is exempt (returns_local_value), other code is not."""
+
+    def rule(self):
+        return make_rule(rid="RA-205", tokens=("re:\\breturn\\s(?:prompts?|rules?)(?![\\w$(])(?!\\s\\()",),
+                         applies_to=("code",), ignore_case=True, source="P6" + SRC)
+
+    def test_bare_return_fires_outside_python_only(self):
+        sd = self.skill()
+        sd.write("scripts/a.js", "function f() {\n  return rules;\n}\n")
+        sd.write("scripts/b.py", "def f(rules):\n    return rules\n")
+        sd.write("scripts/c.sh", "return prompts\n")
+        self.assertEqual(self.ids(reporter.check(sd.root, [self.rule()])),
+                         [("RA-205", "scripts/a.js", 2), ("RA-205", "scripts/c.sh", 1)])
 
 
 class YamlCommentTest(unittest.TestCase):

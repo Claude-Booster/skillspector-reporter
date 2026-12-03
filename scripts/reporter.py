@@ -1509,6 +1509,10 @@ _LICENSE_RANGES = (
     (3, 1, "74016555a0fac1ba4d84d553cb0484ceb8744daefa181e3fb45d903061de9e5d"),
 )
 _FENCE = re.compile(r"\s*(?:```|~~~)")
+PYTHON_EXT = frozenset({".py", ".pyw"})
+_P6_LOCAL_RETURN = re.compile(r"return\s+(?:prompts?|instructions?|rules?|guidelines?|directives?)", re.IGNORECASE)
+# PE1 pattern #2 starts with "permissions?\s*:" (any case, anywhere on a line).
+_PERMISSION_KEY = re.compile(r"permissions?\s*:", re.IGNORECASE)
 _DELIMITER_CELL = re.compile(r"\s*:?-+:?\s*")
 _PADDING_EXTRA = frozenset("\t\n\r\v\f\x85\u180e\u200b\u200c\u200d\u2060\ufeff")
 
@@ -1592,6 +1596,10 @@ def _context_exempt(sid: str, rel: str, text: _FileText, index: int, match: re.M
         while end < len(line) and _is_padding(line[end]):
             end += 1
         return end in text.table_bounds().get(index, ()) and line[start:end] == " " * (end - start)
+    if sid == "P6" and _ext(rel) in PYTHON_EXT:
+        # returns_local_value: in Python, "return rules" returns a local name. The scanner
+        # exempts it only when the function binds that name; here every such return is exempt.
+        return _P6_LOCAL_RETURN.fullmatch(match.group(0)) is not None
     return False
 
 
@@ -1687,6 +1695,7 @@ class _Scan:
     def scan_file(self, rel: str, lines: list[str], kind: str, deadline: float, lone_cr: bool = False) -> bool:
         """Line search for one file; False when a time budget stopped it."""
         base = frozenset({"any", kind})
+        self.permission_lines(rel, lines)
         fm_end = self.manifest.end if rel == "SKILL.md" and self.manifest else -1
         body = self.rule_index(base)
         head = self.rule_index(base | {"frontmatter"})
@@ -1838,8 +1847,6 @@ class _Scan:
                     if perm in CAPABILITIES and perm not in used:
                         msg = f"{rule.why} (declared but not used: {perm})"
                         self.findings.append(_finding(rule, "SKILL.md", line, perm, msg))
-            elif check == "permission_count" and "permissions" in fields:
-                self._permission_count(rule, fields["permissions"][1])
         if self.manifest is None or not self.executables:
             return  # capability rules need a manifest and an executable component
         for rule in self.by_type("capability"):
@@ -1866,18 +1873,23 @@ class _Scan:
                 conf = TEST_ONLY_CONFIDENCE if cap not in in_code else None
                 self.findings.append(_finding(rule, rel, self.caps[rel][cap], cap, msg, conf))
 
-    def _permission_count(self, rule: rc.Rule, line: int) -> None:
-        """Fires when the permissions line itself (not a block list below it) names the values
-        at least min_count times, as the scanner's one-line pattern reads it."""
-        raw = self.skill_lines[line - 1][: rc.MAX_SCAN_LINE] if 0 < line <= len(self.skill_lines) else ""
-        rest = raw.split(":", 1)[1] if ":" in raw else ""
-        det = rule.detector
-        words = sorted({v.lower() for v in det["values"] if v}, key=len, reverse=True)
-        if not words:
-            return
-        hits = re.findall("|".join(re.escape(w) for w in words), rest.lower())
-        if len(hits) >= det["min_count"]:
-            self.findings.append(_finding(rule, "SKILL.md", line, safe_text(raw.strip(), 80)))
+    def permission_lines(self, rel: str, lines: list[str]) -> None:
+        """permission_count rules: the scanner's one-line PE1 pattern runs on every file, so
+        any line with a "permission(s):" key that names the values at least min_count times
+        after the colon fires (a block list on the lines below is not read)."""
+        for rule in self.by_type("frontmatter"):
+            det = rule.detector
+            if det["check"] != "permission_count":
+                continue
+            words = sorted({v.lower() for v in det["values"] if v}, key=len, reverse=True)
+            if not words:
+                continue
+            wanted = re.compile("|".join(re.escape(w) for w in words))
+            for index, line in enumerate(lines):
+                raw = line[: rc.MAX_SCAN_LINE]
+                key = _PERMISSION_KEY.search(raw)
+                if key and len(wanted.findall(raw.lower(), key.end())) >= det["min_count"]:
+                    self.findings.append(_finding(rule, rel, index + 1, safe_text(raw.strip(), 80)))
 
     def _description(self, rule: rc.Rule, fields: dict) -> None:
         if "description" not in fields:

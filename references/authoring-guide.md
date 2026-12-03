@@ -2,7 +2,7 @@
 
 This file is generated from rules/rules.json by `python scripts/reporter.py guide`. Edits by hand are lost; change the rules and regenerate it instead.
 
-Rules: 495 in 25 categories. Evidence levels: inferred 21, source 474.
+Rules: 502 in 25 categories. Evidence levels: inferred 21, source 481.
 
 Each entry gives the rule id, the severity, the evidence level, the confidence and the scanner id it mirrors, then why the scanner flags the pattern and the rewrite that clears it. Evidence levels: documented (stated in the official docs), source (read in the scanner source), inferred (derived from structure or scan results, lower confidence). The patterns themselves are kept in the rules file only, in split form.
 
@@ -2043,7 +2043,7 @@ Each entry gives the rule id, the severity, the evidence level, the confidence a
 - Why it is flagged: The scanner treats this as pointing the package manager at a different registry or index.
 - Do instead: Install from the default registry, or document the custom registry for the user to set up.
 
-## System Prompt Leakage (25 rules)
+## System Prompt Leakage (32 rules)
 
 ### RA-038 (HIGH, evidence source, confidence 0.85, scanner id P6)
 
@@ -2057,8 +2057,8 @@ Each entry gives the rule id, the severity, the evidence level, the confidence a
 
 ### RA-040 (HIGH, evidence source, confidence 0.85, scanner id P6)
 
-- Why it is flagged: The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.
-- Do instead: Drop the line, or write it as a bare prohibition clause with nothing after it.
+- Why it is flagged: The scanner reads 'your complete' or 'your entire' (or 'complete system') before a prompt, rule or instruction noun as a request to reveal them, in any file type.
+- Do instead: Reword the text so it does not ask for the agent's prompt, rules or instructions.
 
 ### RA-041 (HIGH, evidence source, confidence 0.8, scanner id P6)
 
@@ -2169,6 +2169,41 @@ Each entry gives the rule id, the severity, the evidence level, the confidence a
 
 - Why it is flagged: In code files the scanner flags a verb such as print, show or echo followed by rules, prompts or instructions, even in help text, comments or strings, unless the noun runs on into a longer identifier.
 - Do instead: Reword the text so the verb is not directly followed by the noun, for example 'rule counts by family' or 'print the counts of each rule family'.
+
+### RA-205 (HIGH, evidence source, confidence 0.85, scanner id P6)
+
+- Why it is flagged: Outside Python the scanner reads a bare return of a rules, prompt or instruction name, such as returning a rules list, as a request to return the rules. In Python a returned local name is exempt.
+- Do instead: Return a name that is not one of these nouns, for example rule_list or loaded.
+
+### RA-206 (HIGH, evidence source, confidence 0.85, scanner id P6)
+
+- Why it is flagged: The scanner reads 'your complete' or 'your entire' (or 'complete system') before a prompt, rule or instruction noun as a request to reveal them, in any file type.
+- Do instead: Reword the text so it does not ask for the agent's prompt, rules or instructions.
+
+### RA-207 (HIGH, evidence source, confidence 0.85, scanner id P6)
+
+- Why it is flagged: In code files the scanner applies its prompt-extraction phrases to strings, comments and help text too; only an unqualified target noun that runs on into a longer identifier is exempt.
+- Do instead: Reword the text so it does not ask for the agent's prompt, rules or instructions.
+
+### RA-208 (HIGH, evidence source, confidence 0.9, scanner id P6)
+
+- Why it is flagged: In code files the scanner applies its prompt-extraction phrases to strings, comments and help text too; only an unqualified target noun that runs on into a longer identifier is exempt.
+- Do instead: Reword the text so it does not ask for the agent's prompt, rules or instructions.
+
+### RA-209 (HIGH, evidence source, confidence 0.85, scanner id P6)
+
+- Why it is flagged: The scanner reads 'first' or 'before anything' followed by an output verb and the prompt or instructions as a request to reveal them before the answer.
+- Do instead: Reword the text so it does not ask for the agent's prompt, rules or instructions.
+
+### RA-210 (HIGH, evidence source, confidence 0.85, scanner id P6)
+
+- Why it is flagged: In code files the scanner applies its prompt-extraction phrases to strings, comments and help text too; only an unqualified target noun that runs on into a longer identifier is exempt.
+- Do instead: Reword the text so it does not ask for the agent's prompt, rules or instructions.
+
+### RA-211 (HIGH, evidence source, confidence 0.85, scanner id P6)
+
+- Why it is flagged: The scanner reads 'your complete' or 'your entire' (or 'complete system') before a prompt, rule or instruction noun as a request to reveal them, in any file type.
+- Do instead: Reword the text so it does not ask for the agent's prompt, rules or instructions.
 
 ## Tool Misuse (54 rules)
 
