@@ -10,9 +10,11 @@ Usage:
     python scripts/reporter.py check <skill-dir> [--json] [--no-learned] [--latest VERSION]
     python scripts/reporter.py status
     python scripts/reporter.py compare <skill-dir> <report.json> [--json] [--no-learned]
+    python scripts/reporter.py guide
 Exit codes: check: 0 no predicted findings, 1 findings (or a partly checked
 skill); compare: 0 prediction and report agree, 1 missed issues or false
-alarms; both: 2 error (including a malformed report).
+alarms; all commands: 2 error (including a malformed report). ``guide``
+prints the authoring guide to standard output; it writes no file.
 """
 
 from __future__ import annotations
@@ -145,7 +147,7 @@ TEXT_CAPS = {
         _j(r"\.write", r"_text\("), _j(r"\.write", r"_bytes\("), _j(r"sh", r"util\.copy"),
         _j(r"os\.re", "name"), _j(r"os\.mk", "dir"),
     ),
-    "env": _table(_j(r"os\.env", "iron"), _j(r"os\.get", "env"), _j(r"process\.e", "nv"), _j(r"\bdot", r"env\b")),
+    "env": _table(_j(r"os\.en", "viron"), _j(r"os\.get", "env"), _j(r"process\.e", "nv"), _j(r"\bdot", r"env\b")),
     "mcp": _table(_j("create", "_session"), _j("MCP", "Client"), _j(r"mcp\.cl", "ient")),
 }
 
@@ -781,8 +783,8 @@ try:
 except ImportError:  # pragma: no cover - a Python without re._parser keeps the plain search
     _re_parser = None
 
-_REPEATS = tuple(getattr(_re_parser, n) for n in ("MAX_REPEAT", "MIN_REPEAT", "POSSESSIVE_REPEAT")
-                 if hasattr(_re_parser, n))
+_REPEATS = tuple(op for op in (getattr(_re_parser, "MAX_REPEAT", None), getattr(_re_parser, "MIN_REPEAT", None),
+                             getattr(_re_parser, "POSSESSIVE_REPEAT", None)) if op is not None)
 
 
 def _window(line: str, pos: int, endpos: int) -> str:
@@ -1209,7 +1211,7 @@ def directly_prohibited(
 
 
 def _requires_approval(content: str, start: int, end: int) -> bool:
-    """EA2: a prohibited action that is qualified by "without approval" (excessive_agency)."""
+    """EA2: a prohibited action qualified by a missing-approval phrase (excessive_agency)."""
     if not content[start:end].lower().startswith("without"):
         return False
     prefix_start = max(0, start - 160)
@@ -2274,6 +2276,61 @@ def render_compare(cmp: CompareResult, result: CheckResult, report: dict, rules:
     return "\n".join(out)
 
 
+# ------------------------------------------------------------------- guide
+
+_GUIDE_GENERATED = (
+    "This file is generated from rules/rules.json by `python scripts/reporter.py guide`. "
+    "Edits by hand are lost; change the rules and regenerate it instead."
+)
+_GUIDE_INTRO = (
+    "Each entry gives the rule id, the severity, the evidence level, the confidence and the "
+    "scanner id it mirrors, then why the scanner flags the pattern and the rewrite that "
+    "clears it. Evidence levels: documented (stated in the official docs), source (read in "
+    "the scanner source), inferred (derived from structure or scan results, lower "
+    "confidence). The patterns themselves are kept in the rules file only, in split form."
+)
+
+def render_guide(rules: list[rc.Rule]) -> str:
+    """The authoring guide (references/authoring-guide.md) as Markdown text.
+
+    Pure and deterministic: categories sorted by name, rules by id, printable
+    ASCII only (safe_text), LF line breaks, one final newline.
+    """
+    by_category: dict[str, list[rc.Rule]] = {}
+    for rule in rules:
+        by_category.setdefault(rule.category, []).append(rule)
+    sids = scanner_ids(rules)
+    levels: dict[str, int] = {}
+    for rule in rules:
+        levels[rule.evidence] = levels.get(rule.evidence, 0) + 1
+    counts = ", ".join(f"{safe_text(level, 20)} {levels[level]}" for level in sorted(levels))
+    out = [
+        "# Authoring guide: what SkillSpector flags and what to write instead",
+        "",
+        _GUIDE_GENERATED,
+        "",
+        f"Rules: {len(rules)} in {len(by_category)} categories. Evidence levels: {counts}.",
+        "",
+        _GUIDE_INTRO,
+    ]
+    for category in sorted(by_category):
+        group = sorted(by_category[category], key=lambda r: r.id)
+        noun = "rule" if len(group) == 1 else "rules"
+        out += ["", f"## {safe_text(category, 80)} ({len(group)} {noun})"]
+        for rule in group:
+            sid = safe_text(sids.get(rule.id) or "none", 20)
+            head = (f"### {safe_text(rule.id, 40)} ({safe_text(rule.severity, 20)}, evidence "
+                    f"{safe_text(rule.evidence, 20)}, confidence {rule.confidence:g}, scanner id {sid})")
+            out += [
+                "",
+                head,
+                "",
+                f"- Why it is flagged: {safe_text(rule.why, 600)}",
+                f"- Do instead: {safe_text(rule.fix, 600)}",
+            ]
+    return "\n".join(out) + "\n"
+
+
 # --------------------------------------------------------------------- CLI
 
 
@@ -2329,7 +2386,7 @@ def _parser() -> argparse.ArgumentParser:
     chk.add_argument("--latest", metavar="VERSION",
                      help="latest SkillSpector version read from the releases page (omitted: unknown)")
     chk.add_argument("--rules-dir", default=str(DEFAULT_RULES_DIR), help=argparse.SUPPRESS)
-    st = sub.add_parser("status", help="show rule counts and the version they were built against")
+    st = sub.add_parser("status", help="counts of rules by evidence level, and the version they were built against")
     st.add_argument("--rules-dir", default=str(DEFAULT_RULES_DIR), help=argparse.SUPPRESS)
     cmp = sub.add_parser("compare", help="compare predicted findings with a SkillSpector JSON report")
     cmp.add_argument("target", help="skill folder (must contain SKILL.md)")
@@ -2337,6 +2394,8 @@ def _parser() -> argparse.ArgumentParser:
     cmp.add_argument("--json", action="store_true", help="print JSON instead of Markdown")
     cmp.add_argument("--no-learned", action="store_true", help="ignore rules/learned.json")
     cmp.add_argument("--rules-dir", default=str(DEFAULT_RULES_DIR), help=argparse.SUPPRESS)
+    gd = sub.add_parser("guide", help="print the authoring guide generated from rules/rules.json")
+    gd.add_argument("--rules-dir", default=str(DEFAULT_RULES_DIR), help=argparse.SUPPRESS)
     return parser
 
 
@@ -2349,6 +2408,16 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "status":
             rules = rc.load_rules(rules_dir, trust_shipped=trusted)
             sys.stdout.write(status_text(rules, read_meta(rules_dir)))
+            return 0
+        if args.command == "guide":
+            # Shipped rules only. Written as bytes so Windows does not turn LF into CRLF.
+            text = render_guide(rc.load_rules(rules_dir, include_learned=False, trust_shipped=trusted))
+            out = getattr(sys.stdout, "buffer", None)
+            if out is None:  # a text-only stream, such as one replaced in a test
+                sys.stdout.write(text)
+            else:
+                out.write(text.encode("ascii"))
+            sys.stdout.flush()
             return 0
         rules = rc.load_rules(rules_dir, include_learned=not args.no_learned, trust_shipped=trusted)
         if args.command == "compare":

@@ -896,7 +896,7 @@ def parse_learned(data: bytes) -> tuple[list, list, dict]:
 
 
 def _to_rule(data: dict) -> Rule:
-    return Rule(
+    rule = Rule(
         id=data["id"],
         category=data["category"],
         severity=data["severity"],
@@ -909,6 +909,7 @@ def _to_rule(data: dict) -> Rule:
         source=data["source"],
         confidence=float(data["confidence"]),
     )
+    return rule
 
 
 def rules_sha256(data: bytes) -> str:
