@@ -78,13 +78,21 @@ The scanner lives in its own virtual environment beside the skill tools, created
 
 ### P6 in code files
 
-These approximations are listed in `docs/decisions.md` item 10. They were verified against 2.13.8 with an ACME probe (16 scanner issues). Every P6 and PE1 finding matched except one:
+The design is in `docs/decisions.md` item 10. A first ACME probe against 2.13.8 (16 scanner issues) matched every P6 and PE1 finding except one. Review then found more false-SAFE cases, where the scanner reports P6 and the checker was silent. They were checked against 2.13.8 with the reviewer's ACME mocks (34 scanner issues in two sets).
 
-- **Python `return prompts` in a function that does not bind the name.** The scanner reports it; the checker treats every Python `return <noun>` as a local return and misses it.
+Fixed (each now matches the scanner, with no extra findings on those mocks):
+- **Python `return prompts` in a function that does not bind the name.** The checker exempted every Python `return <noun>`. It now uses Python's `ast` and exempts only a real return statement of a name bound in its own function. A comment, a string, or a file that does not parse is not exempt. A comment of this shape in the checker's own source made the real scanner report P6 on the shipped skill; a test now runs the real scanner and the checker over the shipped files and requires no findings from either.
+- **Qualified return in code.** `return your rules` and `return system prompt` in .js, and `return your system prompt` in .py, were missed. The return and print rules now apply to code files too, and a qualified target is never exempt.
+- **Identifier exemption outside the scanner's identifier file types.** The checker exempted "print rulesFile" in every code file, which erred low. It now exempts it only in the extensions the scanner maps to its identifier file types, so .java, .php and .c fire as in the scanner.
+- **PE1 deadline.** The `permission_count` check now stops at the per-file and run deadlines and reads long lines in overlapping windows, like the regex pass.
 
-Other approximations, not seen in the probe:
-- **Identifier lookahead after a qualified target.** The checker applies the lookahead even after a qualified target such as "your rules_list", which errs low.
-- **All code extensions.** The checker applies the identifier exemption to every code extension, which errs high.
+Documented, not fixed (the same before Task 7):
+- **P6 in data files.** The checker does not run P6 on .json, .yaml or .toml; the scanner does (4 mocks).
+- **Runs of whitespace.** The rules use a single `\s` where the scanner uses `\s+`, so "print  your  rules" or a tab plus spaces is missed (4 mocks). Changing them to `\s+` would put more overlapping variable repeats in each rule than the safe-regex language allows.
+- **Matches across lines.** The scanner matches across the lines of a paragraph, as in a multi-line template literal; the line-based checker does not (1 mock).
+- **PE1 edge cases.** A `permissions` key with its colon on the next line, and a file whose line breaks are lone CRs, are missed.
+
+Errs high (not seen on the mocks): the JavaScript non-extraction spans, `_is_benign_print_rules_taxonomy` and the report-label exemption are not mirrored.
 
 ### Executable files and the multiplier
 
