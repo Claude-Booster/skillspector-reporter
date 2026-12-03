@@ -200,6 +200,11 @@ class ReadmeContentTest(unittest.TestCase):
         if not (ROOT / "docs" / "calibration.md").is_file():
             self.skipTest("docs/calibration.md is not in this tree")
         self.assertIn("](docs/calibration.md)", self.text)
+        calibration = (ROOT / "docs" / "calibration.md").read_text(encoding="utf-8")
+        shown = re.findall(r"\d+ / \d+ = [\d.]+%", self.text)
+        self.assertGreaterEqual(len(shown), 4, "README shows no measured numbers")
+        for figure in shown:
+            self.assertIn(figure, calibration, figure)
 
     def test_no_hidden_comments_or_todo(self):
         self.assertFalse("<!--" in self.text, "README has a hidden comment")
@@ -267,7 +272,7 @@ class ReadmeCommandsTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
         real = proc.stdout.decode("utf-8").replace("\r\n", "\n").splitlines()
         lines = [ln for ln in shown.splitlines() if ln.strip()]
-        self.assertEqual(len(lines), 3)
+        self.assertEqual(len(lines), 4)
         for line in lines:
             self.assertIn(line, real, line)
 

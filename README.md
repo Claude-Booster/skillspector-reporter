@@ -12,7 +12,7 @@ An agent skill that predicts what NVIDIA SkillSpector would flag in a skill fold
 
 ## What it does
 
-- **Predicts findings.** A read-only checker applies 490 shipped rules to a skill folder and prints each predicted finding with file, line, severity, evidence level and a fix, plus a predicted score and band (SAFE, CAUTION or DO_NOT_INSTALL).
+- **Predicts findings.** A read-only checker applies 494 shipped rules to a skill folder and prints each predicted finding with file, line, severity, evidence level and a fix, plus a predicted score and band (SAFE, CAUTION or DO_NOT_INSTALL).
 - **Covers the language-model stage.** Claude reviews the same folder against a written rubric that describes what the scanner's language-model stage judges, and reports those predictions separately.
 - **Keeps its rules current.** At the start of each session Claude reads the official release notes, and every report prints a rules freshness line: current, versions behind, or latest version unknown.
 - **Compares with a real scan.** Given a real SkillSpector JSON report of the same folder, it lists matched findings, missed findings and false alarms.
@@ -45,7 +45,7 @@ python scripts/reporter.py status
 ```
 
 ```
-Rules: 490 (documented: 0, source: 469, inferred: 21, learned: 0)
+Rules: 494 (documented: 0, source: 473, inferred: 21, learned: 0)
 Learned rules: 0
 Built against: SkillSpector 2.13.7 (verified 2026-11-29)
 ```
@@ -61,8 +61,8 @@ python scripts/reporter.py check <skill-dir> --no-learned
 On the mock skill `acme-mixed-skill` (in `tests/fixtures/compare/`) the report reads (shortened):
 
 ```
-Predicted risk score: 28 / 100 (CAUTION)
-Rules checked: 490 (0 learned)
+Predicted risk score: 36 / 100 (CAUTION)
+Rules checked: 494 (0 learned)
 Rules freshness: built against SkillSpector 2.13.7 (verified 2026-11-29); latest is 2.13.7: current.
 
 ## Findings (2)
@@ -70,10 +70,10 @@ Rules freshness: built against SkillSpector 2.13.7 (verified 2026-11-29); latest
 ### `scripts/notes.py`
 ...
 ## Fix order (most points first)
-1. LP1 (RC-001) (HIGH): 2 hit(s), about 28 point(s). Declare the capability in SKILL.md: add the matching tool to allowed-tools (Write or Edit for file writes, WebFetch for network, Bash for a shell call) or add a permissions item such as file_write, with one sentence that names what is written or contacted. Detection word lists can move from code into a JSON data file.
+1. LP1 (RC-001) (HIGH): 2 hit(s), about 36 point(s). Declare the capability in SKILL.md: add the matching tool to allowed-tools (Write or Edit for file writes, WebFetch for network, Bash for a shell call) or add a permissions item such as file_write, with one sentence that names what is written or contacted. Detection word lists can move from code into a JSON data file.
 ```
 
-<img src="assets/sample-report.svg" alt="Sample report for acme-mixed-skill: score 28 of 100, CAUTION, on a scale with bands SAFE 0-20, CAUTION 21-50 and DO_NOT_INSTALL 51-100; two HIGH RC-001 findings in scripts/notes.py with the fix" width="100%">
+<img src="assets/sample-report.svg" alt="Sample report for acme-mixed-skill: score 36 of 100, CAUTION, on a scale with bands SAFE 0-20, CAUTION 21-50 and DO_NOT_INSTALL 51-100; two HIGH RC-001 findings in scripts/notes.py with the fix" width="100%">
 
 Exit codes: 0 no predicted findings, 1 findings or a partly checked folder, 2 error (for example, no SKILL.md in the target).
 
@@ -86,6 +86,7 @@ python scripts/reporter.py compare <skill-dir> <report-file>
 For `acme-mixed-skill` and its recorded report (`tests/fixtures/compare/acme-mixed-skill.report.json`), the counts read:
 
 ```
+Reported score: 36 / 100 (CAUTION); predicted score: 36 / 100 (CAUTION)
 Matched: 2 (2 on a different line)
 Missed (reported, not predicted): 0
 False alarms (predicted, not reported): 0
@@ -112,7 +113,7 @@ python scripts/learn_rules.py export
 <img src="assets/flow.svg" alt="Route map: skill folder, checker, findings and fixes and semantic review on every check; a dashed branch compares with a real SkillSpector report and learns a rule that returns to the checker; a session-start refresh feeds the latest version into the checker" width="100%">
 
 1. **Checker.** `scripts/reporter.py` reads the target folder and applies the rules in `rules/rules.json` and `rules/learned.json`: line-based text rules, frontmatter rules (tool scope, description), capability rules (what the shipped code is detected doing versus what SKILL.md declares) and path checks. It reads files with a size cap, does not follow links out of the folder, lists any file it skipped, and never runs the target's code or opens a network connection.
-2. **Findings and fixes.** Each finding carries the rule id, the scanner id it mirrors, severity, evidence level (`documented`, `source`, `inferred` or `learned`, defined in [docs/rules-authoring.md](docs/rules-authoring.md)), the matched text and a fix. The score follows the scanner's model: weighted by severity and confidence, with repeat hits of one rule counting less.
+2. **Findings and fixes.** Each finding carries the rule id, the scanner id it mirrors, severity, evidence level (`documented`, `source`, `inferred` or `learned`, defined in [docs/rules-authoring.md](docs/rules-authoring.md)), the matched text and a fix. The score follows the scanner's model: weighted by severity and confidence, with repeat hits of one rule counting less, and the points of findings in executable files multiplied by 1.3.
 3. **Semantic review.** The scanner also has a language-model stage. Claude stands in for it: after the checker runs, Claude judges the folder against [references/semantic-rubric.md](references/semantic-rubric.md) (intent, description versus behaviour, missing warnings, vague triggers, language policy) and reports each predicted flag as a `semantic` finding with a confidence and a fix, in its own section.
 4. **Compare (optional).** With a real report, `compare` matches findings by scanner id, file and line. Each missed finding is a candidate for a learned rule.
 5. **Learn (optional).** Claude writes the missed pattern in its own words as a candidate rule and runs `learn_rules.py add`. See [The learning loop](#the-learning-loop).
@@ -141,12 +142,22 @@ A pattern that no rule covers, found by the semantic review, the refresh or a `c
 
 ## Accuracy and limits
 
-The rules were written against SkillSpector 2.13.7. Calibration measures them against this project's own scan history: findings that real scans reported on earlier versions of other skills (recall), and skill submissions that real scans reported clean (precision). The release gates are at least 90% of historical text and frontmatter findings predicted, and no predicted findings on the clean submissions; the measured numbers are published with the calibration. Semantic predictions are reported separately and are not part of those gates.
+The checker mirrors the SkillSpector 2.13.7 rules (`built_against` in `rules/meta.json`). Calibration on 2026-12-03 compared it with the scanner's static stage, version 2.13.7 and again 2.13.8, on 12 real snapshots of five hardened skills (7 taken before their fixes, 5 clean) and on ACME mock skills. The method, the mocks and every known miss are in [docs/calibration.md](docs/calibration.md).
+
+| Scanner | Recall, text findings | Recall, all scanner ids | Precision | Predicted findings on clean sets that the scan does not report |
+|---|---|---|---|---|
+| 2.13.7 | 41 / 42 = 97.6% | 52 / 57 = 91.2% | 52 / 52 = 100% | 0 |
+| 2.13.8 | 40 / 41 = 97.6% | 51 / 56 = 91.1% | 51 / 52 = 98.1% | 0 |
+
+- **Recall, text findings** counts the text, frontmatter and capability findings the scanner reported. **Recall, all scanner ids** also counts the code-structure findings (AST, taint tracking, AE1) that the checker approximates or does not model.
+- **Precision** is the share of predicted findings that the scanner also reported. The one 2.13.8 false alarm comes from a pattern that 2.13.8 narrowed; the rules are not yet re-verified one by one against 2.13.8.
+- **Clean sets.** The clean snapshots carry 5 predicted findings, and the scanner reports all 5 (each sits in a file the skill keeps on purpose and records in its scan baseline), so none is a false alarm.
+- The calibration ran the static stage only. Semantic predictions are not part of these numbers.
 
 ### Limits
 
 - It predicts; it is not SkillSpector. "No predicted findings" is not a guarantee of a clean scan.
-- The checker is line based. Code analyses such as taint tracking, YARA rules that were not read in full, and the scanner's score multiplier for executable files are not modelled, so scores can differ (the `compare` output says so).
+- The checker is line based and mirrors the SkillSpector 2.13.7 rules. Code analyses such as taint tracking, patterns that span several lines and the YARA rules that were not read in full are not modelled, so findings and scores can differ. [docs/calibration.md](docs/calibration.md) lists every known miss and difference.
 - The semantic review is Claude's judgement against the rubric, not the scanner's own model, and it can vary between runs.
 - Freshness depends on the session-start refresh. When the official pages cannot be read, the report says the latest version is unknown.
 
