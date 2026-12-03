@@ -546,14 +546,14 @@
           9
         ],
         [
-          "RA-201",
-          "scripts/cli.py",
-          15
-        ],
-        [
-          "RA-203",
+          "RA-190",
           "scripts/cli.py",
           10
+        ],
+        [
+          "RA-191",
+          "scripts/cli.py",
+          15
         ]
       ],
       "scanner": [
@@ -592,7 +592,7 @@
           1
         ],
         [
-          "RA-205",
+          "RA-191",
           "scripts/b.js",
           2
         ]

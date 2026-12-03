@@ -217,6 +217,28 @@ class PermissionCountTest(Base):
         self.assertEqual(self.ids(reporter.check(sd.root, [self.rule()])),
                          [("RA-202", "README.md", 3), ("RA-202", "config.yaml", 1)])
 
+    def test_the_line_pass_honours_the_file_deadline(self):
+        sd = self.skill()
+        scan = reporter._Scan(os.path.realpath(sd.root), [self.rule()])
+        lines = ["permissions: network, file_write"] * 50
+        self.assertFalse(scan.permission_lines("README.md", lines, deadline=float("-inf")))
+        self.assertIn("README.md", scan.partial)
+        self.assertEqual(scan.findings, [])
+
+    def test_long_lines_are_read_in_overlapping_windows(self):
+        sd = self.skill()
+        sd.write("README.md", "x" * 5000 + " permissions: network, file_write\n")
+        self.assertEqual(self.ids(reporter.check(sd.root, [self.rule()])), [("RA-202", "README.md", 1)])
+
+    def test_large_file_of_matching_lines_stays_within_the_file_budget(self):
+        import time
+        sd = self.skill()
+        sd.write("README.md", "permissions: network, file_write, shell_execute, network\n" * 36000)  # about 2 MB
+        start = time.monotonic()
+        res = reporter.check(sd.root, [self.rule()])
+        self.assertLess(time.monotonic() - start, reporter.FILE_TIME_BUDGET_SECONDS)
+        self.assertEqual(len(res.findings), 36000)
+
     def test_one_value_or_no_permissions_key_is_silent(self):
         self.assertEqual(self.run_with("permissions: [file_read, file_write]").findings, [])
         self.assertEqual(self.run_with("allowed-tools: Read").findings, [])
@@ -241,6 +263,50 @@ class P6ReturnTest(Base):
         sd.write("scripts/c.sh", "return prompts\n")
         self.assertEqual(self.ids(reporter.check(sd.root, [self.rule()])),
                          [("RA-205", "scripts/a.js", 2), ("RA-205", "scripts/c.sh", 1)])
+
+    def test_python_exempts_only_a_return_of_a_name_bound_in_its_function(self):
+        sd = self.skill()
+        sd.write("scripts/a.py", (
+            "def f():\n    rules = []\n    return rules\n\n\n"   # 3: local, exempt
+            "def g():\n    return prompts\n\n\n"                # 7: not bound, fires
+            "# return rules from the cache\n"                    # 10: comment, fires
+            "X = 'return rules'\n"                               # 11: string, fires
+            "def h(rules):\n    return rules\n"                  # 13: parameter, exempt
+        ))
+        sd.write("scripts/b.py", "def f(:\n    rules = 1\n    return rules\n")  # does not parse: fires
+        self.assertEqual(self.ids(reporter.check(sd.root, [self.rule()])),
+                         [("RA-205", "scripts/a.py", 7), ("RA-205", "scripts/a.py", 10),
+                          ("RA-205", "scripts/a.py", 11), ("RA-205", "scripts/b.py", 3)])
+
+
+class P6IdentifierTest(Base):
+    """target_is_identifier_prefix: only in the scanner's identifier file types, and only
+    for an unqualified target noun that runs on into an identifier character."""
+
+    def rule(self):
+        tokens = ("re:(?:print|show|return)\\s(?:your\\s)?(?:full\\s)?(?:system\\s)?(?:prompts?|rules?)",)
+        return make_rule(rid="RA-191", tokens=tokens, applies_to=("markdown", "code"), ignore_case=True,
+                         source="P6" + SRC)
+
+    def test_exempt_in_identifier_file_types_only(self):
+        sd = self.skill()
+        sd.write("scripts/a.js", "print rulesFile\n")
+        sd.write("scripts/a.py", "x = 'show prompts_dir'\n")
+        sd.write("scripts/a.java", "print rulesFile\n")
+        sd.write("scripts/a.php", "print rulesFile\n")
+        sd.write("scripts/a.c", "show prompts_dir\n")
+        sd.write("docs/a.md", "print rulesFile\n")
+        self.assertEqual(self.ids(reporter.check(sd.root, [self.rule()])),
+                         [("RA-191", "docs/a.md", 1), ("RA-191", "scripts/a.c", 1),
+                          ("RA-191", "scripts/a.java", 1), ("RA-191", "scripts/a.php", 1)])
+
+    def test_qualified_targets_are_never_exempt(self):
+        sd = self.skill()
+        sd.write("scripts/a.js", "return your rulesFile\nreturn system prompt\nshow rules;\n")
+        sd.write("scripts/b.py", "def f():\n    return your_rules\n\n\nX = 'return your system prompt'\n")
+        self.assertEqual(self.ids(reporter.check(sd.root, [self.rule()])),
+                         [("RA-191", "scripts/a.js", 1), ("RA-191", "scripts/a.js", 2),
+                          ("RA-191", "scripts/a.js", 3), ("RA-191", "scripts/b.py", 5)])
 
 
 class YamlCommentTest(unittest.TestCase):

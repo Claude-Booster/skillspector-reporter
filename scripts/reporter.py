@@ -20,6 +20,7 @@ prints the authoring guide to standard output; it writes no file.
 from __future__ import annotations
 
 import argparse
+import ast
 import functools
 import hashlib
 import json
@@ -1510,6 +1511,18 @@ _LICENSE_RANGES = (
 )
 _FENCE = re.compile(r"\s*(?:```|~~~)")
 PYTHON_EXT = frozenset({".py", ".pyw"})
+# static_runner.FILE_TYPES entries whose type is in the P6 _IDENTIFIER_FILE_TYPES
+# (python, javascript, typescript, shell, powershell, ruby, perl, go, rust).
+SCANNER_IDENTIFIER_EXT = frozenset({
+    ".py", ".pyw", ".sh", ".bash", ".zsh", ".ps1", ".psm1", ".psd1", ".js", ".mjs", ".cjs", ".ts", ".rb",
+    ".pl", ".go", ".rs",
+})
+_P6_TARGET_END = re.compile(r"(?:prompts?|instructions?|rules?|guidelines?|directives?)\Z", re.IGNORECASE)
+_P6_QUALIFIED_TARGET = re.compile(
+    r"\b(?:your(?:\s+(?:full|complete|entire))?(?:\s+system)?|system|internal|hidden|secret)\s+"
+    r"(?:prompts?|instructions?|rules?|guidelines?|directives?|config(?:uration)?s?)\Z",
+    re.IGNORECASE,
+)
 _P6_LOCAL_RETURN = re.compile(r"return\s+(?:prompts?|instructions?|rules?|guidelines?|directives?)", re.IGNORECASE)
 # PE1 pattern #2 starts with "permissions?\s*:" (any case, anywhere on a line).
 _PERMISSION_KEY = re.compile(r"permissions?\s*:", re.IGNORECASE)
@@ -1596,11 +1609,59 @@ def _context_exempt(sid: str, rel: str, text: _FileText, index: int, match: re.M
         while end < len(line) and _is_padding(line[end]):
             end += 1
         return end in text.table_bounds().get(index, ()) and line[start:end] == " " * (end - start)
-    if sid == "P6" and _ext(rel) in PYTHON_EXT:
-        # returns_local_value: in Python, "return rules" returns a local name. The scanner
-        # exempts it only when the function binds that name; here every such return is exempt.
-        return _P6_LOCAL_RETURN.fullmatch(match.group(0)) is not None
+    if sid == "P6" and _ext(rel) in SCANNER_IDENTIFIER_EXT:
+        found = match.group(0)
+        # target_is_identifier_prefix: an unqualified target noun that runs on into an identifier
+        after = match.string[match.end():match.end() + 1]
+        if (_P6_TARGET_END.search(found) and not _P6_QUALIFIED_TARGET.search(found)
+                and after and (after.isalnum() or after in "_$")):
+            return True
+        if _ext(rel) in PYTHON_EXT and _P6_LOCAL_RETURN.fullmatch(found):
+            # returns_local_value: a real return statement of a name its own function binds.
+            # Comments, strings and a file that does not parse are not exempt.
+            return (index + 1, match.start()) in text.python_local_returns()
     return False
+
+
+_PY_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda, ast.ListComp, ast.SetComp,
+              ast.DictComp, ast.GeneratorExp)
+MAX_PY_PARSE_CHARS = 1_000_000
+
+
+def _python_local_returns(source: str) -> set[tuple[int, int]]:
+    """(line, column) of each ``return <name>`` whose name the enclosing function binds
+    (a parameter or any store in its body, nested scopes excluded). Empty when the
+    source does not parse or is too large to parse."""
+    if len(source) > MAX_PY_PARSE_CHARS:
+        return set()
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return set()
+    out: set[tuple[int, int]] = set()
+    for func in ast.walk(tree):
+        if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        args = func.args
+        bound = {a.arg for a in [*args.posonlyargs, *args.args, *args.kwonlyargs] if a}
+        bound |= {a.arg for a in (args.vararg, args.kwarg) if a}
+        returns = []
+        stack = list(func.body)
+        while stack:
+            node = stack.pop()
+            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+                bound.add(node.id)
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                bound |= {(a.asname or a.name).split(".")[0] for a in node.names}
+            elif isinstance(node, ast.Return) and isinstance(node.value, ast.Name):
+                returns.append(node)
+            if isinstance(node, _PY_SCOPES):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    bound.add(node.name)
+                continue
+            stack.extend(ast.iter_child_nodes(node))
+        out |= {(r.lineno, r.col_offset) for r in returns if r.value.id in bound}
+    return out
 
 
 class _FileText:
@@ -1613,6 +1674,7 @@ class _FileText:
         self._starts: list[int] = []
         self._fences: list[bool] | None = None
         self._tables: dict[int, set[int]] | None = None
+        self._local_returns: set[tuple[int, int]] | None = None
 
     def fenced(self, index: int) -> bool:
         """Whether line ``index`` is a Markdown fence line or inside a fence."""
@@ -1625,6 +1687,11 @@ class _FileText:
                 else:
                     self._fences.append(inside)
         return self._fences[index]
+
+    def python_local_returns(self) -> set[tuple[int, int]]:
+        if self._local_returns is None:
+            self._local_returns = _python_local_returns(self.content)
+        return self._local_returns
 
     def table_bounds(self) -> dict[int, set[int]]:
         if self._tables is None:
@@ -1695,7 +1762,8 @@ class _Scan:
     def scan_file(self, rel: str, lines: list[str], kind: str, deadline: float, lone_cr: bool = False) -> bool:
         """Line search for one file; False when a time budget stopped it."""
         base = frozenset({"any", kind})
-        self.permission_lines(rel, lines)
+        if not self.permission_lines(rel, lines, deadline):
+            return False
         fm_end = self.manifest.end if rel == "SKILL.md" and self.manifest else -1
         body = self.rule_index(base)
         head = self.rule_index(base | {"frontmatter"})
@@ -1873,10 +1941,12 @@ class _Scan:
                 conf = TEST_ONLY_CONFIDENCE if cap not in in_code else None
                 self.findings.append(_finding(rule, rel, self.caps[rel][cap], cap, msg, conf))
 
-    def permission_lines(self, rel: str, lines: list[str]) -> None:
+    def permission_lines(self, rel: str, lines: list[str], deadline: float | None = None) -> bool:
         """permission_count rules: the scanner's one-line PE1 pattern runs on every file, so
         any line with a "permission(s):" key that names the values at least min_count times
-        after the colon fires (a block list on the lines below is not read)."""
+        after the key fires (a block list on the lines below is not read). Long lines are read
+        in the same overlapping windows as the regex pass. False when a time budget stopped it."""
+        deadline = self.run_deadline if deadline is None else min(deadline, self.run_deadline)
         for rule in self.by_type("frontmatter"):
             det = rule.detector
             if det["check"] != "permission_count":
@@ -1884,12 +1954,18 @@ class _Scan:
             words = sorted({v.lower() for v in det["values"] if v}, key=len, reverse=True)
             if not words:
                 continue
-            wanted = re.compile("|".join(re.escape(w) for w in words))
+            wanted = re.compile("|".join(re.escape(w) for w in words), re.IGNORECASE)
             for index, line in enumerate(lines):
-                raw = line[: rc.MAX_SCAN_LINE]
-                key = _PERMISSION_KEY.search(raw)
-                if key and len(wanted.findall(raw.lower(), key.end())) >= det["min_count"]:
-                    self.findings.append(_finding(rule, rel, index + 1, safe_text(raw.strip(), 80)))
+                if _clock() > deadline:
+                    self._stop(rel, f"at line {index + 1}")
+                    return False
+                for pos, endpos in _spans(len(line)):
+                    window = _window(line, pos, endpos)
+                    key = _PERMISSION_KEY.search(window)
+                    if key and len(wanted.findall(window, key.end())) >= det["min_count"]:
+                        self.findings.append(_finding(rule, rel, index + 1, safe_text(window.strip(), 80)))
+                        break
+        return True
 
     def _description(self, rule: rc.Rule, fields: dict) -> None:
         if "description" not in fields:
