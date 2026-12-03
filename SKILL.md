@@ -37,7 +37,7 @@ The human do/don't list generated from the rules is `references/authoring-guide.
 
 ## Usage
 
-Paths are relative to this skill's base folder (shown when the skill loads); run the commands from there. Python 3.10 or later, standard library only.
+Paths are relative to this skill's base folder (shown when the skill loads); run the commands from there. Python 3.12 or later, standard library only.
 
 | Command | What it does |
 |---|---|
