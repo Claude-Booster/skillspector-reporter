@@ -31,7 +31,7 @@ SOURCES = REFERENCES / "official-sources.md"
 ALLOWED_HOSTS = {"docs.nvidia.com", "github.com", "raw.githubusercontent.com"}
 SUBMISSION_FILES = [
     "SKILL.md", "README.md", "scripts/reporter.py", "scripts/learn_rules.py", "scripts/rules_core.py",
-    "rules/rules.json", "rules/meta.json", "rules/learned.json",
+    "scripts/rules_hash.py", "rules/rules.json", "rules/meta.json", "rules/learned.json",
 ]
 SUBMISSION_GLOBS = ["references/*.md", "assets/*.svg"]
 REQUIRED_SECTIONS = [

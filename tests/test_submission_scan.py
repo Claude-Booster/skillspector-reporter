@@ -44,6 +44,10 @@ class SubmissionScanTest(unittest.TestCase):
             result = reporter.check(copy, rules)
         issues = [(i.get("id"), i.get("location", {}).get("file"), i.get("location", {}).get("start_line"))
                   for i in report.get("issues", [])]
+        completeness = report.get("analysis_completeness")
+        if isinstance(completeness, dict):  # 2.13.8 reports an object with a status field
+            completeness = completeness.get("status")
+        self.assertEqual(completeness, "complete", "the real scan of the submission set was not complete")
         self.assertEqual(issues, [], "the real scanner reports findings on the submission set")
         self.assertEqual(result.findings, [], "the checker predicts findings on the submission set")
 
