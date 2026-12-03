@@ -861,17 +861,38 @@ def _read_small_file(path: Path, limit: int) -> bytes:
     return data
 
 
-def _parse_rules(name: str, data: bytes) -> list[dict]:
+def _parse_doc(name: str, data: bytes, keys: tuple[str, ...]) -> dict:
     try:
         doc = json.loads(data.decode("utf-8"), object_pairs_hook=_reject_duplicate_keys)
     except (UnicodeDecodeError, ValueError, RecursionError) as exc:
         raise RulesError(f"{name}: cannot read: {exc}") from exc
     if not isinstance(doc, dict) or not isinstance(doc.get("rules"), list):
         raise RulesError(f"{name}: must be an object with a 'rules' list")
-    extra = sorted(set(doc) - {"schema", "rules"})
+    extra = sorted(set(doc) - set(keys))
     if extra:
         raise RulesError(f"{name}: unknown top-level keys: {', '.join(extra)}")
-    return doc["rules"]
+    return doc
+
+
+def _parse_rules(name: str, data: bytes) -> list[dict]:
+    return _parse_doc(name, data, ("schema", "rules"))["rules"]
+
+
+def parse_learned(data: bytes) -> tuple[list, list, dict]:
+    """(active rules, disabled rules, provenance) of learned.json bytes.
+
+    Besides ``schema`` and ``rules`` (the active rules, the only ones loaded),
+    learned.json may hold ``disabled`` (a list of rule objects that are kept
+    but not loaded) and ``provenance`` (rule id -> object). Only the shape is
+    checked here; learn_rules.py validates every entry before it writes.
+    """
+    doc = _parse_doc("learned.json", data, ("schema", "rules", "disabled", "provenance"))
+    disabled, provenance = doc.get("disabled", []), doc.get("provenance", {})
+    if not isinstance(disabled, list) or not all(isinstance(r, dict) for r in disabled):
+        raise RulesError("learned.json: 'disabled' must be a list of objects")
+    if not isinstance(provenance, dict) or not all(isinstance(p, dict) for p in provenance.values()):
+        raise RulesError("learned.json: 'provenance' must map rule ids to objects")
+    return doc["rules"], disabled, provenance
 
 
 def _to_rule(data: dict) -> Rule:
@@ -962,7 +983,8 @@ def shipped_rules_from_bytes(raw: bytes) -> list[Rule]:
 
 def _collect(name: str, raw: bytes, learned: bool, probe: bool,
              rules: list[Rule], seen: set[str], problems: list[str]) -> None:
-    for index, data in enumerate(_parse_rules(name, raw)):
+    entries = parse_learned(raw)[0] if learned else _parse_rules(name, raw)
+    for index, data in enumerate(entries):
         errs = validate_rule(data, probe=probe)
         label = f"{name}[{index}] {data.get('id') if isinstance(data, dict) else '?'}"
         if not errs:
@@ -991,7 +1013,9 @@ def score(findings: list[Finding], excluded_executable: bool = False,
     Like the scanner, repeat hits decay per scanner rule id: decay_key maps a
     reporter rule id to its scanner id (a rule missing from it decays on its
     own id). In each group the highest severity gets the full weight, and a
-    hit with confidence 0 or less adds nothing and uses no slot.
+    hit with confidence 0 or less adds nothing and uses no slot. A learned
+    rule (LRN-n) always decays on its own id, so its hits never share a group
+    with, and so never push down, the hits of a shipped rule.
     """
     key = decay_key or {}
     groups: dict[str, list[Finding]] = {}
@@ -1002,7 +1026,8 @@ def score(findings: list[Finding], excluded_executable: bool = False,
             raise ValueError("confidence is not a number")
         if f.confidence <= 0.0:
             continue
-        groups.setdefault(key.get(f.rule_id) or f.rule_id, []).append(f)
+        own = bool(_LEARNED_ID_RE.fullmatch(f.rule_id))
+        groups.setdefault(f.rule_id if own else key.get(f.rule_id) or f.rule_id, []).append(f)
     total = 0.0
     for hits in groups.values():
         hits = sorted(hits, key=lambda f: SEVERITY_RANK[f.severity])
