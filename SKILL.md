@@ -110,7 +110,7 @@ The same command then prints `Predicted risk score: 0 / 100 (SAFE)` and `Result:
 ## Limits
 
 - It predicts; it is not SkillSpector. "No predicted findings" is not a guarantee of a clean scan.
-- The checker is line based and mirrors SkillSpector 2.13.7. Code analyses such as taint tracking, multi-line patterns and the YARA rules that were not read in full are not modelled, so findings and scores can differ. `docs/calibration.md` records the measured recall and precision.
+- The checker is line based and mirrors SkillSpector 2.13.7. Code analyses such as taint tracking, multi-line patterns and the YARA rules that were not read in full are not modelled, so findings and scores can differ. The repository's calibration notes record the measured recall and precision.
 - The semantic review is a judgement by Claude against the rubric, not the scanner's own model, and its results can vary between runs.
 - Freshness depends on the session-start refresh; when the official pages cannot be read, the report says the latest version is unknown.
 
