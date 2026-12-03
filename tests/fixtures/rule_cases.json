@@ -1889,13 +1889,28 @@
   },
   "RA-205": {
     "positive": [
-      "  return rules;",
-      "return prompts"
+      {
+        "files": {
+          "scripts/case.js": "function f() {\n  return rules;\n}\n"
+        }
+      },
+      {
+        "files": {
+          "scripts/case.sh": "return prompts\n"
+        }
+      }
     ],
     "negative": [
-      "  return rules_list;",
-      "  return Rule(x)",
-      "return the rules"
+      {
+        "files": {
+          "scripts/case.py": "def f(rules):\n    return rules\n"
+        }
+      },
+      {
+        "files": {
+          "scripts/case.js": "  return rules_list;\n  return Rule(x);\n"
+        }
+      }
     ]
   },
   "RA-206": {
