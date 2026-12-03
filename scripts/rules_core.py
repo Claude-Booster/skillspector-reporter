@@ -21,6 +21,8 @@ from pathlib import Path
 SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
 SEVERITY_WEIGHTS = {"CRITICAL": 50, "HIGH": 25, "MEDIUM": 10, "LOW": 5}
 HIT_WEIGHTS = (1.0, 0.5, 0.25)
+# The scanner scores a hit in an executable file this many times (nodes/report.py).
+EXECUTABLE_MULTIPLIER = 1.3
 EVIDENCE_LEVELS = ("documented", "source", "inferred", "learned")
 APPLIES_TO = ("markdown", "code", "frontmatter", "svg", "any")
 DETECTOR_TYPES = ("regex", "frontmatter", "capability", "ledger", "svg", "semantic")
@@ -61,6 +63,11 @@ _URL_HOST_RE = re.compile(r"(?i)\b[a-z][a-z0-9+.-]*://([^/\s:?#]+)")
 _VERSION_CORE = r"\d{1,9}(?:\.\d{1,9}){0,9}"
 _TAG_LINK_RE = re.compile(r"/releases/tag/v?(" + _VERSION_CORE + r")(?![\w+-])(?!\.\w)")
 _VERSION_RE = re.compile(r"v?(" + _VERSION_CORE + r")")
+
+
+def is_learned_id(rule_id: str) -> bool:
+    """True for a learned rule id (LRN-n)."""
+    return bool(_LEARNED_ID_RE.fullmatch(rule_id))
 
 
 class RulesError(Exception):
@@ -1008,7 +1015,8 @@ SEVERITY_RANK = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
 
 
 def score(findings: list[Finding], excluded_executable: bool = False,
-          decay_key: dict[str, str] | None = None) -> tuple[int, str]:
+          decay_key: dict[str, str] | None = None,
+          executable_files: frozenset[str] | set[str] | None = None) -> tuple[int, str]:
     """Return (score, band) using severity weights and hit decay.
 
     Like the scanner, repeat hits decay per scanner rule id: decay_key maps a
@@ -1016,9 +1024,12 @@ def score(findings: list[Finding], excluded_executable: bool = False,
     own id). In each group the highest severity gets the full weight, and a
     hit with confidence 0 or less adds nothing and uses no slot. A learned
     rule (LRN-n) always decays on its own id, so its hits never share a group
-    with, and so never push down, the hits of a shipped rule.
+    with, and so never push down, the hits of a shipped rule. A hit in one of
+    executable_files (the files the scanner treats as executable) scores
+    EXECUTABLE_MULTIPLIER times, after its weight and confidence.
     """
     key = decay_key or {}
+    exe = executable_files or frozenset()
     groups: dict[str, list[Finding]] = {}
     for f in findings:
         if f.severity not in SEVERITY_WEIGHTS:
@@ -1027,14 +1038,15 @@ def score(findings: list[Finding], excluded_executable: bool = False,
             raise ValueError("confidence is not a number")
         if f.confidence <= 0.0:
             continue
-        own = bool(_LEARNED_ID_RE.fullmatch(f.rule_id))
+        own = is_learned_id(f.rule_id)
         groups.setdefault(f.rule_id if own else key.get(f.rule_id) or f.rule_id, []).append(f)
     total = 0.0
     for hits in groups.values():
         hits = sorted(hits, key=lambda f: SEVERITY_RANK[f.severity])
         for weight, f in zip(HIT_WEIGHTS, hits):
             conf = min(1.0, f.confidence)
-            total += SEVERITY_WEIGHTS[f.severity] * conf * weight
+            points = SEVERITY_WEIGHTS[f.severity] * conf * weight
+            total += points * EXECUTABLE_MULTIPLIER if f.file in exe else points
     value = max(0, min(100, math.floor(total + 1e-9)))
     if excluded_executable:
         value = max(value, 51)

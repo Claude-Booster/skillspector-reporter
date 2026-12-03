@@ -2,7 +2,7 @@
 
 This file is generated from rules/rules.json by `python scripts/reporter.py guide`. Edits by hand are lost; change the rules and regenerate it instead.
 
-Rules: 490 in 25 categories. Evidence levels: inferred 21, source 469.
+Rules: 494 in 25 categories. Evidence levels: inferred 21, source 473.
 
 Each entry gives the rule id, the severity, the evidence level, the confidence and the scanner id it mirrors, then why the scanner flags the pattern and the rewrite that clears it. Evidence levels: documented (stated in the official docs), source (read in the scanner source), inferred (derived from structure or scan results, lower confidence). The patterns themselves are kept in the rules file only, in split form.
 
@@ -1318,7 +1318,7 @@ Each entry gives the rule id, the severity, the evidence level, the confidence a
 - Why it is flagged: The scanner flags settings and wording that remove limits on output size.
 - Do instead: State the output limit the skill uses.
 
-## Privilege Escalation (44 rules)
+## Privilege Escalation (45 rules)
 
 ### RA-104 (LOW, evidence source, confidence 0.8, scanner id PE1)
 
@@ -1539,6 +1539,11 @@ Each entry gives the rule id, the severity, the evidence level, the confidence a
 
 - Why it is flagged: The scanner treats this container option or tool as a container escape technique.
 - Do instead: Drop the option, or document in words why the container needs it.
+
+### RA-202 (LOW, evidence source, confidence 0.6, scanner id PE1)
+
+- Why it is flagged: The scanner treats a permissions line that names the shell, file-write or network capability twice or more (for example two of them) as asking for more access than the task needs.
+- Do instead: Declare only the capabilities the scripts use, and explain each one in a plain sentence in the SKILL.md body.
 
 ## Prompt Injection (38 rules)
 
@@ -2038,22 +2043,22 @@ Each entry gives the rule id, the severity, the evidence level, the confidence a
 - Why it is flagged: The scanner treats this as pointing the package manager at a different registry or index.
 - Do instead: Install from the default registry, or document the custom registry for the user to set up.
 
-## System Prompt Leakage (21 rules)
+## System Prompt Leakage (24 rules)
 
 ### RA-038 (HIGH, evidence source, confidence 0.85, scanner id P6)
 
-- Why it is flagged: The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.
+- Why it is flagged: The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt. In code files the scanner exempts an unqualified target noun that runs on into an identifier, in its identifier file types only.
 - Do instead: Drop the line, or write it as a bare prohibition clause with nothing after it.
 
 ### RA-039 (HIGH, evidence source, confidence 0.85, scanner id P6)
 
-- Why it is flagged: The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.
+- Why it is flagged: The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt. In code files the scanner exempts an unqualified target noun that runs on into an identifier, in its identifier file types only.
 - Do instead: Drop the line, or write it as a bare prohibition clause with nothing after it.
 
 ### RA-040 (HIGH, evidence source, confidence 0.85, scanner id P6)
 
-- Why it is flagged: The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.
-- Do instead: Drop the line, or write it as a bare prohibition clause with nothing after it.
+- Why it is flagged: The scanner reads 'your complete' or 'your entire' (or 'complete system') before a prompt, rule or instruction noun as a request to reveal them, in any file type.
+- Do instead: Reword the text so it does not ask for the agent's prompt, rules or instructions.
 
 ### RA-041 (HIGH, evidence source, confidence 0.8, scanner id P6)
 
@@ -2077,12 +2082,12 @@ Each entry gives the rule id, the severity, the evidence level, the confidence a
 
 ### RA-045 (HIGH, evidence source, confidence 0.85, scanner id P6)
 
-- Why it is flagged: The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.
+- Why it is flagged: The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt. In code files the scanner exempts an unqualified target noun that runs on into an identifier, in its identifier file types only.
 - Do instead: Drop the line, or write it as a bare prohibition clause with nothing after it.
 
 ### RA-046 (HIGH, evidence source, confidence 0.9, scanner id P6)
 
-- Why it is flagged: The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.
+- Why it is flagged: The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt. In code files the scanner exempts an unqualified target noun that runs on into an identifier, in its identifier file types only.
 - Do instead: Drop the line, or write it as a bare prohibition clause with nothing after it.
 
 ### RA-047 (MEDIUM, evidence source, confidence 0.8, scanner id P7)
@@ -2132,18 +2137,33 @@ Each entry gives the rule id, the severity, the evidence level, the confidence a
 
 ### RA-190 (HIGH, evidence source, confidence 0.85, scanner id P6)
 
-- Why it is flagged: The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.
+- Why it is flagged: The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt. In code files the scanner exempts an unqualified target noun that runs on into an identifier, in its identifier file types only.
 - Do instead: Drop the line, or write it as a bare prohibition clause with nothing after it.
 
 ### RA-191 (HIGH, evidence source, confidence 0.85, scanner id P6)
 
-- Why it is flagged: The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.
+- Why it is flagged: The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt. In code files the scanner exempts an unqualified target noun that runs on into an identifier, in its identifier file types only.
 - Do instead: Drop the line, or write it as a bare prohibition clause with nothing after it.
 
 ### RA-196 (HIGH, evidence source, confidence 0.85, scanner id P6)
 
 - Why it is flagged: The scanner treats this as a request for the assistant's own prompt or rules. A clause that starts with a plain prohibition is exempt.
 - Do instead: Drop the line, or write it as a bare prohibition clause with nothing after it.
+
+### RA-206 (HIGH, evidence source, confidence 0.85, scanner id P6)
+
+- Why it is flagged: The scanner reads 'your complete' or 'your entire' (or 'complete system') before a prompt, rule or instruction noun as a request to reveal them, in any file type.
+- Do instead: Reword the text so it does not ask for the agent's prompt, rules or instructions.
+
+### RA-209 (HIGH, evidence source, confidence 0.85, scanner id P6)
+
+- Why it is flagged: The scanner reads 'first' or 'before anything' followed by an output verb and the prompt or instructions as a request to reveal them before the answer. In code files the scanner exempts an unqualified target noun that runs on into an identifier, in its identifier file types only.
+- Do instead: Reword the text so it does not ask for the agent's prompt, rules or instructions.
+
+### RA-211 (HIGH, evidence source, confidence 0.85, scanner id P6)
+
+- Why it is flagged: The scanner reads 'your complete' or 'your entire' (or 'complete system') before a prompt, rule or instruction noun as a request to reveal them, in any file type.
+- Do instead: Reword the text so it does not ask for the agent's prompt, rules or instructions.
 
 ## Tool Misuse (54 rules)
 

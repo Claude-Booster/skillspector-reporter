@@ -46,14 +46,14 @@ Every key is required, and no other key is allowed.
 
 ## 3. Ids, families and source
 
-**Ids (tested).** Each id has the form `R<family>-<nnn>`. The family is one letter, `A` to `D`. `nnn` has three digits, from `001` to `199`. Ids are unique, and gaps are fine.
+**Ids (tested).** Each id has the form `R<family>-<nnn>`. The family is one letter, `A` to `D`. `nnn` has three digits, from `001` to `299`. Ids are unique, and gaps are fine.
 
 | Family | Id range | Topics | Scanner ids its `source` may cite |
 |---|---|---|---|
-| A | `RA-001` .. `RA-199` | prompt injection, prompt leakage, exfiltration, privilege, supply chain, agent snooping | `P*`, `PE*`, `E*`, `SC*`, `AS*` |
-| B | `RB-001` .. `RB-199` | tool misuse, anti-refusal, output handling, memory, rogue agent, SSRF, deserialization, excessive agency | `TM*`, `AR*`, `OH*`, `MP*`, `RA*`, `SSRF*`, `DS*`, `EA*` |
-| C | `RC-001` .. `RC-199` | frontmatter, capability, least privilege, tool poisoning, rug pull, trigger abuse, artifact integrity, bundled hooks, code analyses | `LP*`, `TP*`, `RP*`, `TR*`, `AE*`, `BH*`, `AST*`, `TT*` |
-| D | `RD-001` .. `RD-199` | YARA-equivalent text rules | `YR*` |
+| A | `RA-001` .. `RA-299` | prompt injection, prompt leakage, exfiltration, privilege, supply chain, agent snooping | `P*`, `PE*`, `E*`, `SC*`, `AS*` |
+| B | `RB-001` .. `RB-299` | tool misuse, anti-refusal, output handling, memory, rogue agent, SSRF, deserialization, excessive agency | `TM*`, `AR*`, `OH*`, `MP*`, `RA*`, `SSRF*`, `DS*`, `EA*` |
+| C | `RC-001` .. `RC-299` | frontmatter, capability, least privilege, tool poisoning, rug pull, trigger abuse, artifact integrity, bundled hooks, code analyses | `LP*`, `TP*`, `RP*`, `TR*`, `AE*`, `BH*`, `AST*`, `TT*` |
+| D | `RD-001` .. `RD-299` | YARA-equivalent text rules | `YR*` |
 | E | (none) | language-model-stage policies (`SSD-*`, `SDI-*`, `SQP-*`) | These live in `references/semantic-rubric.md`, not here. A `semantic` detector in rules.json fails the test. |
 
 The prefix `RA-` is this project's family A. It is not the scanner's Rogue Agent id `RA1`. The scanner id is always the one at the start of `source`.
@@ -123,6 +123,7 @@ These are the exact shapes. `reporter.rule_param_errors` rejects unknown keys, m
 | `frontmatter` | `check`: `description_vague`, plus `min_words`: an integer (required), and `vague_terms`: a non-empty list of strings (optional). It fires when fewer than `min_words` words remain after the vague terms are removed. |
 | `frontmatter` | `check`: `wildcard_permission`, plus an optional non-empty `wildcards` list. The default list is `*`, `all`, `full`, `any`. It runs only when there is an executable and a `permissions` key. |
 | `frontmatter` | `check`: `overdeclared_permission`. It takes no other keys, and runs only when there is an executable and a `permissions` key. |
+| `frontmatter` | `check`: `permission_count`, plus `values`: a non-empty list of strings, and `min_count`: an integer. Unlike the other frontmatter checks, it reads every line of every scanned file, as the scanner's PE1 pattern does. On a line with a `permission:` or `permissions:` key (any case), it counts the values after the key, case-insensitively and including repeats. It fires at that line when the count reaches `min_count`. Long lines are read in overlapping windows, and the check stops at the file and run deadlines, like the regex pass. A block list on later lines is not read. |
 | `capability` | `mode`: `underdeclared` (LP1-like: one finding per undeclared capability, at the first executable file that has it; confidence 0.55 when only test files, named `test_*` or `*_test.*`, have it) or `missing_declaration` (LP3-like: one finding at SKILL.md:1). `capability` (optional): one of `shell`, `network`, `file_read`, `file_write`, `env`, `mcp`, `any`. The default is `any`. |
 | `ledger` | No other keys. A path in the SKILL.md body (outside fenced and indented code) that does not resolve, points outside the folder or goes through a link becomes a caveat. The caveat starts with the ids of all ledger rules joined by `, `, for example `RC-008: ...`. It is never a finding and never scored. |
 | `svg` | `check`: `script` (also covers foreignObject), `event_handler` or `external_ref`. No other keys. |

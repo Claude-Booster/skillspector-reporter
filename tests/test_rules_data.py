@@ -2,7 +2,7 @@
 
 Id scheme (also in docs/rules-authoring.md):
 - Shipped rule ids are ``R<family>-<nnn>``: family A, B, C or D, nnn from
-  001 to 199 (three digits, zero padded). Learned rules (``LRN-n``) live
+  001 to 299 (three digits, zero padded). Learned rules (``LRN-n``) live
   only in rules/learned.json, which ships empty.
 - ``source`` starts with the scanner rule id the rule mirrors (for example
   ``PE3``), followed by an https URL on an allowed host and a YYYY-MM-DD date.
@@ -44,7 +44,7 @@ FAMILIES = {
     "D": ("YR",),
 }
 ID_RE = re.compile(r"R([A-D])-([0-9]{3})")
-ID_MIN, ID_MAX = 1, 199
+ID_MIN, ID_MAX = 1, 299
 SCANNER_ID_RE = re.compile(r"([A-Z]{1,5})([0-9]{1,2})(?= )")
 SOURCE_URL_RE = re.compile(r"https://([a-z0-9.-]+)(?=[/\s;,)]|$)")
 DATE_RE = re.compile(r"\b([0-9]{4}-[0-9]{2}-[0-9]{2})\b")
@@ -224,7 +224,7 @@ def source_problems(rule):
     """Problems with a rule's id family and source convention."""
     match = ID_RE.fullmatch(rule.id)
     if not match:
-        return [f"{rule.id} is not R<A-D>-<001..199>"]
+        return [f"{rule.id} is not R<A-D>-<001..299>"]
     problems = []
     family = match.group(1)
     prefix, sid = scanner_id(rule)
@@ -328,7 +328,7 @@ class RulesDataTests(unittest.TestCase):
         for rule in self.shipped:
             with self.subTest(rule=rule.id):
                 match = ID_RE.fullmatch(rule.id)
-                self.assertTrue(match, f"{rule.id} is not R<A-D>-<001..199>")
+                self.assertTrue(match, f"{rule.id} is not R<A-D>-<001..299>")
                 self.assertTrue(ID_MIN <= int(match.group(2)) <= ID_MAX, rule.id)
 
     def test_source_names_scanner_rule_of_its_family_with_url_and_date(self):

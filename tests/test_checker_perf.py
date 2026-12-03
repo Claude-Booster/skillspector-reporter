@@ -136,7 +136,8 @@ def guard_rules():
         rule("RG-006", ["abcdef"]),
         rule("RG-007", ["tail", r"re:\s+", "re:x{200}", "endmarker"]),              # crosses a window edge
         rule("RG-008", ["re:(?:", "walnut", "re:){0,2}", "re:[0-9]{3}w"]),           # repeat that may be absent
-        rule("RG-009", ["ma\u017fk"], ignore_case=True),                             # long s in the rule
+        # long s in the rule; its own scanner id, so the per-line dedupe keeps it beside RG-001
+        rule("RG-009", ["ma\u017fk"], ignore_case=True, sid="P5"),
         rule("RG-010", [r"re:\bmeadow\b"], applies_to=("frontmatter",)),
         rule("RG-011", ["caf", "\u00e9", r"re:\s+", "em"], ignore_case=True),       # non-ASCII literal
         rule("RG-012", ["re:[0-9]{3}[A-Z]{2}"]),                                    # no needles at all
