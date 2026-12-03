@@ -1069,25 +1069,46 @@ def _unquote(text: str) -> str:
     return text
 
 
-def _strip_comment(text: str) -> str:
-    """Drop a YAML comment: a '#' outside quotes that starts the text or follows a blank."""
-    quote = ""
-    for i, ch in enumerate(text):
-        if quote:
-            quote = "" if ch == quote else quote
+def _strip_comment(text: str, quote: str = "") -> tuple[str, str]:
+    """Drop a YAML comment: a '#' outside quotes that starts the text or follows a blank.
+
+    quote is the quote still open from an earlier line; the return value is the
+    text and the quote still open at its end. Inside single quotes '' is a quote
+    character; inside double quotes a backslash escapes the next character.
+    """
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if quote == "'":
+            if ch == "'":
+                if text[i + 1:i + 2] == "'":
+                    i += 1
+                else:
+                    quote = ""
+        elif quote == '"':
+            if ch == "\\":
+                i += 1
+            elif ch == '"':
+                quote = ""
         elif ch in "'\"" and (i == 0 or text[i - 1] in " \t[,:"):
             quote = ch
         elif ch == "#" and (i == 0 or text[i - 1] in " \t"):
-            return text[:i].rstrip()
-    return text
+            return text[:i].rstrip(), ""
+        i += 1
+    return text, quote
 
 
 def _yaml_value(rest: str, block: list[str]) -> object:
     items = [b.strip() for b in block if b.strip()]
-    rest = _strip_comment(rest)
+    rest, quote = _strip_comment(rest)
     if rest in (">", ">-", ">+", "|", "|-", "|+"):
         return (" " if rest[0] == ">" else "\n").join(items)
-    items = [it for it in (_strip_comment(b) for b in items) if it]
+    kept = []
+    for item in items:
+        item, quote = _strip_comment(item, quote)
+        if item:
+            kept.append(item)
+    items = kept
     if rest.startswith("[") and rest.endswith("]"):
         return [_unquote(p) for p in rest[1:-1].split(",") if p.strip()]
     if not rest and items and all(it.startswith("-") for it in items):
@@ -1761,9 +1782,12 @@ class _Scan:
 
     def _add_once(self, rule: rc.Rule, sid: str, rel: str, index: int, match: re.Match) -> None:
         """Add a regex finding, keeping one per scanner id, file, line and matched text (the
-        stronger one: higher severity, then higher confidence), as the scanner compacts them."""
+        stronger one: higher severity, then higher confidence), as the scanner compacts them.
+        A learned rule, or one whose source cites no scanner id, keys on its own id, so a
+        learned hit never replaces or hides a shipped one (as in rules_core.score)."""
         new = _finding(rule, rel, index + 1, _excerpt(match.string, match.start(), match.end()))
-        key = (sid or rule.id, rel, index + 1, match.group(0))
+        own = rc.is_learned_id(rule.id) or not (sid and _SCANNER_ID_RE.fullmatch(sid))
+        key = (rule.id if own else sid, rel, index + 1, match.group(0))
         at = self._seen.get(key)
         if at is None:
             self._seen[key] = len(self.findings)

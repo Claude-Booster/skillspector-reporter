@@ -101,6 +101,15 @@ class DedupeTest(Base):
         res = reporter.check(sd.root, [anyk, code])
         self.assertEqual(self.ids(res), [("RB-001", "scripts/a.sh", 1)])
 
+    def test_learned_rule_never_merges_with_a_shipped_rule(self):
+        shipped = make_rule(rid="RB-001", tokens=("zebra",), applies_to=("code",), source="TM1" + SRC)
+        learned = make_rule(rid="LRN-1", tokens=("zebra",), applies_to=("code",), confidence=0.5, source="TM1" + SRC)
+        sd = self.skill()
+        sd.write("scripts/a.sh", "zebra here\n")
+        for order in ([shipped, learned], [learned, shipped]):
+            res = reporter.check(sd.root, order)
+            self.assertEqual(sorted(f.rule_id for f in res.findings), ["LRN-1", "RB-001"])
+
     def test_different_matched_text_or_scanner_id_stays_separate(self):
         short = make_rule(rid="RB-001", tokens=("zebra",), applies_to=("code",), source="TM1" + SRC)
         longer = make_rule(rid="RB-003", tokens=("zebra here",), applies_to=("code",), source="TM1" + SRC)
@@ -218,6 +227,16 @@ class YamlCommentTest(unittest.TestCase):
     def test_hash_inside_quotes_or_words_is_kept(self):
         self.assertEqual(reporter._yaml_value("'a # b'", []), "a # b")
         self.assertEqual(reporter._yaml_value("issue#4", []), "issue#4")
+
+    def test_quote_escapes_do_not_end_the_quote(self):
+        self.assertEqual(reporter._yaml_value("'it''s # x'", []), "it''s # x")
+        self.assertEqual(reporter._yaml_value('"a \\" # b"', []), 'a \\" # b')
+
+    def test_quoted_value_over_several_lines_keeps_its_hash(self):
+        value = reporter._yaml_value('"Summarize the notes', ["  for issue #12 # and more\""])
+        self.assertIn("Summarize the notes for issue #12 # and more", value)
+        # a plain (unquoted) continuation line still drops its comment
+        self.assertEqual(reporter._yaml_value("Summarize", ["  the notes # x"]), "Summarize the notes")
 
 
 @unittest.skipIf(os.name == "nt", "execute bits are a POSIX file mode")

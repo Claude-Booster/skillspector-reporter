@@ -65,6 +65,11 @@ _TAG_LINK_RE = re.compile(r"/releases/tag/v?(" + _VERSION_CORE + r")(?![\w+-])(?
 _VERSION_RE = re.compile(r"v?(" + _VERSION_CORE + r")")
 
 
+def is_learned_id(rule_id: str) -> bool:
+    """True for a learned rule id (LRN-n)."""
+    return bool(_LEARNED_ID_RE.fullmatch(rule_id))
+
+
 class RulesError(Exception):
     """A rules file is missing, unreadable, malformed or invalid."""
 
@@ -1033,7 +1038,7 @@ def score(findings: list[Finding], excluded_executable: bool = False,
             raise ValueError("confidence is not a number")
         if f.confidence <= 0.0:
             continue
-        own = bool(_LEARNED_ID_RE.fullmatch(f.rule_id))
+        own = is_learned_id(f.rule_id)
         groups.setdefault(f.rule_id if own else key.get(f.rule_id) or f.rule_id, []).append(f)
     total = 0.0
     for hits in groups.values():
