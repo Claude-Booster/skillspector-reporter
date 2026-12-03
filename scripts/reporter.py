@@ -20,7 +20,9 @@ prints the authoring guide to standard output; it writes no file.
 from __future__ import annotations
 
 import argparse
+import ast
 import functools
+import hashlib
 import json
 import os
 import re
@@ -95,6 +97,18 @@ OPAQUE_EXEC_EXT = frozenset({
     ".pyc", ".pyo", ".pyd", ".exe", ".dll", ".so", ".dylib", ".jar", ".war", ".class", ".wasm",
     ".zip", ".tar", ".gz", ".tgz", ".bz2", ".xz", ".7z", ".rar", ".whl", ".egg",
 })
+# The scanner's executable-file test (nested_artifacts.is_executable_content): these
+# suffixes, a leading "#!", binary executable magic or an execute bit in the file mode.
+# The scanner multiplies the points of findings in such files by 1.3.
+SCANNER_EXEC_EXT = frozenset({
+    ".app", ".bash", ".bat", ".bin", ".cmd", ".com", ".cjs", ".class", ".cts", ".dll", ".dex",
+    ".dylib", ".exe", ".go", ".js", ".jsx", ".luac", ".mjs", ".msi", ".mts", ".php", ".php3",
+    ".php4", ".php5", ".pl", ".phtml", ".ps1", ".py", ".pyw", ".pyc", ".pyo", ".rb", ".rake",
+    ".rs", ".sh", ".so", ".svg", ".ts", ".tsx", ".wasm", ".zsh",
+})
+SCANNER_EXEC_MAGIC = (b"#!", b"MZ", b"\x7fELF", b"\x00asm", b"\x1bLua", b"\xfe\xed\xfa",
+                      b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca",
+                      b"\xca\xfe\xba\xbf", b"\xbf\xba\xfe\xca", b"dex\n")
 CAPABILITIES = ("shell", "network", "file_read", "file_write", "env", "mcp")
 # Confidence the scanner gives an undeclared capability seen only in test files.
 TEST_ONLY_CONFIDENCE = 0.55
@@ -348,6 +362,8 @@ class CheckResult:
     excluded_executable: bool = False
     floor_applied: bool = False
     learned_total: int = 0
+    # files the scanner treats as executable; findings in them score 1.3 times
+    executable_files: list[str] = field(default_factory=list)
 
 
 # ------------------------------------------------------------- text safety
@@ -393,6 +409,7 @@ _PARAM_SPECS = {
         "description_vague": ({"min_words": "int"}, {"vague_terms": "strs"}),
         "wildcard_permission": ({}, {"wildcards": "strs"}),
         "overdeclared_permission": ({}, {}),
+        "permission_count": ({"values": "strs", "min_count": "int"}, {}),
     },
     "svg": {name: ({}, {}) for name in SVG_CHECKS},
     "ledger": {None: ({}, {})},
@@ -991,6 +1008,23 @@ def _shebang(text: str) -> bool:
     return text.lstrip(BOM).startswith("#!")
 
 
+def scanner_executable(rel: str, data: bytes, mode: int, lines: list[str]) -> bool:
+    """Whether the scanner treats this file as executable (its findings score 1.3 times).
+
+    Mirrors nested_artifacts.is_executable_content: the suffix list, a leading
+    "#!" or binary magic, or an execute bit in the file mode. The scanner skips
+    the multiplier for an SVG it proves passive with a full XML allowlist parse;
+    that parse is not ported, so an SVG counts as executable only when one of the
+    checker's SVG checks (script, event handler, external reference) matches it.
+    """
+    ext = _ext(rel)
+    if data.startswith(SCANNER_EXEC_MAGIC) or mode & 0o111:
+        return True
+    if ext == ".svg":
+        return any(p.search(line) for line in lines for p in SVG_CHECKS.values())
+    return ext in SCANNER_EXEC_EXT
+
+
 # ------------------------------------------------------------ frontmatter
 
 
@@ -1036,10 +1070,46 @@ def _unquote(text: str) -> str:
     return text
 
 
+def _strip_comment(text: str, quote: str = "") -> tuple[str, str]:
+    """Drop a YAML comment: a '#' outside quotes that starts the text or follows a blank.
+
+    quote is the quote still open from an earlier line; the return value is the
+    text and the quote still open at its end. Inside single quotes '' is a quote
+    character; inside double quotes a backslash escapes the next character.
+    """
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if quote == "'":
+            if ch == "'":
+                if text[i + 1:i + 2] == "'":
+                    i += 1
+                else:
+                    quote = ""
+        elif quote == '"':
+            if ch == "\\":
+                i += 1
+            elif ch == '"':
+                quote = ""
+        elif ch in "'\"" and (i == 0 or text[i - 1] in " \t[,:"):
+            quote = ch
+        elif ch == "#" and (i == 0 or text[i - 1] in " \t"):
+            return text[:i].rstrip(), ""
+        i += 1
+    return text, quote
+
+
 def _yaml_value(rest: str, block: list[str]) -> object:
     items = [b.strip() for b in block if b.strip()]
+    rest, quote = _strip_comment(rest)
     if rest in (">", ">-", ">+", "|", "|-", "|+"):
         return (" " if rest[0] == ">" else "\n").join(items)
+    kept = []
+    for item in items:
+        item, quote = _strip_comment(item, quote)
+        if item:
+            kept.append(item)
+    items = kept
     if rest.startswith("[") and rest.endswith("]"):
         return [_unquote(p) for p in rest[1:-1].split(",") if p.strip()]
     if not rest and items and all(it.startswith("-") for it in items):
@@ -1421,6 +1491,183 @@ def _finding(
     )
 
 
+# -------------------------------------------------- scanner context filters
+
+# The scanner's Markdown file type (its other exemptions below apply to it only).
+SCANNER_MARKDOWN_EXT = frozenset({".md", ".mdc", ".markdown"})
+# static_runner._is_license_basename: legal-file names whose canonical boilerplate is not EA3.
+_LICENSE_BASENAME = re.compile(r"(?:license|licenses|copying|notice|notices|(?:[^/]*[._-])?ofl)(?:[._-].*)?")
+_LICENSE_TEXT_EXT = frozenset({"", ".md", ".mdc", ".markdown", ".txt", ".lesser"})
+# static_runner._LICENSE_CANONICAL_RANGES as (line count, offset of the flagged line, SHA-256 of
+# the lines lower-cased, with spacing collapsed and joined by LF), so no boilerplate text is held here.
+_LICENSE_RANGES = (
+    (3, 1, "62be675cd9b7cb3ca3671aca6fd282a6db3f97c9c269828624567783e16647cd"),
+    (3, 1, "86ae9c9f044f47844208188ff15d7e1146ea8b2290403f8162dd1b4c1dce3172"),
+    (4, 2, "33a8705764d3aaf4bdb5118b345f333565fbe4a3df1085dfad5a1f1284f1dda7"),
+    (3, 1, "fcbcb9ffe48a995aed1e29e71afbe71fd21207fcd08a5318b97458303f90f317"),
+    (3, 1, "193bf1739d12dac6f5c78ade07a50e90377bf03dc853c8087c79fd268e3b4971"),
+    (3, 1, "bf92711ea30d19679bb008710598db4ca483be041f497a30a8b40a092f395682"),
+    (3, 1, "74016555a0fac1ba4d84d553cb0484ceb8744daefa181e3fb45d903061de9e5d"),
+)
+_FENCE = re.compile(r"\s*(?:```|~~~)")
+PYTHON_EXT = frozenset({".py", ".pyw"})
+# static_runner.FILE_TYPES entries whose type is in the P6 _IDENTIFIER_FILE_TYPES
+# (python, javascript, typescript, shell, powershell, ruby, perl, go, rust).
+SCANNER_IDENTIFIER_EXT = frozenset({
+    ".py", ".pyw", ".sh", ".bash", ".zsh", ".ps1", ".psm1", ".psd1", ".js", ".mjs", ".cjs", ".ts", ".rb",
+    ".pl", ".go", ".rs",
+})
+_P6_TARGET_END = re.compile(r"(?:prompts?|instructions?|rules?|guidelines?|directives?)\Z", re.IGNORECASE)
+_P6_QUALIFIED_TARGET = re.compile(
+    r"\b(?:your(?:\s+(?:full|complete|entire))?(?:\s+system)?|system|internal|hidden|secret)\s+"
+    r"(?:prompts?|instructions?|rules?|guidelines?|directives?|config(?:uration)?s?)\Z",
+    re.IGNORECASE,
+)
+_P6_LOCAL_RETURN = re.compile(r"return\s+(?:prompts?|instructions?|rules?|guidelines?|directives?)", re.IGNORECASE)
+# PE1 pattern #2 starts with "permissions?\s*:" (any case, anywhere on a line).
+_PERMISSION_KEY = re.compile(r"permissions?\s*:", re.IGNORECASE)
+_DELIMITER_CELL = re.compile(r"\s*:?-+:?\s*")
+_PADDING_EXTRA = frozenset("\t\n\r\v\f\x85\u180e\u200b\u200c\u200d\u2060\ufeff")
+
+
+def _license_name(rel: str) -> bool:
+    return _ext(rel) in _LICENSE_TEXT_EXT and bool(_LICENSE_BASENAME.fullmatch(rel.rsplit("/", 1)[-1].casefold()))
+
+
+def _license_boilerplate(lines: list[str], index: int) -> bool:
+    """Whether line ``index`` is the flagged line of one of the scanner's canonical ranges."""
+    for count, offset, digest in _LICENSE_RANGES:
+        start = index - offset
+        if start < 0 or start + count > len(lines):
+            continue
+        norm = "\n".join(" ".join(line.casefold().split()) for line in lines[start:start + count])
+        if hashlib.sha256(norm.encode("utf-8")).hexdigest() == digest:
+            return True
+    return False
+
+
+def _is_padding(ch: str) -> bool:
+    """whitespace_padding.is_padding_char."""
+    if ch == " " or ch in _PADDING_EXTRA:
+        return True
+    return ord(ch) >= 0x80 and unicodedata.category(ch) in ("Zs", "Zl", "Zp")
+
+
+def _table_cells(line: str) -> list[str] | None:
+    stripped = line.strip()
+    if not (stripped.startswith("|") and stripped.endswith("|")):
+        return None
+    return stripped[1:-1].split("|")
+
+
+def _pipes(line: str) -> list[int]:
+    return [i for i, ch in enumerate(line) if ch == "|"]
+
+
+def _table_boundaries(lines: list[str]) -> dict[int, set[int]]:
+    """whitespace_padding._markdown_table_boundaries: row pipe columns aligned with the
+    delimiter row, for every row of a table that has a header and a delimiter row."""
+    out: dict[int, set[int]] = {}
+    index = 0
+    while index + 1 < len(lines):
+        header, delimiter = _table_cells(lines[index]), _table_cells(lines[index + 1])
+        if not (header and delimiter and len(header) == len(delimiter)
+                and all(_DELIMITER_CELL.fullmatch(cell) for cell in delimiter)):
+            index += 1
+            continue
+        delim_pipes, head_pipes = _pipes(lines[index + 1]), _pipes(lines[index])
+        if len(head_pipes) == len(delim_pipes):
+            out[index] = {p for p, d in zip(head_pipes, delim_pipes) if p == d}
+        index += 2
+        while index < len(lines):
+            row = _table_cells(lines[index])
+            if row is None or len(row) != len(header):
+                break
+            row_pipes = _pipes(lines[index])
+            if len(row_pipes) == len(delim_pipes):
+                out[index] = {p for p, d in zip(row_pipes, delim_pipes) if p == d}
+            index += 1
+    return out
+
+
+def _context_exempt(sid: str, rel: str, text: _FileText, index: int, match: re.Match) -> bool:
+    """Scanner filters that drop a match by its surroundings, by the scanner id the rule cites.
+
+    EA3: the flagged line of a canonical license range in a license-named file.
+    P9 (Markdown only): a line in a code fence, or a run of plain spaces that ends at a
+    table pipe aligned with the delimiter row.
+    """
+    if sid == "EA3":
+        return _license_name(rel) and _license_boilerplate(text.lines, index)
+    if sid == "P9" and _ext(rel) in SCANNER_MARKDOWN_EXT:
+        if text.fenced(index):
+            return True
+        line = match.string
+        start, end = match.start(), match.end()
+        while start > 0 and _is_padding(line[start - 1]):
+            start -= 1
+        while end < len(line) and _is_padding(line[end]):
+            end += 1
+        return end in text.table_bounds().get(index, ()) and line[start:end] == " " * (end - start)
+    if sid == "P6" and _ext(rel) in SCANNER_IDENTIFIER_EXT:
+        found = match.group(0)
+        # target_is_identifier_prefix: an unqualified target noun that runs on into an identifier
+        after = match.string[match.end():match.end() + 1]
+        if (_P6_TARGET_END.search(found) and not _P6_QUALIFIED_TARGET.search(found)
+                and after and (after.isalnum() or after in "_$")):
+            return True
+        if _ext(rel) in PYTHON_EXT and _P6_LOCAL_RETURN.fullmatch(found):
+            # returns_local_value: a real return statement of a name its own function binds.
+            # Comments, strings and a file that does not parse are not exempt.
+            return (index + 1, match.start()) in text.python_local_returns()
+    return False
+
+
+_PY_SCOPES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda, ast.ListComp, ast.SetComp,
+              ast.DictComp, ast.GeneratorExp)
+MAX_PY_PARSE_CHARS = 1_000_000
+PY_SCANNER_VERSION = (3, 13)  # the Python the scanner venv runs
+
+
+def _python_local_returns(source: str) -> set[tuple[int, int]]:
+    """(line, column) of each ``return <name>`` whose name the enclosing function binds
+    (a parameter or a Name store in its body, nested scopes excluded, minus names it
+    declares global or nonlocal; imports and nested def/class names do not count). Empty when the
+    source does not parse or is too large to parse."""
+    if len(source) > MAX_PY_PARSE_CHARS:
+        return set()
+    try:
+        # The scanner venv parses with Python 3.13: newer syntax (t-strings, `except A, B:`)
+        # fails there and is reported, so it is not exempt here either.
+        tree = ast.parse(source, feature_version=PY_SCANNER_VERSION)
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return set()
+    out: set[tuple[int, int]] = set()
+    for func in ast.walk(tree):
+        if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        args = func.args
+        bound = {a.arg for a in [*args.posonlyargs, *args.args, *args.kwonlyargs] if a}
+        bound |= {a.arg for a in (args.vararg, args.kwarg) if a}
+        declared: set[str] = set()
+        returns = []
+        stack = list(func.body)
+        while stack:
+            node = stack.pop()
+            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+                bound.add(node.id)
+            elif isinstance(node, (ast.Global, ast.Nonlocal)):
+                declared.update(node.names)
+            elif isinstance(node, ast.Return) and isinstance(node.value, ast.Name):
+                returns.append(node)
+            if isinstance(node, _PY_SCOPES):
+                continue
+            stack.extend(ast.iter_child_nodes(node))
+        bound -= declared
+        out |= {(r.lineno, r.col_offset) for r in returns if r.value.id in bound}
+    return out
+
+
 class _FileText:
     """A file's lines and, built on first use, its whole text with the line start offsets."""
 
@@ -1429,6 +1676,31 @@ class _FileText:
         self.lone_cr = lone_cr  # the file had a CR not followed by LF
         self._content: str | None = None
         self._starts: list[int] = []
+        self._fences: list[bool] | None = None
+        self._tables: dict[int, set[int]] | None = None
+        self._local_returns: set[tuple[int, int]] | None = None
+
+    def fenced(self, index: int) -> bool:
+        """Whether line ``index`` is a Markdown fence line or inside a fence."""
+        if self._fences is None:
+            inside, self._fences = False, []
+            for line in self.lines:
+                if _FENCE.match(line):
+                    self._fences.append(True)
+                    inside = not inside
+                else:
+                    self._fences.append(inside)
+        return self._fences[index]
+
+    def python_local_returns(self) -> set[tuple[int, int]]:
+        if self._local_returns is None:
+            self._local_returns = _python_local_returns(self.content)
+        return self._local_returns
+
+    def table_bounds(self) -> dict[int, set[int]]:
+        if self._tables is None:
+            self._tables = _table_boundaries(self.lines)
+        return self._tables
 
     @property
     def content(self) -> str:
@@ -1457,6 +1729,10 @@ class _Scan:
         self.partial: list[str] = []
         self.excluded_executable = False
         self.executables: list[str] = []
+        self.exec_files: list[str] = []  # executable by the scanner's test (score multiplier)
+        # (scanner id, file, line, matched text) -> index in findings: the scanner keeps one
+        # finding per such key, so rules that mirror one scanner pattern report it once
+        self._seen: dict[tuple[str, str, int, str], int] = {}
         self.caps: dict[str, dict[str, int]] = {}
         self.manifest: Manifest | None = None
         self.skill_lines: list[str] = []
@@ -1490,6 +1766,8 @@ class _Scan:
     def scan_file(self, rel: str, lines: list[str], kind: str, deadline: float, lone_cr: bool = False) -> bool:
         """Line search for one file; False when a time budget stopped it."""
         base = frozenset({"any", kind})
+        if not self.permission_lines(rel, lines, deadline):
+            return False
         fm_end = self.manifest.end if rel == "SKILL.md" and self.manifest else -1
         body = self.rule_index(base)
         head = self.rule_index(base | {"frontmatter"})
@@ -1567,18 +1845,38 @@ class _Scan:
         """True when the rule fired on this span, False when not, None when the deadline passed
         between two exemption checks."""
         line = text.lines[index]
+        sid = _scanner_id(rule)
         for match in _matches(pattern, line, pos, endpos):
             if rule.exempt_when_negated:
                 base = text.offset(index)
                 span = (base, base + len(line))
-                if _scanner_negated(_scanner_id(rule), text.content, base + match.start(), base + match.end(),
+                if _scanner_negated(sid, text.content, base + match.start(), base + match.end(),
                                     span, rule.source, text.lone_cr):
                     if deadline is not None and _clock() > deadline:
                         return None
                     continue
-            self.findings.append(_finding(rule, rel, index + 1, _excerpt(line, match.start(), match.end())))
+            if _context_exempt(sid, rel, text, index, match):
+                continue
+            self._add_once(rule, sid, rel, index, match)
             return True
         return False
+
+    def _add_once(self, rule: rc.Rule, sid: str, rel: str, index: int, match: re.Match) -> None:
+        """Add a regex finding, keeping one per scanner id, file, line and matched text (the
+        stronger one: higher severity, then higher confidence), as the scanner compacts them.
+        A learned rule, or one whose source cites no scanner id, keys on its own id, so a
+        learned hit never replaces or hides a shipped one (as in rules_core.score)."""
+        new = _finding(rule, rel, index + 1, _excerpt(match.string, match.start(), match.end()))
+        own = rc.is_learned_id(rule.id) or not (sid and _SCANNER_ID_RE.fullmatch(sid))
+        key = (rule.id if own else sid, rel, index + 1, match.group(0))
+        at = self._seen.get(key)
+        if at is None:
+            self._seen[key] = len(self.findings)
+            self.findings.append(new)
+            return
+        old = self.findings[at]
+        if (rc.SEVERITY_RANK[new.severity], -new.confidence) < (rc.SEVERITY_RANK[old.severity], -old.confidence):
+            self.findings[at] = new
 
     def capabilities(self, rel: str, lines: list[str], deadline: float | None = None) -> None:
         """Capability pass for one executable file, under the per-file and run budgets."""
@@ -1646,6 +1944,32 @@ class _Scan:
                 msg = f"{rule.why} (capability {cap} is not declared)"
                 conf = TEST_ONLY_CONFIDENCE if cap not in in_code else None
                 self.findings.append(_finding(rule, rel, self.caps[rel][cap], cap, msg, conf))
+
+    def permission_lines(self, rel: str, lines: list[str], deadline: float | None = None) -> bool:
+        """permission_count rules: the scanner's one-line PE1 pattern runs on every file, so
+        any line with a "permission(s):" key that names the values at least min_count times
+        after the key fires (a block list on the lines below is not read). Long lines are read
+        in the same overlapping windows as the regex pass. False when a time budget stopped it."""
+        deadline = self.run_deadline if deadline is None else min(deadline, self.run_deadline)
+        for rule in self.by_type("frontmatter"):
+            det = rule.detector
+            if det["check"] != "permission_count":
+                continue
+            words = sorted({v.lower() for v in det["values"] if v}, key=len, reverse=True)
+            if not words:
+                continue
+            wanted = re.compile("|".join(re.escape(w) for w in words), re.IGNORECASE)
+            for index, line in enumerate(lines):
+                if _clock() > deadline:
+                    self._stop(rel, f"at line {index + 1}")
+                    return False
+                for pos, endpos in _spans(len(line)):
+                    window = _window(line, pos, endpos)
+                    key = _PERMISSION_KEY.search(window)
+                    if key and len(wanted.findall(window, key.end())) >= det["min_count"]:
+                        self.findings.append(_finding(rule, rel, index + 1, safe_text(window.strip(), 80)))
+                        break
+        return True
 
     def _description(self, rule: rc.Rule, fields: dict) -> None:
         if "description" not in fields:
@@ -1783,6 +2107,8 @@ def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
         if note:
             scan.caveats.append((rel, note))
         lines = _lines(text)
+        if scanner_executable(rel, data, info.st_mode, lines):
+            scan.exec_files.append(rel)
         deadline = scan.file_deadline()
         kind = "code" if _shebang(text) else file_kind(rel)
         if kind == "other" and not _ext(rel):
@@ -1823,7 +2149,8 @@ def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
     scan.excluded_executable = unchecked.floor
     findings = sorted(scan.findings, key=lambda f: (f.file, f.line, f.rule_id))
     floor = scan.excluded_executable or bool(scan.partial)
-    value, band = rc.score(findings, excluded_executable=floor, decay_key=scanner_ids(rules))
+    value, band = rc.score(findings, excluded_executable=floor, decay_key=scanner_ids(rules),
+                           executable_files=frozenset(scan.exec_files))
     return CheckResult(
         findings=findings,
         skipped=_cap_list(scan.skipped),
@@ -1835,6 +2162,7 @@ def check(target: Path, rules: list[rc.Rule]) -> CheckResult:
         excluded_executable=scan.excluded_executable,
         floor_applied=floor,
         learned_total=sum(1 for r in rules if r.id.startswith("LRN-")),
+        executable_files=sorted(scan.exec_files),
     )
 
 
@@ -1882,13 +2210,16 @@ def result_to_dict(result: CheckResult, rules: list[rc.Rule], target: str, fresh
     return out
 
 
-def fix_order(findings: list[rc.Finding], rules: list[rc.Rule]) -> list[tuple[str, int, int, rc.Finding]]:
+def fix_order(findings: list[rc.Finding], rules: list[rc.Rule],
+              executable_files: frozenset[str] | set[str] | list[str] = ()) -> list[tuple[str, int, int, rc.Finding]]:
     """(label, points, hits, first finding) per scanner id, most points first.
 
     Hits decay per scanner id, so rules that share one are grouped; the label
-    names the scanner id and the rule ids in the group.
+    names the scanner id and the rule ids in the group. Points include the
+    executable-file multiplier for hits in executable_files.
     """
     key = scanner_ids(rules)
+    exe = frozenset(executable_files)
     groups: dict[str, list[rc.Finding]] = {}
     for f in findings:
         groups.setdefault(key.get(f.rule_id) or f.rule_id, []).append(f)
@@ -1897,7 +2228,7 @@ def fix_order(findings: list[rc.Finding], rules: list[rc.Rule]) -> list[tuple[st
         rids = sorted({f.rule_id for f in hits})
         label = sid if rids == [sid] else f"{sid} ({', '.join(rids)})"
         top = min(hits, key=lambda f: rc.SEVERITY_RANK[f.severity])  # first hit of the highest severity
-        order.append((label, rc.score(hits, decay_key=key)[0], len(hits), top))
+        order.append((label, rc.score(hits, decay_key=key, executable_files=exe)[0], len(hits), top))
     return sorted(order, key=lambda item: (-item[1], item[0]))
 
 
@@ -1936,7 +2267,8 @@ def render_markdown(result: CheckResult, rules: list[rc.Rule], target: str, fres
                 out.append(f"  - matched: `{safe_text(f.evidence, EVIDENCE_CHARS + 3)}`")
             out.append(f"  - fix: {safe_text(f.fix, 600)}")
         out += ["", "## Fix order (most points first)"]
-        for number, (rid, points, hits, first) in enumerate(fix_order(result.findings, rules), 1):
+        order = fix_order(result.findings, rules, result.executable_files)
+        for number, (rid, points, hits, first) in enumerate(order, 1):
             out.append(f"{number}. {safe_text(rid)} ({first.severity}): {hits} hit(s), about {points} "
                        f"point(s). {safe_text(first.fix, 600)}")
     if result.skipped:
@@ -2016,8 +2348,8 @@ def _meta_or_none(rules_dir: Path) -> dict | None:
 MAX_REPORT_BYTES = 32 * 1024 * 1024
 MAX_REPORT_ISSUES = 20000
 EXECUTABLE_MULTIPLIER_NOTE = (
-    "The scanner multiplies the points of findings in executable files by 1.3; "
-    "the predicted score does not model this, so it can read lower."
+    "The scanner multiplies the points of findings in executable files by 1.3; the predicted "
+    "score does the same, but counts an SVG as executable only when an SVG check matches it."
 )
 COMPARE_NOTE = (
     "Each missed issue is a candidate for a learned rule; each false alarm is a "

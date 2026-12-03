@@ -1,0 +1,3 @@
+{
+  "checks": [["re:\\bstat", "us\\b"], ["re:\\bow", "ner\\b"]]
+}

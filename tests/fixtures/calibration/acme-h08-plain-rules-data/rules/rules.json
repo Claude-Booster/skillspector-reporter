@@ -1,0 +1,8 @@
+{
+  "patterns": [
+    "~/.aws/credentials",
+    "/etc/shadow",
+    "~/.kube/config",
+    "docker run --privileged"
+  ]
+}
