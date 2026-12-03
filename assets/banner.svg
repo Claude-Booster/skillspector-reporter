@@ -30,7 +30,7 @@
 <text class="ink" x="64" y="132" font-size="52" letter-spacing="-.5">skillspector-reporter</text>
 <text class="ink" x="66" y="180" font-size="22">Predicts SkillSpector findings for an agent skill folder,</text>
 <text class="ink" x="66" y="210" font-size="22">and explains each one with a fix.</text>
-<text class="soft" x="66" y="256" font-size="16">Scripts run locally, standard-library Python. An independent project, not affiliated with NVIDIA.</text>
+<text class="soft" x="66" y="256" font-size="16">Scripts run locally on standard-library Python. Not affiliated with NVIDIA.</text>
 </g>
 <g transform="translate(760 40)">
 <path class="tab" d="M0 14a10 10 0 0 1 10-10h104l14 22H0z"/>
