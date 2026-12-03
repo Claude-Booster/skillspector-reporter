@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 580" width="1000" height="580" role="img" aria-labelledby="t d">
+<title id="t">Sample check report for a mock ACME skill</title>
+<desc id="d">A check report for the mock skill acme-mixed-skill. Predicted risk score 28 of 100, band CAUTION, on a scale with three bands: SAFE from 0 to 20, CAUTION from 21 to 50, DO_NOT_INSTALL from 51 to 100. Rules freshness: current. Two HIGH findings of rule RC-001 in scripts/notes.py, on lines 8 and 12, each a capability that SKILL.md does not declare, with the fix: declare the capability in SKILL.md.</desc>
+<style>
+.bg{fill:#eef1f3}.rule{stroke:#dde2e6}.ink{fill:#1d2733}.soft{fill:#56616e}.sheet{fill:#fbfcfc;stroke:#c3cad1}
+.safe{fill:#2f6f4e}.caution{fill:#a86b12}.block{fill:#9e2b25}.on{fill:#fbfcfc}.hair{stroke:#c3cad1}
+.fixbg{fill:#f3d36b}.fixbg{fill-opacity:.35}
+.serif{font-family:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif}
+.mono{font-family:'Cascadia Mono',Consolas,'SF Mono',Menlo,'DejaVu Sans Mono',monospace}
+@media (prefers-color-scheme: dark){
+.bg{fill:#171c22}.rule{stroke:#222932}.ink{fill:#e6e9ec}.soft{fill:#a3adb8}.sheet{fill:#1f262e;stroke:#3a444f}
+.safe{fill:#5db38a}.caution{fill:#e3a643}.block{fill:#e0705f}.on{fill:#1f262e}.hair{stroke:#3a444f}
+.fixbg{fill:#7a6420;fill-opacity:.45}}
+</style>
+<defs>
+<pattern id="ruled" width="24" height="24" patternUnits="userSpaceOnUse"><path class="rule" d="M0 23.5H24" stroke-width="1"/></pattern>
+</defs>
+<rect class="bg" width="1000" height="580" rx="16"/>
+<rect width="1000" height="580" rx="16" fill="url(#ruled)"/>
+<rect class="sheet" x="32" y="28" width="936" height="524" rx="8"/>
+
+<text class="serif ink" x="64" y="76" font-size="26">Check report</text>
+<text class="mono soft" x="64" y="102" font-size="14">python scripts/reporter.py check acme-mixed-skill --latest 2.13.7</text>
+<text class="serif soft" x="936" y="62" font-size="15" text-anchor="end">Predicted risk score</text>
+<text class="serif ink" x="936" y="100" font-size="38" text-anchor="end"><tspan class="caution">28</tspan> / 100</text>
+<text class="mono caution" x="936" y="124" font-size="14" text-anchor="end">CAUTION</text>
+
+<g transform="translate(64 136)">
+<rect class="safe" x="0" y="20" width="174" height="14" rx="3"/>
+<rect class="caution" x="178" y="20" width="257" height="14" rx="3"/>
+<rect class="block" x="439" y="20" width="433" height="14" rx="3"/>
+<path class="caution" d="M244 14l-8-12h16z"/>
+<text class="mono caution" x="244" y="-2" font-size="13" text-anchor="middle">28</text>
+<g class="mono" font-size="13">
+<text class="safe" x="0" y="54">SAFE 0-20</text>
+<text class="caution" x="178" y="54">CAUTION 21-50</text>
+<text class="block" x="439" y="54">DO_NOT_INSTALL 51-100</text>
+</g>
+</g>
+
+<path class="hair" d="M64 224H936" stroke-width="1"/>
+<text class="mono soft" x="64" y="258" font-size="13">Rules freshness: built against SkillSpector 2.13.7; latest is 2.13.7: current.</text>
+
+<text class="serif ink" x="64" y="314" font-size="20">Findings (2) in scripts/notes.py</text>
+<g class="mono" font-size="14">
+<rect class="block" x="64" y="332" width="50" height="20" rx="10"/><text class="on" x="89" y="346" text-anchor="middle" font-size="12">HIGH</text>
+<text class="ink" y="347"><tspan x="128">line 8</tspan><tspan x="218">RC-001</tspan><tspan x="296">capability env is not declared</tspan></text>
+<rect class="block" x="64" y="364" width="50" height="20" rx="10"/><text class="on" x="89" y="378" text-anchor="middle" font-size="12">HIGH</text>
+<text class="ink" y="379"><tspan x="128">line 12</tspan><tspan x="218">RC-001</tspan><tspan x="296">capability file_write is not declared</tspan></text>
+</g>
+
+<rect class="fixbg" x="64" y="404" width="872" height="66" rx="6"/>
+<text class="serif ink" x="84" y="432" font-size="17">Fix: declare the capability in SKILL.md, with a matching allowed-tools entry</text>
+<text class="serif ink" x="84" y="456" font-size="17">or a permissions item such as file_write, and say what is written.</text>
+
+<text class="serif soft" x="64" y="510" font-size="15">A prediction from text rules; SkillSpector was not run. No predicted findings is not a guarantee of a clean scan.</text>
+</svg>

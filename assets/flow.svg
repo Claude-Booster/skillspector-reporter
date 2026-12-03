@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" width="1200" height="500" role="img" aria-labelledby="t d">
+<title id="t">How skillspector-reporter works</title>
+<desc id="d">A route map. Main line, run on every check: 1 Skill folder, 2 Checker (scripts/reporter.py with the rules files), 3 Findings and fixes with a score and band, 4 Semantic review by Claude with references/semantic-rubric.md. A session-start refresh feeds the latest SkillSpector version into the checker. Dashed branch, when a real report exists: 5 Compare with a real SkillSpector JSON report, 6 Learn a rule with scripts/learn_rules.py add, which returns to the checker's rules.</desc>
+<style>
+.bg{fill:#eef1f3}.dot{fill:#d6dce1}.ink{fill:#1d2733}.soft{fill:#56616e}
+.main{stroke:#2c4a6e}.branch{stroke:#a86b12}.feed{stroke:#56616e}
+.stop{fill:#fbfcfc}.num{fill:#1d2733}
+.serif{font-family:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif}
+.mono{font-family:'Cascadia Mono',Consolas,'SF Mono',Menlo,'DejaVu Sans Mono',monospace}
+@media (prefers-color-scheme: dark){
+.bg{fill:#171c22}.dot{fill:#262e37}.ink{fill:#e6e9ec}.soft{fill:#a3adb8}
+.main{stroke:#8fb3da}.branch{stroke:#e3a643}.feed{stroke:#a3adb8}
+.stop{fill:#1f262e}.num{fill:#e6e9ec}}
+</style>
+<defs>
+<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle class="dot" cx="10" cy="10" r="1"/></pattern>
+</defs>
+<rect class="bg" width="1200" height="500" rx="16"/>
+<rect width="1200" height="500" rx="16" fill="url(#grid)"/>
+
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path class="feed" d="M420 78V156" stroke-width="2.5" stroke-dasharray="2 6"/>
+<path class="main" d="M120 170H1020" stroke-width="8"/>
+<path class="branch" d="M1020 170H1090a30 30 0 0 1 30 30V350a30 30 0 0 1-30 30H330a30 30 0 0 1-30-30V200a30 30 0 0 1 30-30H420" stroke-width="6" stroke-dasharray="14 9"/>
+</g>
+
+<g class="serif ink" font-size="15">
+<text class="soft" x="420" y="48" text-anchor="middle">Session-start refresh: read the official release notes,</text>
+<text class="soft" x="420" y="68" text-anchor="middle">pass the latest version as --latest</text>
+</g>
+
+<g stroke-width="4">
+<circle class="stop main" cx="120" cy="170" r="17"/>
+<circle class="stop main" cx="420" cy="170" r="17"/>
+<circle class="stop main" cx="720" cy="170" r="17"/>
+<circle class="stop main" cx="1020" cy="170" r="17"/>
+<circle class="stop branch" cx="860" cy="380" r="15"/>
+<circle class="stop branch" cx="560" cy="380" r="15"/>
+</g>
+<g class="mono num" font-size="14" text-anchor="middle">
+<text x="120" y="175">1</text><text x="420" y="175">2</text><text x="720" y="175">3</text><text x="1020" y="175">4</text>
+<text x="860" y="385">5</text><text x="560" y="385">6</text>
+</g>
+
+<g text-anchor="middle">
+<text class="serif ink" x="120" y="222" font-size="21">Skill folder</text>
+<text class="mono soft" x="120" y="246" font-size="13">SKILL.md, scripts,</text>
+<text class="mono soft" x="120" y="264" font-size="13">references, assets</text>
+
+<text class="serif ink" x="420" y="222" font-size="21">Checker</text>
+<text class="mono soft" x="420" y="246" font-size="13">scripts/reporter.py</text>
+<text class="mono soft" x="420" y="264" font-size="13">rules + learned rules</text>
+
+<text class="serif ink" x="720" y="222" font-size="21">Findings and fixes</text>
+<text class="mono soft" x="720" y="246" font-size="13">file, line, severity, fix</text>
+<text class="mono soft" x="720" y="264" font-size="13">score and band</text>
+
+<text class="serif ink" x="1020" y="222" font-size="21">Semantic review</text>
+<text class="mono soft" x="1020" y="246" font-size="13">Claude, with the</text>
+<text class="mono soft" x="1020" y="264" font-size="13">semantic rubric</text>
+
+<text class="serif ink" x="860" y="432" font-size="21">Compare</text>
+<text class="mono soft" x="860" y="456" font-size="13">with a real SkillSpector report:</text>
+<text class="mono soft" x="860" y="474" font-size="13">matched, missed, false alarms</text>
+
+<text class="serif ink" x="560" y="432" font-size="21">Learn a rule</text>
+<text class="mono soft" x="560" y="456" font-size="13">scripts/learn_rules.py add:</text>
+<text class="mono soft" x="560" y="474" font-size="13">validated, capped, reversible</text>
+</g>
+
+<g class="serif" font-size="15">
+<path class="main" d="M60 444H96" stroke-width="6" stroke-linecap="round"/>
+<text class="soft" x="108" y="449">every check</text>
+<path class="branch" d="M60 472H96" stroke-width="5" stroke-dasharray="12 7" stroke-linecap="round"/>
+<text class="soft" x="108" y="477">when you have a real report</text>
+</g>
+</svg>

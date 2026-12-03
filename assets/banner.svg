@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="t d">
+<title id="t">skillspector-reporter</title>
+<desc id="d">Banner. On the left, the name skillspector-reporter and the line: predicts SkillSpector findings for an agent skill folder and explains each one with a fix. On the right, a SKILL.md page with numbered lines; a scan passes down the page, two lines are marked as findings, and a stamp reads CAUTION 28.</desc>
+<style>
+.bg{fill:#eef1f3}.rule{stroke:#dde2e6}.ink{fill:#1d2733}.soft{fill:#56616e}
+.sheet{fill:#fbfcfc;stroke:#c3cad1}.tab{fill:#e2e7eb}.bar{fill:#bcc4cc}.gut{fill:#8b96a1}
+.mark{fill:#f3d36b}.tag{fill:#9e2b25}.tagt{fill:#fbfcfc}.stamp{fill:none;stroke:#a86b12}.stampt{fill:#a86b12}
+.beam{fill:#2c4a6e}
+.serif{font-family:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif}
+.mono{font-family:'Cascadia Mono',Consolas,'SF Mono',Menlo,'DejaVu Sans Mono',monospace}
+@media (prefers-color-scheme: dark){
+.bg{fill:#171c22}.rule{stroke:#222932}.ink{fill:#e6e9ec}.soft{fill:#a3adb8}
+.sheet{fill:#1f262e;stroke:#3a444f}.tab{fill:#29313a}.bar{fill:#46515d}.gut{fill:#75818d}
+.mark{fill:#7a6420}.tag{fill:#e0705f}.tagt{fill:#1f262e}.stamp{stroke:#e3a643}.stampt{fill:#e3a643}
+.beam{fill:#8fb3da}}
+.scan{opacity:0;animation:sweep 2.6s ease-in-out .4s 1 both}
+.hit1{animation:show .3s ease-out 1.3s 1 both}.hit2{animation:show .3s ease-out 2s 1 both}
+.land{transform:rotate(-6deg);transform-origin:1078px 282px;animation:land .45s cubic-bezier(.2,.9,.3,1.3) 2.9s 1 both}
+@keyframes sweep{0%{opacity:0;transform:translateY(0)}8%{opacity:1}92%{opacity:1}100%{opacity:0;transform:translateY(196px)}}
+@keyframes show{from{opacity:0}to{opacity:1}}
+@keyframes land{from{opacity:0;transform:scale(1.35) rotate(-9deg)}to{opacity:1;transform:scale(1) rotate(-6deg)}}
+@media (prefers-reduced-motion: reduce){.scan,.hit1,.hit2,.land{animation:none}}
+</style>
+<defs>
+<pattern id="ruled" width="24" height="24" patternUnits="userSpaceOnUse"><path class="rule" d="M0 23.5H24" stroke-width="1"/></pattern>
+</defs>
+<rect class="bg" width="1200" height="320" rx="16"/>
+<rect width="1200" height="320" rx="16" fill="url(#ruled)"/>
+<g class="serif">
+<text class="ink" x="64" y="132" font-size="52" letter-spacing="-.5">skillspector-reporter</text>
+<text class="ink" x="66" y="180" font-size="22">Predicts SkillSpector findings for an agent skill folder,</text>
+<text class="ink" x="66" y="210" font-size="22">and explains each one with a fix.</text>
+<text class="soft" x="66" y="256" font-size="16">Offline, standard-library Python. An independent project, not affiliated with NVIDIA.</text>
+</g>
+<g transform="translate(760 40)">
+<path class="tab" d="M0 14a10 10 0 0 1 10-10h104l14 22H0z"/>
+<text class="ink mono" x="14" y="20" font-size="13">SKILL.md</text>
+<rect class="sheet" x="0" y="24" width="360" height="226" rx="6"/>
+<g class="mono gut" font-size="12" text-anchor="end">
+<text x="26" y="52">1</text><text x="26" y="74">2</text><text x="26" y="96">3</text><text x="26" y="118">4</text><text x="26" y="140">5</text><text x="26" y="162">6</text><text x="26" y="184">7</text><text x="26" y="206">8</text><text x="26" y="228">9</text>
+</g>
+<g class="hit1"><path class="mark" d="M37 123l4-18h208l-4 18z"/></g>
+<g class="hit2"><path class="mark" d="M51 189l4-18h170l-4 18z"/></g>
+<g class="bar">
+<rect x="40" y="45" width="96" height="8" rx="4"/><rect x="40" y="67" width="232" height="8" rx="4"/><rect x="40" y="89" width="188" height="8" rx="4"/>
+<rect x="40" y="111" width="176" height="8" rx="4"/><rect x="40" y="133" width="250" height="8" rx="4"/><rect x="56" y="155" width="150" height="8" rx="4"/>
+<rect x="56" y="177" width="140" height="8" rx="4"/><rect x="40" y="199" width="214" height="8" rx="4"/><rect x="40" y="221" width="120" height="8" rx="4"/>
+</g>
+<g class="hit1"><rect class="tag" x="262" y="106" width="86" height="18" rx="9"/><text class="tagt mono" x="305" y="119" font-size="11" text-anchor="middle">HIGH RC-001</text></g>
+<g class="hit2"><rect class="tag" x="236" y="172" width="86" height="18" rx="9"/><text class="tagt mono" x="279" y="185" font-size="11" text-anchor="middle">HIGH RC-001</text></g>
+<rect class="scan beam" x="30" y="34" width="322" height="2" rx="1"/>
+</g>
+<g class="land">
+<rect class="stamp" x="1000" y="258" width="156" height="48" rx="6" stroke-width="2.5"/>
+<rect class="stamp" x="1005" y="263" width="146" height="38" rx="4" stroke-width="1"/>
+<text class="stampt serif" x="1078" y="290" font-size="19" text-anchor="middle" letter-spacing="1">CAUTION 28</text>
+</g>
+</svg>
