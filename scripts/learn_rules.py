@@ -343,10 +343,20 @@ def _as_rule(data: dict) -> rc.Rule:
     )
 
 
-def _pattern_key(detector: dict) -> tuple[str, bool] | None:
+_ESCAPE_OR_UPPER = re.compile(r"\\.|[A-Z]", re.DOTALL)
+
+
+def _pattern_key(detector: dict) -> str | None:
+    """Duplicate key: the pattern with letters folded, ignoring the ignore_case flag.
+
+    Patterns that differ only in letter case or in ignore_case count as
+    duplicates (over-matching a duplicate is the safe direction). Escapes keep
+    their case, since an upper-case class escape means the opposite class.
+    """
     if detector.get("type") != "regex":
         return None
-    return rc.build_pattern(detector["tokens"]), detector.get("ignore_case") is True
+    pattern = rc.build_pattern(detector["tokens"])
+    return _ESCAPE_OR_UPPER.sub(lambda m: m.group(0) if m.group(0)[0] == "\\" else m.group(0).lower(), pattern)
 
 
 def _normalise(text: str) -> str:

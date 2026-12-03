@@ -133,6 +133,20 @@ class AddTests(Base):
         self.assertTrue(lr.add(candidate(), self.rules).accepted)
         self.assertRejected(candidate(why="Other words for the same pattern."), "duplicate")
 
+    def test_duplicate_ignores_letter_case(self):
+        self.assertTrue(lr.add(candidate(), self.rules).accepted)
+        upper = {"type": "regex", "tokens": ["re:\\bZEBRA\\s+", "QUO", "KKA", "re:\\b"], "ignore_case": True}
+        self.assertRejected(candidate(detector=upper), "duplicate")
+        flipped = dict(candidate()["detector"], ignore_case=False)
+        self.assertRejected(candidate(detector=flipped), "duplicate")
+        self.assertRejected(candidate(detector=dict(upper, ignore_case=False)), "duplicate")
+
+    def test_duplicate_key_keeps_escapes(self):
+        self.assertTrue(lr.add(candidate(), self.rules).accepted)
+        # an upper-case escape (non-space) is not the lower-case one (space): not a duplicate
+        other = {"type": "regex", "tokens": ["re:\\bzebra\\S+", "quo", "kka", "re:\\b"], "ignore_case": True}
+        self.assertTrue(lr.add(candidate(detector=other), self.rules).accepted)
+
     def test_duplicate_of_disabled_rejected(self):
         lr.add(candidate(), self.rules)
         lr.disable("LRN-1", self.rules)
