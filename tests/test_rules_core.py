@@ -327,7 +327,7 @@ class LoadRulesTests(unittest.TestCase):
         self.write("learned.json", {"rules": learned or []})
 
     def test_loads_valid(self):
-        self.both(learned=[good_rule(id="LRN-1", evidence="learned")])
+        self.both(learned=[good_rule(id="LRN-1", evidence="learned", confidence=0.5)])
         rules = rc.load_rules(self.dir)
         self.assertEqual([r.id for r in rules], ["XX1", "LRN-1"])
         self.assertIsInstance(rules[0], rc.Rule)

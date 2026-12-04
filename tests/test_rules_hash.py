@@ -49,7 +49,7 @@ def rule(rid="XX1", tokens=("foo", r"re:\s*", "bar"), **over):
         "why": "Plain explanation of the risk.",
         "fix": "Plain explanation of the fix.",
         "source": "https://docs.nvidia.com/example 2026-11-29",
-        "confidence": 0.9,
+        "confidence": 0.5 if rid.startswith("LRN-") else 0.9,  # a learned rule's cap is 0.6
     }
     data.update(over)
     return data

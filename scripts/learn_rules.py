@@ -51,8 +51,8 @@ LEARNED_NAME = "learned.json"
 LOCK_NAME = ".learned.lock"
 TMP_PREFIX = ".learned."
 TMP_SUFFIX = ".tmp"
-MAX_TOTAL = 200
-MAX_CONFIDENCE = 0.6
+MAX_TOTAL = rc.LEARNED_MAX_TOTAL
+MAX_CONFIDENCE = rc.LEARNED_MAX_CONFIDENCE
 MAX_CANDIDATE_BYTES = 64 * 1024
 LOCK_WAIT_SECONDS = 60.0
 REPLACE_TRIES = 40
@@ -94,6 +94,7 @@ class _State:
     active: list[dict]
     disabled: list[dict]
     provenance: dict[str, dict]
+    next_id: int
 
 
 # ------------------------------------------------------------------- paths
@@ -196,7 +197,8 @@ def _number(rid: str) -> int:
 
 
 def _doc(state: _State) -> dict:
-    doc: dict = {"schema": 1, "rules": sorted(state.active, key=lambda r: _number(r["id"]))}
+    doc: dict = {"schema": 1, "next_id": state.next_id,
+                 "rules": sorted(state.active, key=lambda r: _number(r["id"]))}
     if state.disabled:
         doc["disabled"] = sorted(state.disabled, key=lambda r: _number(r["id"]))
     if state.provenance:
@@ -273,6 +275,8 @@ def _provenance_errors(prov: object, stored: bool) -> list[str]:
             errors.append(f"provenance.source: host not allowed: {url.group(1)}")
     elif not (isinstance(src, str) and _SCAN_ID_RE.fullmatch(src)):
         errors.append("provenance.source: must be an https URL on an allowed host or a scan id")
+    if not errors:
+        errors += rc.learned_text_errors("provenance.source", src)
     if stored and not (isinstance(prov["date"], str) and _valid_date(prov["date"])):
         errors.append("provenance.date: must be a real YYYY-MM-DD date")
     return errors
@@ -318,16 +322,12 @@ def _candidate_errors(cand: object) -> list[str]:
 
 
 def _learner_errors(rule: dict) -> list[str]:
-    """The limits only learned rules have; checked on add and on every re-read."""
-    errors = []
-    if "evidence" in rule and rule["evidence"] != "learned":
-        errors.append("evidence: must be learned")
-    det = rule.get("detector")
-    if not isinstance(det, dict) or det.get("type") != "regex":
-        errors.append("detector: a learned rule must use the regex detector")
-    conf = rule.get("confidence")
-    if isinstance(conf, (int, float)) and not isinstance(conf, bool) and conf > MAX_CONFIDENCE:
-        errors.append(f"confidence: at most {MAX_CONFIDENCE} for a learned rule")
+    """The limits only learned rules have; checked on add and on every re-read.
+
+    rules_core.learned_rule_errors holds the ones the loader also enforces;
+    the source convention is checked here only.
+    """
+    errors = rc.learned_rule_errors(rule)
     if isinstance(rule.get("source"), str):
         errors += _source_errors(rule["source"], rule.get("exempt_when_negated"))
     return errors
@@ -398,7 +398,7 @@ def _read_state(path: Path) -> _State:
     if len(raw) > rc.MAX_RULES_FILE_BYTES:
         raise LearnError(f"{LEARNED_NAME}: too large")
     try:
-        active, disabled, provenance = rc.parse_learned(raw)
+        active, disabled, provenance, next_id = rc.parse_learned(raw)
     except rc.RulesError as exc:
         raise LearnError(str(exc)) from exc
     problems = []
@@ -421,7 +421,7 @@ def _read_state(path: Path) -> _State:
         problems.append("provenance: entries for unknown rule ids")
     if problems:
         raise LearnError(f"{LEARNED_NAME} is invalid, refusing to write: " + " | ".join(problems))
-    return _State(list(active), list(disabled), dict(provenance))
+    return _State(list(active), list(disabled), dict(provenance), next_id)
 
 
 def _shipped(folder: Path) -> list[rc.Rule]:
@@ -457,8 +457,9 @@ def add(candidate: dict, rules_dir: Path, max_new: int = 5) -> AddResult:
     with _locked(path.parent):
         _clear_stale_temp(path.parent)
         state = _read_state(path)
-        numbers = [_number(r["id"]) for r in state.active + state.disabled] + [_number(k) for k in state.provenance]
-        rid = f"LRN-{max(numbers, default=0) + 1}"
+        if state.next_id > rc.LEARNED_MAX_ID:
+            raise LearnError("no learned rule ids are left")
+        rid = f"LRN-{state.next_id}"
         new = {key: (rid if key == "id" else candidate[key]) for key in rc.RULE_KEYS}
         key = _pattern_key(new["detector"])
         known = [r.detector for r in shipped] + [r["detector"] for r in state.active + state.disabled]
@@ -475,6 +476,7 @@ def add(candidate: dict, rules_dir: Path, max_new: int = 5) -> AddResult:
             return AddResult(False, None, errors)
         state.active.append(new)
         state.provenance[rid] = prov
+        state.next_id += 1
         _write(path, state)
     return AddResult(True, rid, [])
 
