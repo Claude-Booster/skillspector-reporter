@@ -353,13 +353,14 @@ A family changes only `rules/rules.json`, `tests/fixtures/rule_cases.json` and t
 
 ### 9.1 Canonical file form (tested)
 
-Both files must be exactly what this produces, so that every family writes byte-identical layouts:
+Both files must be exactly what these produce, so that every family writes byte-identical layouts:
 
 ```
-json.dumps(doc, indent=2, ensure_ascii=True) + "\n"
+rule_cases.json:  json.dumps(doc, indent=2, ensure_ascii=True) + "\n"
+rules.json:       '{"schema":1,"rules":[\n' + ",\n".join(json.dumps(rule, ensure_ascii=True, separators=(",", ":")) for rule in rules) + "\n]}\n"
 ```
 
-- `rules/rules.json`: top-level keys `"schema"` then `"rules"`. Rules are sorted by id, which puts the blocks in the order A, B, C, D and the numbers ascending inside each block.
+- `rules/rules.json`: top-level keys `"schema"` then `"rules"`, with one compact rule object per line (about 500 lines), so a rule edit is a one-line diff. The old indented layout had 15,000 lines and tripped the scanner's per-file static-analysis time limit, so keep this layout (`canonical_rules_text` in `tests/test_rules_data.py` is the reference). Rules are sorted by id, which puts the blocks in the order A, B, C, D and the numbers ascending inside each block.
 - `tests/fixtures/rule_cases.json`: one top-level key per rule id, sorted by id.
 - `ensure_ascii=True` stores every non-ASCII character as a `\uXXXX` escape. An example is a look-alike letter in a homoglyph rule. All rules files must be pure ASCII bytes **(tested)**.
 - Key order inside a rule or a case is not checked. Keep the order of section 2.
