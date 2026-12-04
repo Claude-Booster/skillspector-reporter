@@ -137,6 +137,7 @@ A pattern that no rule covers, found by the semantic review, the refresh or a `c
 - **Validation.** Each candidate passes the same checks as the shipped rules (schema, text length, allowed hosts, no model-directed instructions) plus a regex safety check that rejects patterns prone to catastrophic backtracking and runs a bounded timing probe. Learned rule text must also be plain ASCII prose, with no address to a model, no hidden markup and no tool-use commands.
 - **Caps.** At most 5 new learned rules per day and 200 in total; a learned rule's confidence is capped at 0.6.
 - **Reversible.** `disable` keeps a rule but stops using it; `revert` removes it. `--no-learned` runs a check with the shipped rules only.
+- **Declared in prose.** SKILL.md has no `permissions` key, because it is not a Claude Code field. It states in plain words that the checker only reads, that the only write is `rules/learned.json` after explicit user approval, that the scripts make no network calls, and that WebFetch is limited to the hosts in `allowed-tools`.
 - **Additive only.** A learned rule can only add findings.
 - **Fails closed.** A corrupt rules file, or one invalid rule in it, stops the checker and `learn_rules.py add` with exit 2 rather than running with fewer rules. The checker holds `rules/learned.json` to the learner's limits, so a hand-edited learned rule is refused too.
 - **Read-only checker.** The checker and the shared core import no process or network modules, and a test guards that.
