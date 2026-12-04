@@ -3,7 +3,6 @@ name: skillspector-reporter
 description: Predicts NVIDIA SkillSpector findings for an agent skill folder without SkillSpector installed, explains each one with a fix and keeps its rules current. Use when writing, reviewing or hardening a skill before a SkillSpector scan, or when comparing a SkillSpector report with the prediction.
 license: MIT
 allowed-tools: Read, Grep, Glob, WebFetch(domain:docs.nvidia.com), WebFetch(domain:github.com), WebFetch(domain:raw.githubusercontent.com), Bash(python scripts/reporter.py:*), Bash(python scripts/learn_rules.py:*), Bash(skillspector scan:*)
-permissions: [file_read]
 ---
 
 # SkillSpector Reporter
@@ -18,7 +17,7 @@ NVIDIA SkillSpector scans agent skills with static rules, YARA rules and a langu
 
 The checker reads only the target folder and this skill's own `rules/` files. It does not run the target's code, open network connections or change any file. The learner checks each candidate rule and appends it to `rules/learned.json` inside this skill folder. It writes only inside `rules/`: that file, plus a lock file and a short-lived temporary file that make the write atomic.
 
-The `permissions` line lists what the shipped code is detected doing (reading files). The workflow writes files in two places, both described below: a candidate or report file that Claude saves outside this skill folder with the user's approval, and `rules/learned.json`, which only `scripts/learn_rules.py add` changes.
+What this skill can do, in plain terms: the checker reads files in the folder being checked and writes nothing. The only file the skill writes is `rules/learned.json` (plus its lock file and temporary file in `rules/`), through `scripts/learn_rules.py`, and only after the user explicitly approves a candidate rule. The scripts make no network calls. Claude fetches pages with WebFetch only from the hosts named in `allowed-tools`. Claude may also save a candidate or report file outside this skill folder, with the user's approval.
 
 The human do/don't list generated from the rules is `references/authoring-guide.md`.
 
