@@ -24,6 +24,8 @@ import reporter
 import rules_core as rc
 
 SKILL = ROOT / "SKILL.md"
+FM_END = chr(10) + "---" + chr(10)
+PARA = chr(10) * 2
 REFERENCES = ROOT / "references"
 GUIDE = REFERENCES / "authoring-guide.md"
 RUBRIC = REFERENCES / "semantic-rubric.md"
@@ -204,15 +206,18 @@ class SkillManifestTest(unittest.TestCase):
                 })
         self.assertNotIn("Bash", tools, "bare Bash is not allowed")
 
-    def test_permissions_line_matches_code(self):
-        perms = reporter._as_items(self.fm.get("permissions", ""))
-        self.assertTrue(perms, "the informational permissions line is missing")
-        detected = set()
-        for name in ("reporter.py", "learn_rules.py", "rules_core.py"):
-            lines = reporter._lines((SCRIPTS / name).read_text(encoding="utf-8"))
-            detected |= set(reporter.text_capabilities(lines))
-        # Exactly what the scanner's word table detects: less is LP1, more is LP4.
-        self.assertEqual(set(perms), detected - {"shell", "network"})
+    def test_no_permissions_key(self):
+        # `permissions` is not a Claude Code frontmatter field; capabilities are
+        # disclosed in the body instead (docs/decisions.md item 12).
+        self.assertNotIn("permissions", self.fm)
+
+    def test_body_discloses_learned_write_and_approval(self):
+        body = SKILL.read_text(encoding="utf-8").split(FM_END, 1)[1]
+        self.assertIn("rules/learned.json", body)
+        disclosure = next(p for p in body.split(PARA) if p.startswith("What this skill can do"))
+        for phrase in ("rules/learned.json", "scripts/learn_rules.py", "explicitly approves",
+                       "no network calls", "WebFetch"):
+            self.assertIn(phrase, disclosure, phrase)
 
 
 class SkillBodyTest(unittest.TestCase):
