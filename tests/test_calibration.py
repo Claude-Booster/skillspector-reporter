@@ -17,7 +17,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import reporter
+import rep_context
+import rep_report
+import rep_scan
 import rules_core as rc
 
 CALIBRATION = Path(__file__).resolve().parent / "fixtures" / "calibration"
@@ -43,7 +45,7 @@ def load_expected():
 
 
 def check(name):
-    return reporter.check(CALIBRATION / name, shipped_rules())
+    return rep_scan.check(CALIBRATION / name, shipped_rules())
 
 
 def triples(findings):
@@ -108,7 +110,7 @@ class MockFindingsTest(unittest.TestCase):
     def test_prediction_agrees_with_the_recorded_scanner_findings(self):
         """The scanner ids the findings cite, at their lines, equal the real scan
         (one scanner finding per id, file and line), unless a divergence is recorded."""
-        ids = reporter.scanner_ids(shipped_rules())
+        ids = rep_context.scanner_ids(shipped_rules())
         for name, entry in load_expected()["mocks"].items():
             if entry.get("divergence"):
                 continue
@@ -191,12 +193,12 @@ class WorkedExampleTest(unittest.TestCase):
     def setUpClass(cls):
         cls.section = _section((ROOT / "SKILL.md").read_text(encoding="utf-8"), "Worked example")
         cls.blocks = _fences(cls.section)
-        meta = reporter.read_meta(ROOT / "rules")
-        cls.fresh = reporter.freshness_line(meta, meta["built_against"])
+        meta = rep_report.read_meta(ROOT / "rules")
+        cls.fresh = rep_report.freshness_line(meta, meta["built_against"])
 
     def render(self, name):
         res = check(name)
-        return res, reporter.render_markdown(res, shipped_rules(), name, self.fresh)
+        return res, rep_report.render_markdown(res, shipped_rules(), name, self.fresh)
 
     def test_mock_frontmatter_is_the_one_shown(self):
         skill = (CALIBRATION / "acme-weekly-notes" / "SKILL.md").read_text(encoding="utf-8")
@@ -204,7 +206,7 @@ class WorkedExampleTest(unittest.TestCase):
         self.assertTrue(skill.startswith(shown), "SKILL.md example frontmatter differs from the mock")
 
     def test_command_names_the_mock_and_the_built_against_version(self):
-        meta = reporter.read_meta(ROOT / "rules")
+        meta = rep_report.read_meta(ROOT / "rules")
         self.assertIn(f"`python scripts/reporter.py check acme-weekly-notes --latest {meta['built_against']}`",
                       self.section)
 

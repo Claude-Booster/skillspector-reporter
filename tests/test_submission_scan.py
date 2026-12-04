@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import reporter
+import rep_scan
 import rules_core as rc
 
 from tests.test_docs import submission_copy
@@ -41,7 +41,7 @@ class SubmissionScanTest(unittest.TestCase):
             out = subprocess.run([scanner(), "scan", str(copy), "-f", "json", "--no-llm"],
                                  capture_output=True, timeout=SCAN_TIMEOUT, check=False)
             report = json.loads(out.stdout.decode("utf-8"))
-            result = reporter.check(copy, rules)
+            result = rep_scan.check(copy, rules)
         issues = [(i.get("id"), i.get("location", {}).get("file"), i.get("location", {}).get("start_line"))
                   for i in report.get("issues", [])]
         completeness = report.get("analysis_completeness")

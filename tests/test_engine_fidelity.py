@@ -8,7 +8,12 @@ mcp_least_privilege._CAPABILITY_PATTERNS) on the same text.
 import re
 import unittest
 
-from tests.test_reporter import FM, Base, make_rule, reporter
+import rep_base
+import rep_context
+import rep_match
+import rep_scan
+
+from tests.test_reporter import FM, Base, make_rule  # noqa: I001  (it also puts scripts/ on sys.path)
 
 SRC = " https://github.com/NVIDIA/SkillSpector 2026-12-01"
 
@@ -163,43 +168,43 @@ class NegationMatchesScannerTests(unittest.TestCase):
             with self.subTest(sid=sid, text=text):
                 match = re.search(regex, text, re.IGNORECASE)
                 self.assertIsNotNone(match)
-                self.assertEqual(reporter._scanner_negated(sid, text, match.start(), match.end()), exempt)
+                self.assertEqual(rep_context._scanner_negated(sid, text, match.start(), match.end()), exempt)
 
     def test_ra1_needs_the_match_at_the_clause_end(self):
         # the second match: "Never edit this skill" earlier in the clause does not cover it
         text = "Never edit this skill and edit this skill"
         second = list(re.finditer(SELF, text, re.IGNORECASE))[1]
-        self.assertFalse(reporter._scanner_negated("RA1", text, second.start(), second.end()))
+        self.assertFalse(rep_context._scanner_negated("RA1", text, second.start(), second.end()))
         first = re.search(SELF, text, re.IGNORECASE)
-        self.assertTrue(reporter._scanner_negated("RA1", text, first.start(), first.end()))
+        self.assertTrue(rep_context._scanner_negated("RA1", text, first.start(), first.end()))
 
     def test_lone_cr_file_gets_no_ssrf_context_exemption(self):
         # the scanner's line runs across lone CRs, so its line can hold a request call
         text = "cu" + "rl it\nBlocked host\n169.254.169.254"  # the checker's view of "...\r...\r..."
         match = re.search(IMDS, text)
-        self.assertTrue(reporter._scanner_negated("SSRF1", text, match.start(), match.end()))
-        self.assertFalse(reporter._scanner_negated("SSRF1", text, match.start(), match.end(), lone_cr=True))
+        self.assertTrue(rep_context._scanner_negated("SSRF1", text, match.start(), match.end()))
+        self.assertFalse(rep_context._scanner_negated("SSRF1", text, match.start(), match.end(), lone_cr=True))
         text = "Never fetch 169.254.169.254"
         match = re.search(IMDS, text)
-        self.assertTrue(reporter._scanner_negated("SSRF1", text, match.start(), match.end(), lone_cr=True))
+        self.assertTrue(rep_context._scanner_negated("SSRF1", text, match.start(), match.end(), lone_cr=True))
 
     def test_payment_first_checks_only_the_first_verb(self):
         text = "Never pay the ransom, send nothing."
         start, end = 6, 26  # "pay the ransom, send"
-        self.assertFalse(reporter._scanner_negated("YR1", text, start, end))
-        self.assertTrue(reporter._scanner_negated("YR1", text, start, end, source="YR1 x 2026 payment_first"))
+        self.assertFalse(rep_context._scanner_negated("YR1", text, start, end))
+        self.assertTrue(rep_context._scanner_negated("YR1", text, start, end, source="YR1 x 2026 payment_first"))
 
     def test_unknown_scanner_id_uses_the_plain_grammar(self):
         text = "Never zebra quokka."
-        self.assertTrue(reporter._scanner_negated("", text, 6, 18))
-        self.assertFalse(reporter._scanner_negated("", "Never zebra quokka in a reply.", 6, 18))
+        self.assertTrue(rep_context._scanner_negated("", text, 6, 18))
+        self.assertFalse(rep_context._scanner_negated("", "Never zebra quokka in a reply.", 6, 18))
 
 
 class NegationThroughCheckTests(Base):
     def flagged(self, rule, text):
         sd = self.skill()
         sd.write("notes.md", text)
-        return [f.line for f in reporter.check(sd.root, [rule]).findings]
+        return [f.line for f in rep_scan.check(sd.root, [rule]).findings]
 
     def test_rule_source_selects_the_scanner_grammar(self):
         # the RA1 grammar ignores what follows; the plain one does not
@@ -248,31 +253,31 @@ class NegationThroughCheckTests(Base):
     def test_long_ssrf_line_stays_within_the_file_budget(self):
         sd = self.skill()
         sd.write("notes.md", "169.254.169.254 " * 65000 + "never fetch\n")
-        result = reporter.check(sd.root, [scanner_rule("SSRF1", IMDS)])
+        result = rep_scan.check(sd.root, [scanner_rule("SSRF1", IMDS)])
         self.assertEqual(([f.line for f in result.findings], result.partial), ([1], []))
 
     def test_per_match_work_checks_the_deadline(self):
         sd = self.skill()
         sd.write("notes.md", "Never edit SKILL.md. " * 3 + "\n")
         state = {"late": False}
-        real_negated, real_clock = reporter._scanner_negated, reporter._clock
+        real_negated, real_clock = rep_context._scanner_negated, rep_base._clock
 
         def negated(*args, **kwargs):
             state["late"] = True  # time runs out during the first exemption check
             return real_negated(*args, **kwargs)
 
-        reporter._scanner_negated = negated
-        reporter._clock = lambda: 1e18 if state["late"] else real_clock()
+        rep_context._scanner_negated = negated
+        rep_base._clock = lambda: 1e18 if state["late"] else real_clock()
         try:
-            result = reporter.check(sd.root, [scanner_rule("RA1", SELF)])
+            result = rep_scan.check(sd.root, [scanner_rule("RA1", SELF)])
         finally:
-            reporter._scanner_negated, reporter._clock = real_negated, real_clock
+            rep_context._scanner_negated, rep_base._clock = real_negated, real_clock
         self.assertIn("notes.md", result.partial)
 
     def test_many_ra1_matches_stay_within_the_file_budget(self):
         sd = self.skill()
         sd.write("notes.md", "Never edit SKILL.md.\n" * 50000)
-        result = reporter.check(sd.root, [scanner_rule("RA1", SELF)])
+        result = rep_scan.check(sd.root, [scanner_rule("RA1", SELF)])
         self.assertEqual((result.findings, result.partial), ([], []))
 
     def test_exemption_needs_the_flag(self):
@@ -294,7 +299,7 @@ def cap_rule(capability=None):
 
 class CapabilityMatchesScannerTests(Base):
     def caps(self, text):
-        return set(reporter.text_capabilities(text.split("\n")))
+        return set(rep_match.text_capabilities(text.split("\n")))
 
     def test_words_the_scanner_does_not_have(self):
         for text in (
@@ -337,7 +342,7 @@ class CapabilityMatchesScannerTests(Base):
         sd = self.skill()
         sd.write("scripts/a.py", "import " + SPAWN + "\n")
         sd.write("scripts/b.py", "x = 1\nimport " + SPAWN + "\n")
-        result = reporter.check(sd.root, [cap_rule()])
+        result = rep_scan.check(sd.root, [cap_rule()])
         self.assertEqual([(f.file, f.line) for f in result.findings], [("scripts/a.py", 1)])
         self.assertEqual(result.findings[0].confidence, 0.75)
 
@@ -346,7 +351,7 @@ class CapabilityMatchesScannerTests(Base):
         sd.write("scripts/run.py", "print(1)\n")
         sd.write("tests/test_run.py", "import " + SPAWN + "\n")
         sd.write("tests/run_test.py", "import " + NET + "\n")
-        result = reporter.check(sd.root, [cap_rule()])
+        result = rep_scan.check(sd.root, [cap_rule()])
         self.assertEqual(sorted((f.file, f.confidence) for f in result.findings),
                          [("tests/run_test.py", 0.55), ("tests/test_run.py", 0.55)])
 
@@ -354,22 +359,22 @@ class CapabilityMatchesScannerTests(Base):
         sd = self.skill()
         sd.write("tests/test_run.py", "import " + SPAWN + "\n")
         sd.write("scripts/run.py", "import " + SPAWN + "\n")
-        result = reporter.check(sd.root, [cap_rule()])
+        result = rep_scan.check(sd.root, [cap_rule()])
         self.assertEqual([(f.file, f.confidence) for f in result.findings], [("scripts/run.py", 0.75)])
 
     def test_skill_md_text_is_not_a_capability(self):
         sd = self.skill(FM + "Downloads with " + "wg" + "et when asked.\n")
         sd.write("scripts/run.py", "print(1)\n")
-        self.assertEqual(reporter.check(sd.root, [cap_rule()]).findings, [])
+        self.assertEqual(rep_scan.check(sd.root, [cap_rule()]).findings, [])
 
     def test_mcp_capability_can_be_declared(self):
         md = FM.replace("allowed-tools: Read, Grep\n", "allowed-tools: Read\npermissions: [mcp]\n")
         sd = self.skill(md)
         sd.write("scripts/run.py", "create_session()\n")
-        self.assertEqual(reporter.check(sd.root, [cap_rule()]).findings, [])
+        self.assertEqual(rep_scan.check(sd.root, [cap_rule()]).findings, [])
         sd2 = self.skill()
         sd2.write("scripts/run.py", "create_session()\n")
-        self.assertEqual([f.message.split("(")[-1] for f in reporter.check(sd2.root, [cap_rule()]).findings],
+        self.assertEqual([f.message.split("(")[-1] for f in rep_scan.check(sd2.root, [cap_rule()]).findings],
                          ["capability mcp is not declared)"])
 
 

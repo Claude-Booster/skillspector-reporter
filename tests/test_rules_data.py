@@ -30,7 +30,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-import reporter
+import rep_base
+import rep_match
+import rep_report
+import rep_scan
 import rules_core as rc
 
 RULES_DIR = ROOT / "rules"
@@ -53,7 +56,7 @@ DATE_RE = re.compile(r"\b([0-9]{4}-[0-9]{2}-[0-9]{2})\b")
 NEGATION_EXEMPT = frozenset({"P6", "EA2", "MP3", "RA1", "RA2", "AS3", "SSRF1"})
 # YARA ids exempt only for one named string; the source must name it.
 NEGATION_EXEMPT_YARA = {"YR4": "inj_reveal_prompt", "YR1": "ransomware"}
-# The frontmatter is searched only up to reporter.MAX_FRONTMATTER_LINES, so
+# The frontmatter is searched only up to rep_base.MAX_FRONTMATTER_LINES, so
 # the self-scan puts at most this many rules-file lines in one SKILL.md.
 FRONTMATTER_BLOCK = 400
 SHIPPED_EVIDENCE = ("documented", "source", "inferred")
@@ -95,7 +98,7 @@ BAD_PATH_CHARS = frozenset('\\:<>"|?*')
 
 def regex_reads(rule, rel, text):
     """True when a regex rule searches this case file."""
-    kind = "code" if text.lstrip(reporter.BOM).startswith("#!") else reporter.file_kind(rel)
+    kind = "code" if text.lstrip(rep_base.BOM).startswith("#!") else rep_base.file_kind(rel)
     wanted = set(rule.applies_to)
     if rel == "SKILL.md":
         return bool(wanted & {"any", "markdown", "frontmatter"})
@@ -154,7 +157,7 @@ def detected(rule, files):
         root = Path(tmp) / "skill"
         root.mkdir()
         write_skill(root, files)
-        result = reporter.check(root, [rule])
+        result = rep_scan.check(root, [rule])
     unfinished = [reason for _file, reason in result.skipped if "time budget" in reason]
     if rule.detector.get("type") == "ledger":
         # the ledger never scores; it adds a caveat that starts with the rule id
@@ -170,8 +173,8 @@ def normalise(text):
 
 def capability_hits(text):
     """Capability words in the raw text and in its normalised view."""
-    hits = dict(reporter.text_capabilities(text.split("\n")))
-    hits.update(reporter.text_capabilities(normalise(text).split("\n")))
+    hits = dict(rep_match.text_capabilities(text.split("\n")))
+    hits.update(rep_match.text_capabilities(normalise(text).split("\n")))
     return hits
 
 
@@ -205,7 +208,7 @@ def self_scan(texts, rules):
             root = Path(tmp) / "skill"
             root.mkdir()
             write_skill(root, files)
-            result = reporter.check(root, rules)
+            result = rep_scan.check(root, rules)
         findings += result.findings
         caveats += result.caveats
         floor = floor or result.floor_applied
@@ -299,7 +302,7 @@ class RulesDataTests(unittest.TestCase):
         self.assertEqual(len(self.rules), len(self.shipped))
 
     def test_meta(self):
-        meta = reporter.read_meta(RULES_DIR)
+        meta = rep_report.read_meta(RULES_DIR)
         self.assertIsInstance(meta, dict)
         self.assertEqual(meta.get("built_against"), BUILT_AGAINST)
         for key in ("created", "verified"):
@@ -313,14 +316,14 @@ class RulesDataTests(unittest.TestCase):
             match = SOURCE_URL_RE.match(url)
             self.assertTrue(match, url)
             self.assertIn(match.group(1), rc.ALLOWED_HOSTS, url)
-        self.assertIn(f"SkillSpector {BUILT_AGAINST}", reporter.status_text(self.rules, meta))
+        self.assertIn(f"SkillSpector {BUILT_AGAINST}", rep_report.status_text(self.rules, meta))
 
     # -- every rule
 
     def test_detector_parameters_accepted_by_checker(self):
         for rule in self.shipped:
             with self.subTest(rule=rule.id):
-                self.assertEqual(reporter.rule_param_errors(rule), [])
+                self.assertEqual(rep_match.rule_param_errors(rule), [])
 
     def test_ids_follow_scheme_and_are_unique(self):
         ids = [r.id for r in self.shipped]
@@ -409,7 +412,7 @@ class RulesDataTests(unittest.TestCase):
             root = Path(tmp) / "skill"
             root.mkdir()
             write_skill(root, {"SKILL.md": base_skill_md()})
-            result = reporter.check(root, self.rules)
+            result = rep_scan.check(root, self.rules)
         self.assertEqual([(f.rule_id, f.file, f.line) for f in result.findings], [])
 
     def test_rules_folder_scans_clean_under_the_checker(self):
@@ -475,7 +478,7 @@ class HarnessScenarioTests(unittest.TestCase):
     def test_capability_words_seen_through_raw_tokens(self):
         word = "cu" + "rl"
         text = json.dumps({"tokens": ["re:\\b" + word + "\\s+x"]})
-        self.assertEqual(reporter.text_capabilities(text.split("\n")), {})
+        self.assertEqual(rep_match.text_capabilities(text.split("\n")), {})
         self.assertIn("shell", capability_hits(text))
 
     def test_source_problems(self):

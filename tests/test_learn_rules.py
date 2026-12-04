@@ -24,7 +24,7 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 sys.path.insert(0, str(SCRIPTS))
 
 import learn_rules as lr
-import reporter
+import rep_scan
 import rules_core as rc
 
 SHIPPED = {
@@ -707,8 +707,8 @@ class RealRulesTests(unittest.TestCase):
             shutil.copytree(FIXTURES / "acme-clean-skill", skill)
             with (skill / "SKILL.md").open("a", encoding="utf-8") as fh:
                 fh.write("\nFeed the zebra quokka daily.\n")
-            base = reporter.check(skill, shipped)
-            more = reporter.check(skill, loaded)
+            base = rep_scan.check(skill, shipped)
+            more = rep_scan.check(skill, loaded)
             base_keys = {(f.rule_id, f.file, f.line) for f in base.findings}
             self.assertLessEqual(base_keys, {(f.rule_id, f.file, f.line) for f in more.findings})
             self.assertIn("LRN-1", {f.rule_id for f in more.findings})
