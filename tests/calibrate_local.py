@@ -24,7 +24,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import reporter
+import rep_compare
+import rep_context
+import rep_scan
 import rules_core as rc
 
 ENV = "CALIBRATION_SKILLS_DIR"
@@ -39,15 +41,15 @@ def text_issue(sid):
 def measure(base: Path) -> dict:
     """Per snapshot and total: text issues, matched, missed, false alarms."""
     rules = rc.load_rules(ROOT / "rules", include_learned=False)
-    ids = reporter.scanner_ids(rules)
+    ids = rep_context.scanner_ids(rules)
     rows = []
     for skill in sorted(p for p in base.iterdir() if p.is_dir()):
         report_path = base / f"{skill.name}.report.json"
         if not report_path.is_file():
             continue
-        report = reporter.load_report(report_path)
-        result = reporter.check(skill, rules)
-        cmp = reporter.compare(result.findings, report, ids)
+        report = rep_compare.load_report(report_path)
+        result = rep_scan.check(skill, rules)
+        cmp = rep_compare.compare(result.findings, report, ids)
         issues = [i.get("id") for i in report["issues"]]
         missed_text = [m for m in cmp.missed if text_issue(m.get("id"))]
         text_total = sum(1 for sid in issues if text_issue(sid))

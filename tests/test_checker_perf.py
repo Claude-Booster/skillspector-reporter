@@ -1,6 +1,6 @@
 """Checker speed: the literal prefilter must not change any result.
 
-Golden tests compare every result field of reporter.check with the prefilter on and off
+Golden tests compare every result field of rep_scan.check with the prefilter on and off
 (off is the plain rule-by-rule search) over a corpus: the repo fixtures, 30 synthetic skills,
 targeted guard cases, the shipped rules files when the repo has them, and any folders named in
 the SKILLSPECTOR_GOLDEN_DIRS environment variable (os.pathsep separated). Mutation tests break
@@ -9,6 +9,7 @@ strings are built from fragments at run time; no real samples are stored.
 """
 
 import functools
+import importlib
 import itertools
 import os
 import random
@@ -24,7 +25,9 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import reporter
+import rep_base
+import rep_match
+import rep_scan
 import rules_core as rc
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -269,30 +272,48 @@ class _Corpus:
 NO_BUDGET = 10.0**9
 
 
-def run_all(roots, rules, prefilter, module=reporter):
+class Checker:
+    """The checker modules one run uses: the engine, the rule helpers (prefilter) and the base
+    (clock). The real modules, or a fresh set built from mutated source."""
+
+    def __init__(self, scan, match, base):
+        self.scan, self.match, self.base = scan, match, base
+
+
+REAL = Checker(rep_scan, rep_match, rep_base)
+
+
+def run_all(roots, rules, prefilter, module=REAL):
     """Results of check() on each root. The wall-clock budgets are lifted so a loaded machine
     cannot stop one run early and make the comparison differ; the budgets have their own tests."""
-    module._reset_prefilter_caches()
-    with mock.patch.object(module, "PREFILTER", prefilter), \
-            mock.patch.object(module, "FILE_TIME_BUDGET_SECONDS", NO_BUDGET), \
-            mock.patch.object(module, "RUN_TIME_BUDGET_SECONDS", NO_BUDGET):
-        return [result_view(module.check(root, rules)) for root in roots]
+    module.match._reset_prefilter_caches()
+    with mock.patch.object(module.match, "PREFILTER", prefilter), \
+            mock.patch.object(module.scan, "FILE_TIME_BUDGET_SECONDS", NO_BUDGET), \
+            mock.patch.object(module.scan, "RUN_TIME_BUDGET_SECONDS", NO_BUDGET):
+        return [result_view(module.scan.check(root, rules)) for root in roots]
 
 
-def source_mutant(old, new):
-    """A separate copy of the reporter module with one source change (old must occur once)."""
-    path = ROOT / "scripts" / "reporter.py"
+def source_mutant(module_name, old, new):
+    """A fresh copy of the checker modules in which `module_name` has one source change (old
+    must occur once). The originals stay in sys.modules; the copies only see each other."""
+    path = ROOT / "scripts" / f"{module_name}.py"
     source = path.read_text(encoding="utf-8")
     if source.count(old) != 1:
         raise AssertionError(f"mutation anchor found {source.count(old)} times: {old!r}")
-    module = types.ModuleType("reporter_mutant")
-    module.__file__ = str(path)
-    sys.modules["reporter_mutant"] = module  # dataclasses look their module up
+    names = ("rep_base", "rep_match", "rep_context", "rep_scan")
+    saved = {name: sys.modules.pop(name) for name in names if name in sys.modules}
     try:
+        module = types.ModuleType(module_name)
+        module.__file__ = str(path)
+        sys.modules[module_name] = module  # dataclasses look their module up
         exec(compile(source.replace(old, new), str(path), "exec"), module.__dict__)  # noqa: S102
+        fresh = Checker(importlib.import_module("rep_scan"), importlib.import_module("rep_match"),
+                        importlib.import_module("rep_base"))
     finally:
-        del sys.modules["reporter_mutant"]
-    return module
+        for name in names:
+            sys.modules.pop(name, None)
+        sys.modules.update(saved)
+    return fresh
 
 
 class GoldenEquivalenceTests(unittest.TestCase):
@@ -306,7 +327,7 @@ class GoldenEquivalenceTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.corpus.close()
-        reporter._reset_prefilter_caches()
+        rep_match._reset_prefilter_caches()
 
     def test_synthetic_rules_pass_validation(self):
         for item in synthetic_rules():
@@ -330,13 +351,13 @@ class GoldenEquivalenceTests(unittest.TestCase):
 
     def test_prefilter_skips_most_searches(self):
         calls = {"n": 0}
-        real = reporter._Scan._regex_line
+        real = rep_scan._Scan._regex_line
 
         def counting(self, *args, **kwargs):
             calls["n"] += 1
             return real(self, *args, **kwargs)
 
-        with mock.patch.object(reporter._Scan, "_regex_line", counting):
+        with mock.patch.object(rep_scan._Scan, "_regex_line", counting):
             run_all(self.roots[:8], self.rules, prefilter=False)
             plain = calls["n"]
             calls["n"] = 0
@@ -375,7 +396,7 @@ class MutationTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.corpus.close()
-        reporter._reset_prefilter_caches()
+        rep_match._reset_prefilter_caches()
 
     def assert_noticed(self, target, name, replacement):
         self.assertEqual(run_all(self.corpus.roots, self.rules, True), self.expected)  # sanity
@@ -383,50 +404,51 @@ class MutationTests(unittest.TestCase):
             broken = run_all(self.corpus.roots, self.rules, True)
         self.assertNotEqual(broken, self.expected, f"breaking {name} went unnoticed")
 
-    def assert_source_mutant_noticed(self, old, new):
-        mutant = source_mutant(old, new)
+    def assert_source_mutant_noticed(self, module_name, old, new):
+        mutant = source_mutant(module_name, old, new)
         broken = run_all(self.corpus.roots, self.rules, True, module=mutant)
         self.assertNotEqual(broken, self.expected, f"mutant {new!r} went unnoticed")
 
     def test_needle_less_rules_are_always_searched(self):
-        self.assertIsNone(reporter._regex_needles(re.compile("[0-9]{3}[A-Z]{2}"))[0])
-        self.assert_source_mutant_noticed("ids = set(self.always)", "ids = set()")
+        self.assertIsNone(rep_match._regex_needles(re.compile("[0-9]{3}[A-Z]{2}"))[0])
+        self.assert_source_mutant_noticed("rep_match", "ids = set(self.always)", "ids = set()")
 
     def test_lookbehind_gives_no_needles(self):
-        self.assertEqual(reporter._regex_needles(re.compile(r"(?<=zq.{250})x\d"))[0], ("x",))
+        self.assertEqual(rep_match._regex_needles(re.compile(r"(?<=zq.{250})x\d"))[0], ("x",))
         self.assert_source_mutant_noticed(
+            "rep_match",
             "        # anything else (classes, anchors, lookarounds, references) ends the run",
             "        elif op is _re_parser.ASSERT:\n            best = _best(best, _sequence_needles(av[1], fold))",
         )
 
     def test_fold_needs_ascii_text(self):
-        self.assert_noticed(reporter, "_fold_text", lambda text: text.lower())
+        self.assert_noticed(rep_match, "_fold_text", lambda text: text.lower())
 
     def test_branch_needs_every_alternative(self):
         def any_part(parts):
             kept = [p for p in parts if p]
             return tuple(sorted({n for p in kept for n in p})) or None
-        self.assert_noticed(reporter, "_branch_needles", any_part)
+        self.assert_noticed(rep_match, "_branch_needles", any_part)
 
     def test_repeat_needs_a_minimum(self):
-        self.assert_noticed(reporter, "_repeat_needles", lambda low, body: body)
+        self.assert_noticed(rep_match, "_repeat_needles", lambda low, body: body)
 
     def test_scoped_flags_are_opaque(self):
-        self.assert_noticed(reporter, "_group_needles",
-                            lambda av, fold: reporter._sequence_needles(av[-1], fold))
+        self.assert_noticed(rep_match, "_group_needles",
+                            lambda av, fold: rep_match._sequence_needles(av[-1], fold))
 
     def test_trie_reports_shorter_needles_at_the_same_place(self):
-        self.assert_noticed(reporter, "_prefix_closure", lambda needles: {n: frozenset({n}) for n in needles})
+        self.assert_noticed(rep_match, "_prefix_closure", lambda needles: {n: frozenset({n}) for n in needles})
 
     def test_window_keeps_the_overlap(self):
-        self.assert_noticed(reporter, "_window", lambda line, pos, endpos: line[pos:endpos])
+        self.assert_noticed(rep_match, "_window", lambda line, pos, endpos: line[pos:endpos])
 
     def test_non_ascii_literal_not_folded(self):
-        self.assert_noticed(reporter, "_FOLD_LIMIT", 0x110000)
+        self.assert_noticed(rep_match, "_FOLD_LIMIT", 0x110000)
 
     def test_shared_tries_hold_every_rule_list_needle(self):
-        real = reporter._shared_tries
-        self.assert_noticed(reporter, "_shared_tries", lambda patterns: real(patterns[: len(patterns) // 2]))
+        real = rep_match._shared_tries
+        self.assert_noticed(rep_match, "_shared_tries", lambda patterns: real(patterns[: len(patterns) // 2]))
 
 
 class PrefilterDeadlineTests(unittest.TestCase):
@@ -434,7 +456,7 @@ class PrefilterDeadlineTests(unittest.TestCase):
     candidate, so that check is the only thing that can stop the file in time."""
 
     PREFILTER_DEADLINE = (
-        "                    if _clock() > deadline:\n"
+        "                    if rep_base._clock() > deadline:\n"
         "                        self._stop(rel, f\"at line {index + 1}\")\n"
         "                        return False\n"
         "                    wanted.append("
@@ -447,19 +469,19 @@ class PrefilterDeadlineTests(unittest.TestCase):
 
     def scenario(self, module):
         ticks = itertools.count()  # every clock read is one second later
-        module._reset_prefilter_caches()
-        with mock.patch.object(module, "_clock", lambda: float(next(ticks))):
-            return module.check(self.corpus.roots[0], self.rules)
+        module.match._reset_prefilter_caches()
+        with mock.patch.object(module.base, "_clock", lambda: float(next(ticks))):
+            return module.scan.check(self.corpus.roots[0], self.rules)
 
     def test_huge_line_stops_inside_the_prefilter(self):
-        result = self.scenario(reporter)
+        result = self.scenario(REAL)
         self.assertEqual(result.partial, ["SKILL.md"])
         self.assertTrue(result.floor_applied)
         self.assertTrue(any("file time budget" in note and "at line 6" in note for _f, note in result.skipped),
                         result.skipped)
 
     def test_scenario_depends_on_that_check(self):
-        mutant = source_mutant(self.PREFILTER_DEADLINE, "                    wanted.append(")
+        mutant = source_mutant("rep_scan", self.PREFILTER_DEADLINE, "                    wanted.append(")
         result = self.scenario(mutant)
         self.assertEqual(result.partial, [])
         self.assertFalse(result.floor_applied)
@@ -485,7 +507,7 @@ class SafeRegexMemoTests(unittest.TestCase):
 
     def patterns(self):
         items = [r for r in synthetic_rules() + guard_rules() if r.detector.get("type") == "regex"]
-        out = [(rc.build_pattern(r.detector["tokens"]), reporter._regex_flags(r.detector)) for r in items]
+        out = [(rc.build_pattern(r.detector["tokens"]), rep_match._regex_flags(r.detector)) for r in items]
         out += [("\u00c9t\u00e9 [a-z]+", re.IGNORECASE), ("\u017f\\w+", re.IGNORECASE), ("\u212a.", 0)]
         return out
 
@@ -554,11 +576,11 @@ class PerformanceTests(unittest.TestCase):
         cls.corpus.close()
 
     def cpu(self, prefilter):
-        reporter._reset_prefilter_caches()
-        with mock.patch.object(reporter, "PREFILTER", prefilter):
-            reporter.check(self.corpus.roots[0], self.rules)  # warm the caches once
+        rep_match._reset_prefilter_caches()
+        with mock.patch.object(rep_match, "PREFILTER", prefilter):
+            rep_scan.check(self.corpus.roots[0], self.rules)  # warm the caches once
             start = time.process_time()
-            result = reporter.check(self.corpus.roots[0], self.rules)
+            result = rep_scan.check(self.corpus.roots[0], self.rules)
             return time.process_time() - start, result
 
     def test_typical_skill_is_fast(self):
@@ -575,8 +597,8 @@ class PerformanceTests(unittest.TestCase):
 
 class NeedleTests(unittest.TestCase):
     def needles(self, pattern, flags=0):
-        reporter._reset_prefilter_caches()
-        return reporter._regex_needles(re.compile(pattern, flags))
+        rep_match._reset_prefilter_caches()
+        return rep_match._regex_needles(re.compile(pattern, flags))
 
     def test_literal_runs_and_groups(self):
         self.assertEqual(self.needles(r"\bzebra\s+quokka"), (("quokka",), False))
@@ -592,7 +614,7 @@ class NeedleTests(unittest.TestCase):
             needles = tuple(sorted({"".join(rnd.choice(alphabet) for _ in range(rnd.randint(1, 4)))
                                     for _ in range(rnd.randint(1, 8))}))
             text = "".join(rnd.choice(alphabet) for _ in range(rnd.randint(0, 30)))
-            trie = reporter._needle_trie(needles)
+            trie = rep_match._needle_trie(needles)
             self.assertEqual(trie.present(text), {n for n in needles if n in text}, (needles, text))
 
 
