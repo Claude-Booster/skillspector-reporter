@@ -20,7 +20,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-import reporter
+import rep_base
+import rep_match
+import rep_report
+import rep_scan
 import rules_core as rc
 
 SKILL = ROOT / "SKILL.md"
@@ -33,7 +36,9 @@ SOURCES = REFERENCES / "official-sources.md"
 ALLOWED_HOSTS = {"docs.nvidia.com", "github.com", "raw.githubusercontent.com"}
 SUBMISSION_FILES = [
     "SKILL.md", "README.md", "scripts/reporter.py", "scripts/learn_rules.py", "scripts/rules_core.py",
-    "scripts/rules_hash.py", "rules/rules.json", "rules/meta.json", "rules/learned.json",
+    "scripts/rules_hash.py", "scripts/rep_base.py", "scripts/rep_match.py", "scripts/rep_context.py",
+    "scripts/rep_scan.py", "scripts/rep_report.py", "scripts/rep_compare.py",
+    "rules/rules.json", "rules/meta.json", "rules/learned.json",
 ]
 SUBMISSION_GLOBS = ["references/*.md", "assets/*.svg"]
 REQUIRED_SECTIONS = [
@@ -59,8 +64,8 @@ def shipped_markdown():
 
 
 def frontmatter():
-    lines = reporter._lines(SKILL.read_text(encoding="utf-8"))
-    manifest = reporter.parse_frontmatter(lines)
+    lines = rep_base._lines(SKILL.read_text(encoding="utf-8"))
+    manifest = rep_match.parse_frontmatter(lines)
     if manifest is None:
         raise AssertionError("SKILL.md has no closed frontmatter")
     return {key: value for key, (value, _line) in manifest.fields.items()}
@@ -87,7 +92,7 @@ class GuideTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.rules = shipped_rules()
-        cls.text = reporter.render_guide(cls.rules)
+        cls.text = rep_report.render_guide(cls.rules)
 
     def test_committed_guide_matches_fresh_output(self):
         self.assertTrue(GUIDE.is_file(), "references/authoring-guide.md is missing")
@@ -98,7 +103,7 @@ class GuideTest(unittest.TestCase):
     def test_deterministic_and_order_independent(self):
         shuffled = list(self.rules)
         random.Random(3).shuffle(shuffled)
-        self.assertEqual(reporter.render_guide(shuffled), self.text)
+        self.assertEqual(rep_report.render_guide(shuffled), self.text)
 
     def test_ascii_and_lf_only(self):
         self.assertTrue(self.text.isascii())
@@ -135,7 +140,7 @@ class GuideTest(unittest.TestCase):
                        detector={"type": "regex", "tokens": ["zz"]}, why="Uses `code` and café.",
                        fix="Plain fix.", source="P4 https://github.com/NVIDIA/SkillSpector 2026-11-29",
                        confidence=0.5)
-        text = reporter.render_guide([rule])
+        text = rep_report.render_guide([rule])
         self.assertTrue(text.isascii())
         self.assertNotIn("`code`", text)
         self.assertIn("scanner id P4", text)
@@ -190,7 +195,7 @@ class SkillManifestTest(unittest.TestCase):
         self.assertIn("SkillSpector", desc)
 
     def test_allowed_tools_are_minimal(self):
-        tools = reporter._as_items(self.fm.get("allowed-tools", ""))
+        tools = rep_match._as_items(self.fm.get("allowed-tools", ""))
         names = {t.split("(")[0] for t in tools}
         self.assertEqual(names, {"Read", "Grep", "Glob", "WebFetch", "Bash"})
         for tool in tools:
@@ -296,7 +301,7 @@ class SelfCheckTest(unittest.TestCase):
             copied = submission_copy(Path(tmp))
             self.assertIn("SKILL.md", copied)
             self.assertIn("references/authoring-guide.md", copied)
-            result = reporter.check(Path(tmp), rules)
+            result = rep_scan.check(Path(tmp), rules)
         detail = json.dumps([f.__dict__ for f in result.findings][:20], indent=1)
         self.assertEqual(result.findings, [], detail)
         self.assertEqual(result.band, "SAFE")
