@@ -894,11 +894,17 @@ class CliTests(Base):
         self.assertIn("unknown", out)
 
     def test_default_rules_dir_missing_is_error(self):
-        # the shipped rules folder does not exist yet (Task 3); this must fail closed
-        if (ROOT / "rules" / "rules.json").exists():
-            self.skipTest("shipped rules present")
-        proc = self.run_cli("check", str(FIXTURES / "acme-clean-skill"))
-        self.assertEqual(proc.returncode, 2)
+        # The default rules folder is the sibling of scripts/. Run a copy of the scripts with no such
+        # sibling: check must fail closed (exit 2) and name the missing rules file.
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = Path(tmp) / "scripts"
+            scripts.mkdir()
+            for src in SCRIPTS.glob("*.py"):
+                (scripts / src.name).write_bytes(src.read_bytes())
+            cmd = [sys.executable, "-B", "-I", str(scripts / "reporter.py"), "check", str(FIXTURES / "acme-clean-skill")]
+            proc = subprocess.run(cmd, capture_output=True, timeout=120, check=False)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn(b"rules.json", proc.stderr)
 
 
 # ----------------------------------------------------------- engine guard
