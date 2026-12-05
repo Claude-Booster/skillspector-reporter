@@ -38,7 +38,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import reporter
+import rep_base
+import rep_match
 import rules_core as rc
 
 if os.name == "nt":
@@ -377,7 +378,7 @@ def _self_scan_errors(new: dict, prov: dict, rules: list[rc.Rule]) -> list[str]:
         pattern = re.compile(rc.build_pattern(det["tokens"]), flags)
         if any(pattern.search(line) for lines in views for line in lines):
             errors.append(f"rule text would trigger {rule.id}; split the words across tokens")
-    caps = sorted({cap for lines in views for cap in reporter.text_capabilities(lines)})
+    caps = sorted({cap for lines in views for cap in rep_match.text_capabilities(lines)})
     if caps:
         errors.append("rule text contains capability words: " + ", ".join(caps))
     return errors
@@ -551,7 +552,7 @@ def _read_candidate(name: str) -> object:
 
 
 def _out(text: str) -> None:
-    print(reporter.safe_text(text))
+    print(rep_base.safe_text(text))
 
 
 def _run(args: argparse.Namespace) -> int:
@@ -602,7 +603,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return _run(args)
     except LearnError as exc:
-        print("error: " + reporter.safe_text(str(exc)), file=sys.stderr)
+        print("error: " + rep_base.safe_text(str(exc)), file=sys.stderr)
         return 2
 
 

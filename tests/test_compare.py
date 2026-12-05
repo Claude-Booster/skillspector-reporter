@@ -1,4 +1,4 @@
-"""Tests for reporter.compare and the `compare` command.
+"""Tests for rep_compare.compare and the `compare` command.
 
 The fixture reports in tests/fixtures/compare/ are real SkillSpector 2.13.7
 static-stage JSON reports from local runs on the mock skills next to them
@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
+import rep_compare
 import reporter
 import rules_core as rc
 
@@ -30,7 +31,7 @@ COMPARE_REPORT = FIXTURES / "acme-compare-skill.report.json"
 MIXED_SKILL = FIXTURES / "acme-mixed-skill"
 MIXED_REPORT = FIXTURES / "acme-mixed-skill.report.json"
 
-# Reporter rule id -> scanner id, as reporter.scanner_ids would give it.
+# Reporter rule id -> scanner id, as rep_context.scanner_ids would give it.
 IDS = {"RC-002": "LP3", "RC-053": "AST4", "RC-001": "LP1", "RB-900": "TM1"}
 
 
@@ -52,13 +53,13 @@ class CompareTest(unittest.TestCase):
         self.report = load(COMPARE_REPORT)
 
     def test_all_matched(self):
-        res = reporter.compare([LP3, AST4], self.report, IDS)
+        res = rep_compare.compare([LP3, AST4], self.report, IDS)
         self.assertEqual((res.matched, len(res.missed), len(res.false_alarms)), (2, 0, 0))
         self.assertEqual(res.line_differs, 0)
 
     def test_missed_and_false_alarm_counts(self):
         extra = finding("RB-900", "SKILL.md", 8)
-        res = reporter.compare([LP3, extra], self.report, IDS)
+        res = rep_compare.compare([LP3, extra], self.report, IDS)
         self.assertEqual(res.matched, 1)
         self.assertEqual([m["id"] for m in res.missed], ["AST4"])
         self.assertEqual(res.missed[0]["file"], "scripts/fetch_status.py")
@@ -66,24 +67,24 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(res.false_alarms, [extra])
 
     def test_nothing_predicted(self):
-        res = reporter.compare([], self.report, IDS)
+        res = rep_compare.compare([], self.report, IDS)
         self.assertEqual((res.matched, len(res.missed), len(res.false_alarms)), (0, 2, 0))
 
     def test_wrong_file_does_not_match(self):
-        res = reporter.compare([finding("RC-053", "scripts/other.py", 10)], self.report, IDS)
+        res = rep_compare.compare([finding("RC-053", "scripts/other.py", 10)], self.report, IDS)
         self.assertEqual((res.matched, len(res.missed), len(res.false_alarms)), (0, 2, 1))
 
     def test_same_scanner_id_groups_reporter_rules(self):
         # Two reporter rules citing one scanner id: one issue matches only one of them.
         ids = dict(IDS, **{"RC-054": "AST4"})
         twin = finding("RC-054", "scripts/fetch_status.py", 10)
-        res = reporter.compare([AST4, twin], self.report, ids)
+        res = rep_compare.compare([AST4, twin], self.report, ids)
         self.assertEqual(res.matched, 1)
         self.assertEqual(len(res.false_alarms), 1)
         self.assertEqual([m["id"] for m in res.missed], ["LP3"])
 
     def test_rule_id_is_scanner_id_without_map(self):
-        res = reporter.compare([finding("LP3", "SKILL.md", 1)], self.report)
+        res = rep_compare.compare([finding("LP3", "SKILL.md", 1)], self.report)
         self.assertEqual(res.matched, 1)
 
     def test_line_differs_still_matches_on_scanner_id_and_file(self):
@@ -91,7 +92,7 @@ class CompareTest(unittest.TestCase):
         report = load(MIXED_REPORT)
         env = finding("RC-001", "scripts/notes.py", 8, "HIGH")
         write = finding("RC-001", "scripts/notes.py", 12, "HIGH")
-        res = reporter.compare([env, write], report, IDS)
+        res = rep_compare.compare([env, write], report, IDS)
         self.assertEqual((res.matched, len(res.missed), len(res.false_alarms)), (2, 0, 0))
         self.assertEqual(res.line_differs, 2)
 
@@ -100,7 +101,7 @@ class CompareTest(unittest.TestCase):
             {"id": "LP1", "location": {"file": "a.py", "start_line": 5}},
             {"id": "LP1", "location": {"file": "a.py", "start_line": 9}},
         ]}
-        res = reporter.compare([finding("RC-001", "a.py", 9), finding("RC-001", "a.py", 30)], report, IDS)
+        res = rep_compare.compare([finding("RC-001", "a.py", 9), finding("RC-001", "a.py", 30)], report, IDS)
         self.assertEqual(res.matched, 2)
         self.assertEqual(res.line_differs, 1)
 
@@ -110,32 +111,32 @@ class CompareTest(unittest.TestCase):
              "occurrences": [{"file": "a.py", "start_line": 5}]},
             {"id": "LP1", "location": {"file": "a.py", "start_line": 5}},
         ]}
-        res = reporter.compare([finding("RC-001", "a.py", 5), finding("RC-001", "a.py", 9)], report, IDS)
+        res = rep_compare.compare([finding("RC-001", "a.py", 5), finding("RC-001", "a.py", 9)], report, IDS)
         self.assertEqual((res.matched, res.line_differs), (2, 0))
 
     def test_windows_separators_and_dot_prefix(self):
         report = {"issues": [{"id": "AST4", "location": {"file": ".\\scripts\\fetch_status.py", "start_line": 10}}]}
-        res = reporter.compare([AST4], report, IDS)
+        res = rep_compare.compare([AST4], report, IDS)
         self.assertEqual(res.matched, 1)
         self.assertEqual(res.line_differs, 0)
 
     def test_occurrence_location_matches(self):
         report = {"issues": [{"id": "AST4", "location": {"file": "x.py", "start_line": 1},
                               "occurrences": [{"file": "scripts/fetch_status.py", "start_line": 10}]}]}
-        res = reporter.compare([AST4], report, IDS)
+        res = rep_compare.compare([AST4], report, IDS)
         self.assertEqual((res.matched, res.line_differs), (1, 0))
 
     def test_suppressed_issues_are_not_compared(self):
         report = copy.deepcopy(self.report)
         report["suppressed"] = report["issues"][1:]
         report["issues"] = report["issues"][:1]
-        res = reporter.compare([LP3], report, IDS)
+        res = rep_compare.compare([LP3], report, IDS)
         self.assertEqual((res.matched, len(res.missed), len(res.false_alarms)), (1, 0, 0))
 
 
 class MissingFieldsTest(unittest.TestCase):
     def test_minimal_issue_only_id(self):
-        res = reporter.compare([LP3], {"issues": [{"id": "LP3"}]}, IDS)
+        res = rep_compare.compare([LP3], {"issues": [{"id": "LP3"}]}, IDS)
         self.assertEqual((res.matched, len(res.missed), len(res.false_alarms)), (1, 0, 0))
         self.assertEqual(res.line_differs, 1)
 
@@ -146,7 +147,7 @@ class MissingFieldsTest(unittest.TestCase):
             {"id": "LP1", "location": {"file": "a.py", "start_line": "7"}},
             {"id": "LP1", "location": {"file": "a.py", "start_line": True}},
         ]}
-        res = reporter.compare([LP3, AST4], report, IDS)
+        res = rep_compare.compare([LP3, AST4], report, IDS)
         self.assertEqual(res.matched, 2)
         self.assertEqual(len(res.missed), 2)
         for m in res.missed:
@@ -154,13 +155,13 @@ class MissingFieldsTest(unittest.TestCase):
 
     def test_fallback_prefers_issue_with_file(self):
         report = {"issues": [{"id": "P4"}, {"id": "P4", "location": {"file": "a.md", "start_line": 9}}]}
-        res = reporter.compare([finding("P4", "a.md", 3)], report)
+        res = rep_compare.compare([finding("P4", "a.md", 3)], report)
         self.assertEqual(res.matched, 1)
         self.assertEqual(len(res.missed), 1)
         self.assertIsNone(res.missed[0]["file"])
 
     def test_issue_without_id_is_missed(self):
-        res = reporter.compare([LP3], {"issues": [{"severity": "HIGH"}]}, IDS)
+        res = rep_compare.compare([LP3], {"issues": [{"severity": "HIGH"}]}, IDS)
         self.assertEqual(res.matched, 0)
         self.assertEqual(res.missed[0]["id"], "")
         self.assertEqual(res.false_alarms, [LP3])
@@ -168,24 +169,24 @@ class MissingFieldsTest(unittest.TestCase):
     def test_odd_types_tolerated(self):
         report = {"issues": [{"id": 5, "severity": None, "finding": ["x"], "location": "SKILL.md"}],
                   "suppressed_count": "many", "risk_assessment": [], "analysis_completeness": 3}
-        res = reporter.compare([], report, IDS)
+        res = rep_compare.compare([], report, IDS)
         self.assertEqual(len(res.missed), 1)
 
     def test_empty_issues(self):
-        res = reporter.compare([LP3], {"issues": []}, IDS)
+        res = rep_compare.compare([LP3], {"issues": []}, IDS)
         self.assertEqual((res.matched, len(res.missed), len(res.false_alarms)), (0, 0, 1))
 
 
 class MalformedReportTest(unittest.TestCase):
     def test_compare_rejects_non_dict(self):
         for bad in ([], "x", None, 3):
-            with self.subTest(bad=bad), self.assertRaises(reporter.CompareError):
-                reporter.compare([], bad)
+            with self.subTest(bad=bad), self.assertRaises(rep_compare.CompareError):
+                rep_compare.compare([], bad)
 
     def test_compare_rejects_bad_issues(self):
         for bad in ({}, {"issues": {}}, {"issues": "x"}, {"issues": [1]}, {"issues": [None]}):
-            with self.subTest(bad=bad), self.assertRaises(reporter.CompareError):
-                reporter.compare([], bad)
+            with self.subTest(bad=bad), self.assertRaises(rep_compare.CompareError):
+                rep_compare.compare([], bad)
 
 
 class CompareCliTest(unittest.TestCase):
@@ -246,7 +247,7 @@ class CompareCliTest(unittest.TestCase):
         self.assertTrue(err.startswith("error: "))
 
     def test_oversize_report_exit_2(self):
-        path = self.write(b" " * (reporter.MAX_REPORT_BYTES + 1) + b"{}")
+        path = self.write(b" " * (rep_compare.MAX_REPORT_BYTES + 1) + b"{}")
         code, _, err = self.run_main("compare", str(COMPARE_SKILL), str(path))
         self.assertEqual(code, 2)
         self.assertIn("too large", err)
@@ -271,7 +272,7 @@ class CompareCliTest(unittest.TestCase):
             return real_open(path, flags, *rest)
 
         with mock.patch.object(reporter.os, "open", spy):
-            reporter.load_report(COMPARE_REPORT)
+            rep_compare.load_report(COMPARE_REPORT)
         nonblock = getattr(os, "O_NONBLOCK", 0)  # 0 on Windows, where the check is trivial
         self.assertEqual(len(seen), 1)
         self.assertEqual(seen[0] & nonblock, nonblock)

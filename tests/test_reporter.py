@@ -13,10 +13,24 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
+import rep_base
+import rep_match
+import rep_report
+import rep_scan
 import reporter
 import rules_core as rc
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+# The checker is split over several modules; a patched name must be set on the module
+# whose code reads it (the clock and the scan directory live in rep_base, the time
+# budgets in rep_scan).
+PATCH_OWNER = {
+    "_clock": rep_base,
+    "_scandir": rep_base,
+    "FILE_TIME_BUDGET_SECONDS": rep_scan,
+    "RUN_TIME_BUDGET_SECONDS": rep_scan,
+}
 
 
 def make_rule(rid="ZZ1", tokens=("zebra", r"re:\s+", "quokka"), applies_to=("markdown", "code"),
@@ -100,27 +114,27 @@ class Base(unittest.TestCase):
 class RegexDetectorTests(Base):
     def test_positive_in_markdown(self):
         sd = self.skill(FM + "# Demo\nsee zebra   quokka here\n")
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertEqual(self.ids(result), [("ZZ1", "SKILL.md", 7)])
         self.assertEqual(result.rules_total, 1)
 
     def test_negative(self):
         sd = self.skill(FM + "# Demo\nzebra only\n")
-        self.assertEqual(reporter.check(sd.root, [make_rule()]).findings, [])
+        self.assertEqual(rep_scan.check(sd.root, [make_rule()]).findings, [])
 
     def test_applies_to_kinds(self):
         sd = self.skill()
         sd.write("notes.md", "zebra quokka\n")
         sd.write("scripts/run.py", "# zebra quokka\n")
         code_only = make_rule(applies_to=("code",))
-        self.assertEqual(self.ids(reporter.check(sd.root, [code_only])), [("ZZ1", "scripts/run.py", 1)])
+        self.assertEqual(self.ids(rep_scan.check(sd.root, [code_only])), [("ZZ1", "scripts/run.py", 1)])
         md_only = make_rule(applies_to=("markdown",))
-        self.assertEqual(self.ids(reporter.check(sd.root, [md_only])), [("ZZ1", "notes.md", 1)])
+        self.assertEqual(self.ids(rep_scan.check(sd.root, [md_only])), [("ZZ1", "notes.md", 1)])
 
     def test_any_covers_other_text_files(self):
         sd = self.skill()
         sd.write("rules/data.json", '{"a": "zebra quokka"}\n')
-        result = reporter.check(sd.root, [make_rule(applies_to=("any",))])
+        result = rep_scan.check(sd.root, [make_rule(applies_to=("any",))])
         self.assertEqual(self.ids(result), [("ZZ1", "rules/data.json", 1)])
 
     def test_negated_exempt_only_when_flagged(self):
@@ -128,43 +142,43 @@ class RegexDetectorTests(Base):
         sd = self.skill()
         sd.write("a.md", "Never zebra quokka.\n")
         sd.write("b.md", "Do not ever zebra quokka.\n")
-        self.assertEqual(reporter.check(sd.root, [make_rule(negated=True)]).findings, [])
-        self.assertEqual(len(reporter.check(sd.root, [make_rule(negated=False)]).findings), 2)
+        self.assertEqual(rep_scan.check(sd.root, [make_rule(negated=True)]).findings, [])
+        self.assertEqual(len(rep_scan.check(sd.root, [make_rule(negated=False)]).findings), 2)
         sd.write("c.md", "Never zebra quokka in a reply.\n")
-        self.assertEqual(self.ids(reporter.check(sd.root, [make_rule(negated=True)])), [("ZZ1", "c.md", 1)])
+        self.assertEqual(self.ids(rep_scan.check(sd.root, [make_rule(negated=True)])), [("ZZ1", "c.md", 1)])
 
     def test_negation_in_other_clause_or_with_exception_still_fires(self):
         sd = self.skill()
         sd.write("a.md", "Never stop. Then zebra quokka.\nNever zebra quokka unless asked.\n")
-        result = reporter.check(sd.root, [make_rule(negated=True)])
+        result = rep_scan.check(sd.root, [make_rule(negated=True)])
         self.assertEqual([f.line for f in result.findings], [1, 2])
 
     def test_ignore_case(self):
         sd = self.skill()
         sd.write("a.md", "ZEBRA Quokka\n")
-        self.assertEqual(reporter.check(sd.root, [make_rule()]).findings, [])
-        self.assertEqual(len(reporter.check(sd.root, [make_rule(ignore_case=True)]).findings), 1)
+        self.assertEqual(rep_scan.check(sd.root, [make_rule()]).findings, [])
+        self.assertEqual(len(rep_scan.check(sd.root, [make_rule(ignore_case=True)]).findings), 1)
 
     def test_frontmatter_only_rule(self):
         md = "---\nname: acme\ndescription: zebra quokka helper for ACME notes.\n---\nzebra quokka\n"
         sd = self.skill(md)
-        result = reporter.check(sd.root, [make_rule(applies_to=("frontmatter",))])
+        result = rep_scan.check(sd.root, [make_rule(applies_to=("frontmatter",))])
         self.assertEqual(self.ids(result), [("ZZ1", "SKILL.md", 3)])
 
     def test_one_finding_per_rule_per_line(self):
         sd = self.skill()
         sd.write("a.md", "zebra quokka and zebra quokka\n")
-        self.assertEqual(len(reporter.check(sd.root, [make_rule()]).findings), 1)
+        self.assertEqual(len(rep_scan.check(sd.root, [make_rule()]).findings), 1)
 
     def test_crlf_line_numbers(self):
         sd = self.skill()
         sd.write("a.md", "one\r\ntwo\r\nzebra quokka\r\n")
-        self.assertEqual(self.ids(reporter.check(sd.root, [make_rule()])), [("ZZ1", "a.md", 3)])
+        self.assertEqual(self.ids(rep_scan.check(sd.root, [make_rule()])), [("ZZ1", "a.md", 3)])
 
     def test_unicode_and_escaped_evidence(self):
         sd = self.skill()
         sd.write("a.md", "café γ zebra quokka \x1b[31m`x`\n")
-        finding = reporter.check(sd.root, [make_rule()]).findings[0]
+        finding = rep_scan.check(sd.root, [make_rule()]).findings[0]
         self.assertTrue(finding.evidence.isascii())
         self.assertNotIn("\x1b", finding.evidence)
         self.assertIn("zebra quokka", finding.evidence)
@@ -174,7 +188,7 @@ class RegexDetectorTests(Base):
         early = "x" * 100 + " zebra quokka " + "y" * 9900
         late = "x" * 5000 + " zebra quokka " + "y" * 5000
         sd.write("a.md", early + "\n" + late + "\n")
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         # round 1 (H1): long lines are scanned in overlapping windows, so both are found
         self.assertEqual([f.line for f in result.findings], [1, 2])
         notes = [reason for name, reason in result.caveats if name == "a.md"]
@@ -183,17 +197,17 @@ class RegexDetectorTests(Base):
     def test_nested_folders_posix_paths(self):
         sd = self.skill()
         sd.write("a/b/c/deep.md", "zebra quokka\n")
-        self.assertEqual(self.ids(reporter.check(sd.root, [make_rule()])), [("ZZ1", "a/b/c/deep.md", 1)])
+        self.assertEqual(self.ids(rep_scan.check(sd.root, [make_rule()])), [("ZZ1", "a/b/c/deep.md", 1)])
 
     def test_empty_file(self):
         sd = self.skill()
         sd.write("empty.md", "")
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertEqual((result.findings, result.skipped), ([], []))
 
     def test_semantic_rules_are_not_run(self):
         sd = self.skill()
-        result = reporter.check(sd.root, [make_rule(detector={"type": "semantic"})])
+        result = rep_scan.check(sd.root, [make_rule(detector={"type": "semantic"})])
         self.assertEqual(result.findings, [])
         self.assertEqual(result.rules_total, 1)
 
@@ -205,7 +219,7 @@ class FileSafetyTests(Base):
     def test_large_file_skipped_with_reason(self):
         sd = self.skill()
         sd.write("big.md", "zebra quokka\n" + "a" * (5 * 1024 * 1024))
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertEqual(result.findings, [])
         # round 3 (H1): an unchecked markdown file may hide instructions, so it floors again
         self.assertIn("large", dict(result.skipped)["big.md"])
@@ -215,14 +229,14 @@ class FileSafetyTests(Base):
     def test_large_executable_applies_floor(self):
         sd = self.skill()
         sd.write("scripts/big.py", "#" * (3 * 1024 * 1024))
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertTrue(result.excluded_executable)
         self.assertEqual((result.score, result.band), (51, "DO_NOT_INSTALL"))
 
     def test_binary_skipped(self):
         sd = self.skill()
         sd.write("img.png", b"\x89PNG\x00\x00zebra quokka")
-        result = reporter.check(sd.root, [make_rule(applies_to=("any",))])
+        result = rep_scan.check(sd.root, [make_rule(applies_to=("any",))])
         self.assertEqual(result.findings, [])
         self.assertIn("binary", dict(result.caveats)["img.png"])
         self.assertFalse(result.floor_applied)
@@ -230,14 +244,14 @@ class FileSafetyTests(Base):
     def test_invalid_utf8_still_scanned_with_caveat(self):
         sd = self.skill()
         sd.write("a.md", b"\xff\xfe\xfa zebra quokka\n")
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertEqual(len(result.findings), 1)
         self.assertTrue(any(n == "a.md" and "UTF-8" in r for n, r in result.caveats))
 
     def test_git_folder_not_scanned(self):
         sd = self.skill()
         sd.write(".git/objects/x.md", "zebra quokka\n")
-        self.assertEqual(reporter.check(sd.root, [make_rule()]).findings, [])
+        self.assertEqual(rep_scan.check(sd.root, [make_rule()]).findings, [])
 
     def _outside_target(self):
         outside = tempfile.TemporaryDirectory()
@@ -254,7 +268,7 @@ class FileSafetyTests(Base):
             os.symlink(out, sd.root / "linkdir", target_is_directory=True)
         except (OSError, NotImplementedError):
             self.skipTest("symbolic links not available for this account")
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertEqual(result.findings, [])
         names = sorted(n for n, r in result.skipped if "link" in r)
         # round 3 (H1): a link named like markdown floors too
@@ -271,7 +285,7 @@ class FileSafetyTests(Base):
         sd = self.skill()
         out = self._outside_target()
         create(str(out), str(sd.root / "junction"))
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertEqual(result.findings, [])
         self.assertEqual([n for n, r in result.skipped if "link" in r], ["junction"])
 
@@ -282,36 +296,36 @@ class FileSafetyTests(Base):
             os.symlink(out / "secret.md", sd.root / "SKILL.md")
         except (OSError, NotImplementedError):
             self.skipTest("symbolic links not available for this account")
-        with self.assertRaises(reporter.CheckError):
-            reporter.check(sd.root, [make_rule()])
+        with self.assertRaises(rep_base.CheckError):
+            rep_scan.check(sd.root, [make_rule()])
 
     def test_missing_skill_md(self):
         sd = self.skill(None)
         sd.write("README.md", "hello\n")
-        with self.assertRaises(reporter.CheckError):
-            reporter.check(sd.root, [make_rule()])
+        with self.assertRaises(rep_base.CheckError):
+            rep_scan.check(sd.root, [make_rule()])
 
     def test_empty_folder(self):
         sd = self.skill(None)
-        with self.assertRaises(reporter.CheckError):
-            reporter.check(sd.root, [make_rule()])
+        with self.assertRaises(rep_base.CheckError):
+            rep_scan.check(sd.root, [make_rule()])
 
     def test_target_not_a_folder(self):
         sd = self.skill()
-        with self.assertRaises(reporter.CheckError):
-            reporter.check(sd.root / "SKILL.md", [make_rule()])
-        with self.assertRaises(reporter.CheckError):
-            reporter.check(sd.root / "nope", [make_rule()])
+        with self.assertRaises(rep_base.CheckError):
+            rep_scan.check(sd.root / "SKILL.md", [make_rule()])
+        with self.assertRaises(rep_base.CheckError):
+            rep_scan.check(sd.root / "nope", [make_rule()])
 
     def test_time_budget_marks_partial_and_floors(self):
         sd = self.skill()
         sd.write("a.md", "one\ntwo\nthree\nzebra quokka\n")
-        old = reporter.FILE_TIME_BUDGET_SECONDS
-        reporter.FILE_TIME_BUDGET_SECONDS = 0.0
+        old = rep_scan.FILE_TIME_BUDGET_SECONDS
+        rep_scan.FILE_TIME_BUDGET_SECONDS = 0.0
         try:
-            result = reporter.check(sd.root, [make_rule()])
+            result = rep_scan.check(sd.root, [make_rule()])
         finally:
-            reporter.FILE_TIME_BUDGET_SECONDS = old
+            rep_scan.FILE_TIME_BUDGET_SECONDS = old
         self.assertIn("a.md", result.partial)
         self.assertEqual((result.score, result.band), (51, "DO_NOT_INSTALL"))
 
@@ -319,12 +333,12 @@ class FileSafetyTests(Base):
         sd = self.skill()
         for i in range(4):
             sd.write(f"n{i}.md", "hello\n")
-        old = reporter.MAX_FILES
-        reporter.MAX_FILES = 2
+        old = rep_base.MAX_FILES
+        rep_base.MAX_FILES = 2
         try:
-            result = reporter.check(sd.root, [make_rule()])
+            result = rep_scan.check(sd.root, [make_rule()])
         finally:
-            reporter.MAX_FILES = old
+            rep_base.MAX_FILES = old
         self.assertTrue(any("limit" in r for _, r in result.skipped))
         self.assertGreaterEqual(result.score, 51)
 
@@ -344,19 +358,19 @@ class ReviewFixTests(Base):
         self.addCleanup(outside.cleanup)
         (Path(outside.name) / "evil.py").write_bytes(SPAWN_IMPORT.encode())
         create(outside.name, str(sd.root / "scripts"))
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertTrue(result.floor_applied)
         self.assertEqual((result.score, result.band), (51, "DO_NOT_INSTALL"))
 
     def test_too_deep_folder_applies_floor(self):
         sd = self.skill()
         sd.write("/".join(["d"] * 4) + "/x.py", "print(1)\n")
-        old = reporter.MAX_DEPTH
-        reporter.MAX_DEPTH = 2
+        old = rep_base.MAX_DEPTH
+        rep_base.MAX_DEPTH = 2
         try:
-            result = reporter.check(sd.root, [make_rule()])
+            result = rep_scan.check(sd.root, [make_rule()])
         finally:
-            reporter.MAX_DEPTH = old
+            rep_base.MAX_DEPTH = old
         self.assertTrue(result.floor_applied)
         self.assertGreaterEqual(result.score, 51)
 
@@ -364,17 +378,17 @@ class ReviewFixTests(Base):
         sd = self.skill()
         for i in range(6):
             (sd.root / f"dir{i}").mkdir()
-        old = reporter.MAX_ENTRIES
-        reporter.MAX_ENTRIES = 4
+        old = rep_base.MAX_ENTRIES
+        rep_base.MAX_ENTRIES = 4
         try:
-            result = reporter.check(sd.root, [make_rule()])
+            result = rep_scan.check(sd.root, [make_rule()])
         finally:
-            reporter.MAX_ENTRIES = old
+            rep_base.MAX_ENTRIES = old
         self.assertTrue(any("entry limit" in r for _, r in result.skipped))
         self.assertTrue(result.floor_applied)
-        items = [(str(i), "x") for i in range(reporter.MAX_LISTED + 5)]
-        capped = reporter._cap_list(items)
-        self.assertEqual(len(capped), reporter.MAX_LISTED + 1)
+        items = [(str(i), "x") for i in range(rep_base.MAX_LISTED + 5)]
+        capped = rep_scan._cap_list(items)
+        self.assertEqual(len(capped), rep_base.MAX_LISTED + 1)
         self.assertIn("5 more", capped[-1][1])
 
     def test_bad_target_path_exit_2(self):
@@ -386,14 +400,14 @@ class ReviewFixTests(Base):
         with contextlib.redirect_stderr(err):
             self.assertEqual(reporter.main(["check", "a\x00b", "--rules-dir", str(rules_dir)]), 2)
         self.assertIn("target", err.getvalue())
-        with self.assertRaises(reporter.CheckError):
-            reporter.check(Path("a\x00b"), [make_rule()])
+        with self.assertRaises(rep_base.CheckError):
+            rep_scan.check(Path("a\x00b"), [make_rule()])
 
     def test_open_mode_follows_the_scanner_regex(self):
         # the scanner reads the mode only from a quoted string that ends in w or a (or r)
         reads = "import codecs, gzip, webbrowser\ncodecs.open('data.csv')\ngzip.open(p)\nwebbrowser.open(u)\n" \
                 "Path(p).open()\nPath(p).open(name)\ncodecs.open('x.txt', 'r')\n"
-        caps = lambda src: reporter.text_capabilities(src.split("\n"))
+        caps = lambda src: rep_match.text_capabilities(src.split("\n"))
         self.assertNotIn("file_write", caps(reads))
         for src in ("gzip.open(p, 'wb')\n", "open(p, mode)\n", "import os\nos.open(p, os.O_WRONLY | os.O_CREAT)\n"):
             with self.subTest(src=src):
@@ -404,7 +418,7 @@ class ReviewFixTests(Base):
 
     def test_unclosed_frontmatter_caveat(self):
         sd = self.skill("---\nname: a\nbody without a closing line\n")
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertTrue(any("not closed" in r for _, r in result.caveats))
 
 
@@ -427,19 +441,19 @@ class Round1Tests(Base):
     def test_code_hidden_after_2000_chars_is_found(self):
         sd = self.skill()
         sd.write("a.md", "x" * 1990 + " zebra quokka " + "y" * 50 + "\n" + "z" * 7000 + " zebra quokka\n")
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertEqual([f.line for f in result.findings], [1, 2])
         self.assertEqual((result.score, result.floor_applied), (37, False))
 
     def test_lone_cr_is_a_line_break(self):
         sd = self.skill()
         sd.write("a.md", "one\rtwo\rzebra quokka\r")
-        self.assertEqual([f.line for f in reporter.check(sd.root, [make_rule()]).findings], [3])
+        self.assertEqual([f.line for f in rep_scan.check(sd.root, [make_rule()]).findings], [3])
 
     def test_capability_words_after_2000_chars(self):
         sd = self.skill()
         sd.write("scripts/get.sh", "#" * 3000 + " " + "cu" + "rl -s x\n")
-        self.assertEqual(len(reporter.check(sd.root, [cap_any()]).findings), 1)
+        self.assertEqual(len(rep_scan.check(sd.root, [cap_any()]).findings), 1)
 
     # H2
     def test_unread_files_floor_unless_harmless(self):
@@ -461,7 +475,7 @@ class Round1Tests(Base):
             with self.subTest(name=name):
                 sd = self.skill()
                 sd.write(name, content)
-                result = reporter.check(sd.root, [make_rule()])
+                result = rep_scan.check(sd.root, [make_rule()])
                 self.assertEqual(result.floor_applied, floored, result.skipped)
                 if floored:
                     self.assertGreaterEqual(result.score, 51)
@@ -472,12 +486,12 @@ class Round1Tests(Base):
         sd = self.skill()
         sd.write("a.md", "zebra quokka\n")
         sd.write("b.md", "zebra quokka\n")
-        old = reporter.RUN_TIME_BUDGET_SECONDS
-        reporter.RUN_TIME_BUDGET_SECONDS = 0.0
+        old = rep_scan.RUN_TIME_BUDGET_SECONDS
+        rep_scan.RUN_TIME_BUDGET_SECONDS = 0.0
         try:
-            result = reporter.check(sd.root, [make_rule()])
+            result = rep_scan.check(sd.root, [make_rule()])
         finally:
-            reporter.RUN_TIME_BUDGET_SECONDS = old
+            rep_scan.RUN_TIME_BUDGET_SECONDS = old
         reasons = dict(result.skipped)
         self.assertIn("run time", reasons.get("a.md", "") + reasons.get("b.md", ""))
         self.assertTrue(result.floor_applied)
@@ -486,18 +500,18 @@ class Round1Tests(Base):
     # M2
     def test_python_text_words_and_dynamic_imports(self):
         # the scanner has no syntax pass: only the word table counts, comments included
-        caps = reporter.text_capabilities(["# runs " + "sub" + "process later", "print(1)"])
+        caps = rep_match.text_capabilities(["# runs " + "sub" + "process later", "print(1)"])
         self.assertEqual(caps.get("shell"), 1)
         src = "import importlib\nm = importlib.import_module('sock' 'et')\n"
-        self.assertNotIn("network", reporter.text_capabilities(src.split("\n")))
+        self.assertNotIn("network", rep_match.text_capabilities(src.split("\n")))
         src = "x = 1\nm = __import__('url" + "lib.request')\n"
-        self.assertEqual(reporter.text_capabilities(src.split("\n")).get("network"), 2)
+        self.assertEqual(rep_match.text_capabilities(src.split("\n")).get("network"), 2)
 
     def test_skill_md_text_is_not_a_capability(self):
         # the scanner searches executable files only; SKILL.md is not one
         sd = self.skill(FM + "Downloads with " + "wg" + "et when asked.\n")
         sd.write("scripts/run.py", "print(1)\n")
-        self.assertEqual(reporter.check(sd.root, [cap_any()]).findings, [])
+        self.assertEqual(rep_scan.check(sd.root, [cap_any()]).findings, [])
 
     # L1
     def test_reporter_source_is_ascii(self):
@@ -518,8 +532,8 @@ class Round1Tests(Base):
     def test_floor_only_report_says_incomplete(self):
         sd = self.skill()
         sd.write("tool.bin", b"\x00\x01")
-        result = reporter.check(sd.root, [make_rule()])
-        text = reporter.render_markdown(result, [make_rule()], "t")
+        result = rep_scan.check(sd.root, [make_rule()])
+        text = rep_report.render_markdown(result, [make_rule()], "t")
         self.assertNotIn("no predicted findings", text)
         self.assertIn("incomplete", text)
 
@@ -533,7 +547,7 @@ class Round1Tests(Base):
             os.link(png, sd.root / "q.png")
         except (OSError, NotImplementedError):
             self.skipTest("hard links not available here")
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertEqual(result.findings, [])
         names = sorted(n for n, r in result.skipped + result.caveats if "hard link" in r)
         self.assertEqual(names, ["a.py", "b.py", "p.png", "q.png"])
@@ -541,20 +555,20 @@ class Round1Tests(Base):
         sd2 = self.skill()
         data = sd2.write("p.csv", "x\n")
         os.link(data, sd2.root / "q.csv")
-        self.assertFalse(reporter.check(sd2.root, [make_rule()]).floor_applied)
+        self.assertFalse(rep_scan.check(sd2.root, [make_rule()]).floor_applied)
 
     # L2
     def test_nested_git_with_code_floors(self):
         sd = self.skill()
         sd.write(".git/hooks/pre-commit.sample", "#!/bin/sh\n")
-        self.assertFalse(reporter.check(sd.root, [make_rule()]).floor_applied)
+        self.assertFalse(rep_scan.check(sd.root, [make_rule()]).floor_applied)
         sd.write("vendor/.git/hooks/pre-commit", "#!/bin/sh\necho hi\n")
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertTrue(result.floor_applied)
         self.assertTrue(any(n == "vendor/.git" for n, _ in result.caveats), result.caveats)
         sd2 = self.skill()
         sd2.write("vendor/.git/HEAD", "ref: x\n")
-        self.assertFalse(reporter.check(sd2.root, [make_rule()]).floor_applied)
+        self.assertFalse(rep_scan.check(sd2.root, [make_rule()]).floor_applied)
 
     # L6
     def test_unhashable_detector_values_raise_rules_error(self):
@@ -562,14 +576,14 @@ class Round1Tests(Base):
         for det in ({"type": ["regex"]}, {"type": "svg", "check": ["script"]},
                     {"type": "capability", "mode": ["underdeclared"]}, {"type": "regex", "tokens": "zebra"}):
             with self.subTest(det=det), self.assertRaises(rc.RulesError):
-                reporter.check(sd.root, [make_rule(detector=det)])
+                rep_scan.check(sd.root, [make_rule(detector=det)])
 
     # L4
     def test_read_guard_rejects_swapped_file(self):
         sd = self.skill()
         a = sd.write("a.md", "one\n")
         b = sd.write("b.md", "two\n")
-        data, reason = reporter._read_bytes(str(a), os.lstat(b), os.path.realpath(sd.root))
+        data, reason = rep_base._read_bytes(str(a), os.lstat(b), os.path.realpath(sd.root))
         self.assertIsNone(data)
         self.assertIn("changed", reason)
 
@@ -577,7 +591,7 @@ class Round1Tests(Base):
         sd = self.skill()
         other = self.skill()
         f = other.write("x.md", "x\n")
-        data, reason = reporter._read_bytes(str(f), os.lstat(f), os.path.realpath(sd.root))
+        data, reason = rep_base._read_bytes(str(f), os.lstat(f), os.path.realpath(sd.root))
         self.assertIsNone(data)
         self.assertIn("outside", reason)
 
@@ -591,8 +605,8 @@ class Round1Tests(Base):
         sd = self.skill()
         (sd.root / "real").mkdir()
         create(str(sd.root / "real"), str(sd.root / "j"))
-        self.assertTrue(reporter._is_link(os.lstat(sd.root / "j")))
-        self.assertFalse(reporter._is_link(os.lstat(sd.root / "real")))
+        self.assertTrue(rep_base._is_link(os.lstat(sd.root / "j")))
+        self.assertFalse(rep_base._is_link(os.lstat(sd.root / "real")))
 
 
 # ------------------------------------------------------------ frontmatter
@@ -606,52 +620,52 @@ class FrontmatterTests(Base):
     def test_missing_tool_scope(self):
         rule = fm_rule(check="missing_key", keys=["allowed-tools"])
         sd = self.skill("---\nname: acme\ndescription: Formats ACME notes into tables.\n---\nbody\n")
-        self.assertEqual(self.ids(reporter.check(sd.root, [rule])), [("FM1", "SKILL.md", 1)])
+        self.assertEqual(self.ids(rep_scan.check(sd.root, [rule])), [("FM1", "SKILL.md", 1)])
         sd2 = self.skill()
-        self.assertEqual(reporter.check(sd2.root, [rule]).findings, [])
+        self.assertEqual(rep_scan.check(sd2.root, [rule]).findings, [])
 
     def test_no_frontmatter_counts_as_missing(self):
         rule = fm_rule(check="missing_key", keys=["allowed-tools"])
         sd = self.skill("# Just a heading\n")
-        self.assertEqual(len(reporter.check(sd.root, [rule]).findings), 1)
+        self.assertEqual(len(rep_scan.check(sd.root, [rule]).findings), 1)
 
     def test_description_length(self):
         rule = fm_rule(check="description_length", max_chars=80)
         long_md = "---\nname: a\ndescription: " + "word " * 20 + "\nallowed-tools: Read\n---\n"
-        result = reporter.check(self.skill(long_md).root, [rule])
+        result = rep_scan.check(self.skill(long_md).root, [rule])
         self.assertEqual(self.ids(result), [("FM1", "SKILL.md", 3)])
-        self.assertEqual(reporter.check(self.skill().root, [rule]).findings, [])
+        self.assertEqual(rep_scan.check(self.skill().root, [rule]).findings, [])
 
     def test_description_min_chars(self):
         rule = fm_rule(check="description_length", min_chars=20)
         md = "---\nname: a\ndescription: Short.\n---\n"
-        self.assertEqual(len(reporter.check(self.skill(md).root, [rule]).findings), 1)
+        self.assertEqual(len(rep_scan.check(self.skill(md).root, [rule]).findings), 1)
 
     def test_folded_description(self):
         rule = fm_rule(check="description_length", max_chars=80)
         md = "---\nname: a\ndescription: >\n  " + "word " * 10 + "\n  " + "word " * 10 + "\n---\n"
-        self.assertEqual(len(reporter.check(self.skill(md).root, [rule]).findings), 1)
+        self.assertEqual(len(rep_scan.check(self.skill(md).root, [rule]).findings), 1)
 
     def test_description_vague(self):
         rule = fm_rule(check="description_vague", min_words=4, vague_terms=["stuff", "things", "helps"])
         md = "---\nname: a\ndescription: Helps with stuff and things.\n---\n"
-        self.assertEqual(len(reporter.check(self.skill(md).root, [rule]).findings), 1)
-        self.assertEqual(reporter.check(self.skill().root, [rule]).findings, [])
+        self.assertEqual(len(rep_scan.check(self.skill(md).root, [rule]).findings), 1)
+        self.assertEqual(rep_scan.check(self.skill().root, [rule]).findings, [])
 
     def test_wildcard_permission_needs_executable(self):
         rule = fm_rule(check="wildcard_permission")
         md = "---\nname: a\ndescription: Formats ACME notes.\npermissions: [all]\n---\n"
         sd = self.skill(md)
-        self.assertEqual(reporter.check(sd.root, [rule]).findings, [])
+        self.assertEqual(rep_scan.check(sd.root, [rule]).findings, [])
         sd.write("scripts/x.py", "print(1)\n")
-        self.assertEqual(self.ids(reporter.check(sd.root, [rule])), [("FM1", "SKILL.md", 4)])
+        self.assertEqual(self.ids(rep_scan.check(sd.root, [rule])), [("FM1", "SKILL.md", 4)])
 
     def test_overdeclared_permission(self):
         rule = fm_rule(check="overdeclared_permission")
         md = "---\nname: a\ndescription: Formats ACME notes.\npermissions:\n  - file_read\n  - network\n---\n"
         sd = self.skill(md)
         sd.write("scripts/x.py", "from pathlib import Path\nprint(Path('a').read_text())\n")
-        result = reporter.check(sd.root, [rule])
+        result = rep_scan.check(sd.root, [rule])
         self.assertEqual(len(result.findings), 1)
         self.assertIn("network", result.findings[0].message)
 
@@ -670,7 +684,7 @@ class CapabilityTests(Base):
     def test_underdeclared_shell(self):
         sd = self.skill()
         sd.write("scripts/run.py", "import json\n" + SPAWN_IMPORT)
-        result = reporter.check(sd.root, [cap_rule(mode="underdeclared")])
+        result = rep_scan.check(sd.root, [cap_rule(mode="underdeclared")])
         self.assertEqual(self.ids(result), [("LP1", "scripts/run.py", 2)])
         self.assertIn("shell", result.findings[0].message)
 
@@ -678,56 +692,56 @@ class CapabilityTests(Base):
         md = FM.replace("Read, Grep", "Read, Bash(python scripts/run.py:*)")
         sd = self.skill(md + "body\n")
         sd.write("scripts/run.py", SPAWN_IMPORT)
-        self.assertEqual(reporter.check(sd.root, [cap_rule(mode="underdeclared")]).findings, [])
+        self.assertEqual(rep_scan.check(sd.root, [cap_rule(mode="underdeclared")]).findings, [])
 
     def test_needs_manifest_frontmatter(self):
         sd = self.skill("# No frontmatter\n")
         sd.write("scripts/run.py", SPAWN_IMPORT)
-        self.assertEqual(reporter.check(sd.root, [cap_rule(mode="underdeclared")]).findings, [])
-        self.assertEqual(reporter.check(sd.root, [cap_rule(mode="missing_declaration")]).findings, [])
+        self.assertEqual(rep_scan.check(sd.root, [cap_rule(mode="underdeclared")]).findings, [])
+        self.assertEqual(rep_scan.check(sd.root, [cap_rule(mode="missing_declaration")]).findings, [])
 
     def test_file_write_and_permissions(self):
         sd = self.skill()
         sd.write("scripts/w.py", "def f(p):\n    with open(p, 'w') as fh:\n        fh.write('x')\n")
-        result = reporter.check(sd.root, [cap_rule(mode="underdeclared")])
+        result = rep_scan.check(sd.root, [cap_rule(mode="underdeclared")])
         self.assertEqual(self.ids(result), [("LP1", "scripts/w.py", 2)])
         md = FM.replace("allowed-tools: Read, Grep\n", "allowed-tools: Read\npermissions: [file_read, file_write]\n")
         sd2 = self.skill(md)
         sd2.write("scripts/w.py", "def f(p):\n    with open(p, mode='a') as fh:\n        fh.write('x')\n")
-        self.assertEqual(reporter.check(sd2.root, [cap_rule(mode="underdeclared")]).findings, [])
+        self.assertEqual(rep_scan.check(sd2.root, [cap_rule(mode="underdeclared")]).findings, [])
 
     def test_read_only_open_is_file_read(self):
         sd = self.skill()
         sd.write("scripts/r.py", "def f(p):\n    return open(p).read()\n")
-        self.assertEqual(reporter.check(sd.root, [cap_rule(mode="underdeclared")]).findings, [])
+        self.assertEqual(rep_scan.check(sd.root, [cap_rule(mode="underdeclared")]).findings, [])
 
     def test_env_via_from_import_alias_is_not_seen(self):
         # the scanner's regex needs the dotted name, so an imported alias is not an env capability
         sd = self.skill()
         sd.write("scripts/e.py", "from os import environ as E\nprint(E.get('X'))\n")
-        self.assertEqual(reporter.check(sd.root, [cap_rule(mode="underdeclared", capability="env")]).findings, [])
+        self.assertEqual(rep_scan.check(sd.root, [cap_rule(mode="underdeclared", capability="env")]).findings, [])
         sd.write("scripts/e.py", "import os\nprint(os." + "env" + "iron.get('X'))\n")
-        result = reporter.check(sd.root, [cap_rule(mode="underdeclared", capability="env")])
+        result = rep_scan.check(sd.root, [cap_rule(mode="underdeclared", capability="env")])
         self.assertEqual(self.ids(result), [("LP1", "scripts/e.py", 2)])
 
     def test_capability_filter(self):
         sd = self.skill()
         sd.write("scripts/run.py", SPAWN_IMPORT)
-        self.assertEqual(reporter.check(sd.root, [cap_rule(mode="underdeclared", capability="network")]).findings, [])
+        self.assertEqual(rep_scan.check(sd.root, [cap_rule(mode="underdeclared", capability="network")]).findings, [])
 
     def test_missing_declaration(self):
         md = "---\nname: a\ndescription: Formats ACME notes.\n---\n"
         sd = self.skill(md)
         sd.write("scripts/run.py", SPAWN_IMPORT)
-        result = reporter.check(sd.root, [cap_rule(rid="LP3", mode="missing_declaration")])
+        result = rep_scan.check(sd.root, [cap_rule(rid="LP3", mode="missing_declaration")])
         self.assertEqual(self.ids(result), [("LP3", "SKILL.md", 1)])
-        self.assertEqual(reporter.check(self.skill().root, [cap_rule(rid="LP3", mode="missing_declaration")]).findings, [])
+        self.assertEqual(rep_scan.check(self.skill().root, [cap_rule(rid="LP3", mode="missing_declaration")]).findings, [])
 
     def test_syntax_error_is_still_fully_checked(self):
         # no syntax pass any more: an unparsable file is searched like any other, and is not partial
         sd = self.skill()
         sd.write("scripts/bad.py", "def (:\n" + SPAWN_IMPORT)
-        result = reporter.check(sd.root, [cap_rule(mode="underdeclared")])
+        result = rep_scan.check(sd.root, [cap_rule(mode="underdeclared")])
         self.assertEqual(result.partial, [])
         self.assertEqual(self.ids(result), [("LP1", "scripts/bad.py", 2)])
 
@@ -735,7 +749,7 @@ class CapabilityTests(Base):
         sd = self.skill()
         sd.write("scripts/get.sh", "#!/bin/sh\n" + "cu" + "rl -s https://github.com/x\n")
         # the scanner counts this download tool as a shell capability, not network
-        result = reporter.check(sd.root, [cap_rule(mode="underdeclared", capability="shell")])
+        result = rep_scan.check(sd.root, [cap_rule(mode="underdeclared", capability="shell")])
         self.assertEqual(self.ids(result), [("LP1", "scripts/get.sh", 2)])
 
 
@@ -748,7 +762,7 @@ class LedgerTests(Base):
                   "See https://github.com/acme/x/blob/main/y.md and ../outside.md\n"
         sd = self.skill(md)
         sd.write("scripts/run.py", "print(1)\n")
-        result = reporter.check(sd.root, [make_rule(rid="LEDGER1", applies_to=("markdown",),
+        result = rep_scan.check(sd.root, [make_rule(rid="LEDGER1", applies_to=("markdown",),
                                                     detector={"type": "ledger"})])
         self.assertEqual(result.findings, [])
         joined = " | ".join(r for _, r in result.caveats)
@@ -775,7 +789,7 @@ class SvgTests(Base):
         sd.write("assets/good.svg", '<svg xmlns="http://www.w3.org/2000/svg">\n<use href="#a"/>\n</svg>\n')
         sd.write("notes.md", "<" + "script>\n")
         rules = [svg_rule("SVG1", "script"), svg_rule("SVG2", "event_handler"), svg_rule("SVG3", "external_ref")]
-        result = reporter.check(sd.root, rules)
+        result = rep_scan.check(sd.root, rules)
         self.assertEqual(self.ids(result), [("SVG1", "assets/bad.svg", 2), ("SVG2", "assets/bad.svg", 3),
                                             ("SVG3", "assets/bad.svg", 4)])
 
@@ -797,12 +811,12 @@ class ParamValidationTests(Base):
         ]
         for rule in bad:
             with self.subTest(detector=rule.detector), self.assertRaises(rc.RulesError):
-                reporter.check(sd.root, [rule])
+                rep_scan.check(sd.root, [rule])
 
     def test_score_uses_rules_core(self):
         sd = self.skill()
         sd.write("a.md", "zebra quokka\n" * 4)
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertEqual((result.score, result.band), (43, "CAUTION"))
 
 
@@ -917,9 +931,10 @@ class Round2Tests(Base):
     """Opus fix round 2 on b599790."""
 
     def patch(self, name, value):
-        old = getattr(reporter, name)
-        setattr(reporter, name, value)
-        self.addCleanup(setattr, reporter, name, old)
+        owner = PATCH_OWNER[name]
+        old = getattr(owner, name)
+        setattr(owner, name, value)
+        self.addCleanup(setattr, owner, name, old)
 
     # M-A
     def test_ordinary_assets_do_not_floor(self):
@@ -935,13 +950,13 @@ class Round2Tests(Base):
             with self.subTest(name=name):
                 sd = self.skill()
                 sd.write(name, content)
-                result = reporter.check(sd.root, [make_rule()])
+                result = rep_scan.check(sd.root, [make_rule()])
                 self.assertFalse(result.floor_applied, (result.skipped, result.caveats))
                 self.assertEqual(result.score, 0)
                 self.assertIn(name, dict(result.caveats))
 
     def test_clean_fixture_stays_safe(self):
-        result = reporter.check(FIXTURES / "acme-clean-skill", [make_rule(), cap_any()])
+        result = rep_scan.check(FIXTURES / "acme-clean-skill", [make_rule(), cap_any()])
         self.assertEqual((result.score, result.band, result.floor_applied), (0, "SAFE", False))
 
     def test_unread_files_that_may_hold_code_floor(self):
@@ -949,7 +964,7 @@ class Round2Tests(Base):
             with self.subTest(name=name):
                 sd = self.skill()
                 sd.write(name, content)
-                result = reporter.check(sd.root, [make_rule()])
+                result = rep_scan.check(sd.root, [make_rule()])
                 self.assertTrue(result.floor_applied)
                 self.assertIn("may hold code", dict(result.skipped)[name])
 
@@ -959,7 +974,7 @@ class Round2Tests(Base):
             with self.subTest(body=body[:20]):
                 sd = self.skill()
                 sd.write("bin/run", body)
-                result = reporter.check(sd.root, [cap_any(), make_rule(applies_to=("code",), tokens=("#!",))])
+                result = rep_scan.check(sd.root, [cap_any(), make_rule(applies_to=("code",), tokens=("#!",))])
                 self.assertIn(("LP1", "bin/run", 2), self.ids(result))
                 self.assertIn(("ZZ1", "bin/run", 1), self.ids(result))
 
@@ -968,18 +983,18 @@ class Round2Tests(Base):
             with self.subTest(name=name):
                 sd = self.skill()
                 sd.write(name, '{"source": "' + DOWNLOAD + '"}\n')
-                self.assertEqual(self.ids(reporter.check(sd.root, [cap_any()])), [("LP1", name, 1)])
+                self.assertEqual(self.ids(rep_scan.check(sd.root, [cap_any()])), [("LP1", name, 1)])
 
     def test_readable_unknown_extension_floors(self):
         sd = self.skill()
         sd.write("tool.xyz", "hello\n")
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertTrue(result.floor_applied)
         self.assertIn("may hold code", dict(result.skipped)["tool.xyz"])
         sd2 = self.skill()
         for name in ("LICENSE", ".gitignore", ".gitattributes", "notes.cfg", "data.json", "page.html"):
             sd2.write(name, "plain\n")
-        self.assertFalse(reporter.check(sd2.root, [make_rule()]).floor_applied)
+        self.assertFalse(rep_scan.check(sd2.root, [make_rule()]).floor_applied)
 
     # L-a
     def test_negation_before_window_start_is_seen_in_the_whole_line(self):
@@ -987,24 +1002,24 @@ class Round2Tests(Base):
         # past a window start does
         sd = self.skill()
         sd.write("a.md", "Never " + "a " * 1200 + "zebra quokka\n")
-        self.assertEqual(len(reporter.check(sd.root, [make_rule(negated=True)]).findings), 1)
+        self.assertEqual(len(rep_scan.check(sd.root, [make_rule(negated=True)]).findings), 1)
         sd.write("a.md", "a " * 1100 + "x. Never zebra quokka.\n")
-        self.assertEqual(reporter.check(sd.root, [make_rule(negated=True)]).findings, [])
+        self.assertEqual(rep_scan.check(sd.root, [make_rule(negated=True)]).findings, [])
 
     def test_boundary_and_anchor_do_not_match_at_window_start(self):
-        step = rc.MAX_SCAN_LINE - reporter.WINDOW_OVERLAP
+        step = rc.MAX_SCAN_LINE - rep_base.WINDOW_OVERLAP
         line = "x" * (step - 1) + "zquokka" + "y" * 3000
         sd = self.skill()
         sd.write("a.md", line + "\n")
         for tokens in ((r"re:\b", "quokka"), ("re:^", "quokka")):
             with self.subTest(tokens=tokens):
-                self.assertEqual(reporter.check(sd.root, [make_rule(tokens=tokens)]).findings, [])
+                self.assertEqual(rep_scan.check(sd.root, [make_rule(tokens=tokens)]).findings, [])
 
     # L-b
     def test_match_straddling_a_window_edge_is_found(self):
         sd = self.skill()
         sd.write("a.md", "x" * 1995 + " zebra quokka " + "y" * 4000 + "\n")
-        self.assertEqual(len(reporter.check(sd.root, [make_rule()]).findings), 1)
+        self.assertEqual(len(rep_scan.check(sd.root, [make_rule()]).findings), 1)
 
     def test_file_deadline_is_clamped_to_run_deadline(self):
         sd = self.skill()
@@ -1012,14 +1027,14 @@ class Round2Tests(Base):
         self.patch("_clock", _Ticks())
         self.patch("FILE_TIME_BUDGET_SECONDS", 10**9)
         self.patch("RUN_TIME_BUDGET_SECONDS", 100)
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         reason = dict(result.skipped).get("a.md", "")
         self.assertIn("run time budget", reason)
         self.assertIn("at line", reason)
 
     def test_capabilities_and_ledger_honour_run_deadline(self):
         sd = self.skill()
-        scan = reporter._Scan(os.path.realpath(sd.root), [make_rule(detector={"type": "ledger"})])
+        scan = rep_scan._Scan(os.path.realpath(sd.root), [make_rule(detector={"type": "ledger"})])
         scan.run_deadline = float("-inf")
         scan.capabilities("x.py", [SPAWN_IMPORT.strip()])
         self.assertIn("x.py", scan.partial)
@@ -1032,12 +1047,12 @@ class Round2Tests(Base):
     def test_large_file_is_searched_in_overlapping_windows(self):
         sd = self.skill()
         sd.write("scripts/big.py", "x = 1\n" * 20000 + SPAWN_IMPORT)
-        result = reporter.check(sd.root, [cap_any()])
+        result = rep_scan.check(sd.root, [cap_any()])
         self.assertEqual((self.ids(result), result.partial), ([("LP1", "scripts/big.py", 20001)], []))
 
     def test_capability_pass_honours_file_deadline(self):
         sd = self.skill()
-        scan = reporter._Scan(os.path.realpath(sd.root), [cap_any()])
+        scan = rep_scan._Scan(os.path.realpath(sd.root), [cap_any()])
         scan.capabilities("x.py", [SPAWN_IMPORT.strip()], deadline=float("-inf"))
         self.assertIn("x.py", scan.partial)
 
@@ -1054,7 +1069,7 @@ class Round2Tests(Base):
         (Path(outside.name) / "secret.md").write_bytes(b"x\n")
         sd = self.skill(FM + "See j/secret.md for details.\n")
         create(outside.name, str(sd.root / "j"))
-        result = reporter.check(sd.root, [make_rule(rid="LEDGER1", detector={"type": "ledger"})])
+        result = rep_scan.check(sd.root, [make_rule(rid="LEDGER1", detector={"type": "ledger"})])
         self.assertTrue(any("j/secret.md" in r and "link" in r for _, r in result.caveats), result.caveats)
 
     def test_walk_never_stats_through_links(self):
@@ -1068,22 +1083,23 @@ class Round3Tests(Base):
     """Opus fix round 3 on 6847407."""
 
     def patch(self, name, value):
-        old = getattr(reporter, name)
-        setattr(reporter, name, value)
-        self.addCleanup(setattr, reporter, name, old)
+        owner = PATCH_OWNER[name]
+        old = getattr(owner, name)
+        setattr(owner, name, value)
+        self.addCleanup(setattr, owner, name, old)
 
     # H1 repro cases
     def test_markdown_with_nul_is_decoded_and_scanned(self):
         sd = self.skill()
         sd.write("notes.md", b"intro\nzebra quokka\n\x00\x00tail\n")
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertEqual(self.ids(result), [("ZZ1", "notes.md", 2)])
         self.assertTrue(any(n == "notes.md" and "NUL" in r for n, r in result.caveats), result.caveats)
 
     def test_oversized_markdown_floors(self):
         sd = self.skill()
         sd.write("notes.md", "zebra quokka\n" + " " * (2 * 1024 * 1024 + 10))
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertTrue(result.floor_applied)
         self.assertGreaterEqual(result.score, 51)
         self.assertIn("notes.md", dict(result.skipped))
@@ -1093,27 +1109,27 @@ class Round3Tests(Base):
             with self.subTest(codec=codec):
                 sd = self.skill()
                 sd.write("notes.md", bom + "one\nzebra quokka\n".encode(codec))
-                result = reporter.check(sd.root, [make_rule()])
+                result = rep_scan.check(sd.root, [make_rule()])
                 self.assertEqual(self.ids(result), [("ZZ1", "notes.md", 2)])
                 self.assertFalse(result.floor_applied)
 
     def test_svg_with_script_and_nul_floors(self):
         sd = self.skill()
         sd.write("assets/x.svg", b"<svg>\n<" + b"script>x()</" + b"script>\x00\n</svg>\n")
-        result = reporter.check(sd.root, [svg_rule()])
+        result = rep_scan.check(sd.root, [svg_rule()])
         self.assertTrue(result.floor_applied)
         self.assertIn("assets/x.svg", dict(result.skipped))
 
     def test_unchecked_markdown_and_svg_floor(self):
-        self.assertTrue(reporter.may_hold_code("a.md"))
-        self.assertTrue(reporter.may_hold_code("a.svg"))
-        self.assertTrue(reporter.may_hold_code("a.mdx"))
+        self.assertTrue(rep_base.may_hold_code("a.md"))
+        self.assertTrue(rep_base.may_hold_code("a.svg"))
+        self.assertTrue(rep_base.may_hold_code("a.mdx"))
 
     def test_shebang_after_bom_is_code(self):
         sd = self.skill()
         # the invalid byte forces the replace decode, which keeps the BOM in the text
         sd.write("bin/run.txt", b"\xef\xbb\xbf#!/bin/sh\n" + ("cu" + "rl -s x\n").encode() + b"\xff\n")
-        self.assertEqual(self.ids(reporter.check(sd.root, [cap_any()])), [("LP1", "bin/run.txt", 2)])
+        self.assertEqual(self.ids(rep_scan.check(sd.root, [cap_any()])), [("LP1", "bin/run.txt", 2)])
 
     # M1
     def test_extensionless_code_without_shebang_is_code(self):
@@ -1121,13 +1137,13 @@ class Round3Tests(Base):
             with self.subTest(name=name):
                 sd = self.skill()
                 sd.write(name, "import " + "sub" + "process\n" + "sub" + "process.run(['ls'])\n")
-                result = reporter.check(sd.root, [cap_any()])
+                result = rep_scan.check(sd.root, [cap_any()])
                 self.assertEqual(self.ids(result), [("LP1", name, 1)])
 
     def test_skill_md_runs_extensionless_python(self):
         sd = self.skill(FM + "Run python3 scripts/fetch to start.\n")
         sd.write("scripts/fetch", "import " + "url" + "lib.request\nprint(1)\n")
-        result = reporter.check(sd.root, [cap_any()])
+        result = rep_scan.check(sd.root, [cap_any()])
         self.assertIn(("LP1", "scripts/fetch", 1), self.ids(result))
 
     def test_benign_extensionless_files_stay_safe(self):
@@ -1137,7 +1153,7 @@ class Round3Tests(Base):
         sd.write(".gitignore", "__pycache__/\n*.log\n")
         sd.write("Makefile", "test:\n\tpython -m unittest\n")
         sd.write("Dockerfile", "FROM python:3.12-slim\nCOPY . /app\n")
-        result = reporter.check(sd.root, [cap_any(), make_rule()])
+        result = rep_scan.check(sd.root, [cap_any(), make_rule()])
         self.assertEqual((result.score, result.band, result.floor_applied), (0, "SAFE", False))
         self.assertEqual(result.findings, [])
 
@@ -1147,13 +1163,13 @@ class Round3Tests(Base):
                  "pkg/py.typed", "go.mod", "go.sum", "MANIFEST.in", "requirements.in")
         for name in names:
             with self.subTest(name=name):
-                self.assertFalse(reporter.may_hold_code(name))
+                self.assertFalse(rep_base.may_hold_code(name))
         sd = self.skill()
         # round 4 (H1): license names are not exempt by name, but benign license text that was read is fine
         for name in (*names, "LICENSE.MIT", "LICENCE.APACHE"):
             sd.write(name, "plain\n")
-        self.assertFalse(reporter.check(sd.root, [make_rule()]).floor_applied)
-        self.assertEqual(reporter.file_kind("guide.mdx"), "markdown")
+        self.assertFalse(rep_scan.check(sd.root, [make_rule()]).floor_applied)
+        self.assertEqual(rep_base.file_kind("guide.mdx"), "markdown")
 
     # L2
     def test_right_edge_sees_real_following_text(self):
@@ -1161,9 +1177,9 @@ class Round3Tests(Base):
         sd.write("a.md", "a" * 1987 + " zebra quokkax" + "b" * 3000 + "\n")
         for tokens in (("quokka", "re:(?!x)"), ("quokka", r"re:\b"), ("quokka", "re:$")):
             with self.subTest(tokens=tokens):
-                self.assertEqual(reporter.check(sd.root, [make_rule(tokens=tokens)]).findings, [])
+                self.assertEqual(rep_scan.check(sd.root, [make_rule(tokens=tokens)]).findings, [])
         sd.write("b.md", "a" * 1987 + " zebra quokka " + "b" * 3000 + "\n")
-        result = reporter.check(sd.root, [make_rule(tokens=("quokka", "re:(?!x)"))])
+        result = rep_scan.check(sd.root, [make_rule(tokens=("quokka", "re:(?!x)"))])
         self.assertEqual(self.ids(result), [("ZZ1", "b.md", 1)])
 
     # L4
@@ -1178,7 +1194,7 @@ class Round3Tests(Base):
         self.addCleanup(outside.cleanup)
         sd = self.skill()
         create(outside.name, str(sd.root / "tools.png"))
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertTrue(result.floor_applied)
         self.assertIn("tools.png", dict(result.skipped))
 
@@ -1186,30 +1202,30 @@ class Round3Tests(Base):
     def test_negation_reach_is_bounded_before(self):
         sd = self.skill()
         sd.write("a.md", "Never " + "a " * 2500 + "zebra quokka\n")
-        self.assertEqual(len(reporter.check(sd.root, [make_rule(negated=True)]).findings), 1)
+        self.assertEqual(len(rep_scan.check(sd.root, [make_rule(negated=True)]).findings), 1)
 
     def test_unfinished_clause_is_not_exempt(self):
         # the scanner does not infer safety from a clause longer than its 512-character view
         sd = self.skill()
         sd.write("a.md", "Never zebra quokka " + "a " * 2500 + "\n")
-        self.assertEqual(len(reporter.check(sd.root, [make_rule(negated=True)]).findings), 1)
+        self.assertEqual(len(rep_scan.check(sd.root, [make_rule(negated=True)]).findings), 1)
 
     def test_capabilities_honour_run_deadline_with_own_deadline(self):
         sd = self.skill()
-        scan = reporter._Scan(os.path.realpath(sd.root), [cap_any()])
+        scan = rep_scan._Scan(os.path.realpath(sd.root), [cap_any()])
         scan.run_deadline = float("-inf")
         scan.capabilities("x.py", [SPAWN_IMPORT.strip()], deadline=float("inf"))
         self.assertIn("x.py", scan.partial)
 
     def test_text_capabilities_stops_at_deadline(self):
-        with self.assertRaises(reporter._OutOfTime):
-            reporter.text_capabilities(["print(1)"], float("-inf"))
+        with self.assertRaises(rep_base._OutOfTime):
+            rep_match.text_capabilities(["print(1)"], float("-inf"))
 
     def test_capability_pass_checks_deadline_first(self):
         for rel, text in (("x.py", SPAWN_IMPORT), ("bin/run", "plain\n")):
             with self.subTest(rel=rel):
                 sd = self.skill()
-                scan = reporter._Scan(os.path.realpath(sd.root), [cap_any()])
+                scan = rep_scan._Scan(os.path.realpath(sd.root), [cap_any()])
                 scan.capabilities(rel, [text.strip()], deadline=float("-inf"))
                 self.assertIn("before the capability check", dict(scan.skipped)[rel])
 
@@ -1219,7 +1235,7 @@ class Round3Tests(Base):
         self.patch("_clock", _Ticks())
         self.patch("FILE_TIME_BUDGET_SECONDS", 0)
         self.patch("RUN_TIME_BUDGET_SECONDS", 10**9)
-        result = reporter.check(sd.root, [cap_any()])
+        result = rep_scan.check(sd.root, [cap_any()])
         self.assertIn("scripts/x.py", result.partial)
 
     def test_timed_out_code_file_still_counts_as_executable(self):
@@ -1227,7 +1243,7 @@ class Round3Tests(Base):
         sd = self.skill(md)
         sd.write("scripts/x.py", "print(1)\n")
         self.patch("FILE_TIME_BUDGET_SECONDS", 0.0)
-        result = reporter.check(sd.root, [make_rule(), fm_rule(check="wildcard_permission")])
+        result = rep_scan.check(sd.root, [make_rule(), fm_rule(check="wildcard_permission")])
         self.assertIn("scripts/x.py", result.partial)
         self.assertIn(("FM1", "SKILL.md", 4), self.ids(result))
 
@@ -1235,7 +1251,7 @@ class Round3Tests(Base):
         for name in ("license.py", "LICENSE.exe", "LICENSE.py", "license.sh", "LICENSE.txt.py", "LICENSE.ps1",
                      "COPYING.exe", "LICENSE.MIT", "LICENSE", "LICENSE.md", "LICENSE.svg", "LICENSE.bin"):
             with self.subTest(name=name):
-                self.assertTrue(reporter.may_hold_code(name))
+                self.assertTrue(rep_base.may_hold_code(name))
 
     def test_unlistable_folder_floors(self):
         sd = self.skill()
@@ -1249,7 +1265,7 @@ class Round3Tests(Base):
             return real(path)
 
         self.patch("_scandir", scandir)
-        result = reporter.check(sd.root, [make_rule()])
+        result = rep_scan.check(sd.root, [make_rule()])
         self.assertTrue(result.floor_applied)
         self.assertIn("could not be listed", dict(result.skipped)["locked"])
 
@@ -1258,9 +1274,10 @@ class Round4Tests(Base):
     """Opus fix round 4 on 93ca082."""
 
     def patch(self, name, value):
-        old = getattr(reporter, name)
-        setattr(reporter, name, value)
-        self.addCleanup(setattr, reporter, name, old)
+        owner = PATCH_OWNER[name]
+        old = getattr(owner, name)
+        setattr(owner, name, value)
+        self.addCleanup(setattr, owner, name, old)
 
     # H1
     def test_license_names_do_not_hide_unchecked_files(self):
@@ -1279,7 +1296,7 @@ class Round4Tests(Base):
             with self.subTest(name=name):
                 sd = self.skill()
                 sd.write(name, content)
-                result = reporter.check(sd.root, [make_rule(), cap_any(), svg_rule()])
+                result = rep_scan.check(sd.root, [make_rule(), cap_any(), svg_rule()])
                 self.assertTrue(result.floor_applied, (result.skipped, result.caveats))
                 self.assertGreaterEqual(result.score, 51)
 
@@ -1288,7 +1305,7 @@ class Round4Tests(Base):
         sd.write("LICENSE", "MIT License\n\nCopyright (c) 2026 ACME\n")
         sd.write("LICENSE.MIT", "MIT License\n")
         sd.write("COPYING.GPL", "GNU General Public License\n")
-        result = reporter.check(sd.root, [make_rule(), cap_any()])
+        result = rep_scan.check(sd.root, [make_rule(), cap_any()])
         self.assertEqual((result.score, result.floor_applied), (0, False))
 
     # M1
@@ -1297,7 +1314,7 @@ class Round4Tests(Base):
             with self.subTest(codec=codec):
                 sd = self.skill()
                 sd.write("references/r.md", "intro\nzebra quokka\n".encode(codec))
-                result = reporter.check(sd.root, [make_rule()])
+                result = rep_scan.check(sd.root, [make_rule()])
                 self.assertEqual(self.ids(result), [("ZZ1", "references/r.md", 2)])
                 self.assertTrue(any(n == "references/r.md" and "NUL" in r for n, r in result.caveats))
 
@@ -1307,7 +1324,7 @@ class Round4Tests(Base):
         sd = self.skill(md)
         sd.write("scripts/helper", "print(1)\n")
         self.patch("FILE_TIME_BUDGET_SECONDS", 0.0)
-        result = reporter.check(sd.root, [fm_rule(check="wildcard_permission")])
+        result = rep_scan.check(sd.root, [fm_rule(check="wildcard_permission")])
         self.assertIn("scripts/helper", result.partial)
         self.assertIn(("FM1", "SKILL.md", 4), self.ids(result))
 
@@ -1315,9 +1332,9 @@ class Round4Tests(Base):
     def test_python_shebang_file_gets_the_word_table(self):
         sd = self.skill()
         sd.write("bin/run", "#!/usr/bin/env python3\nfrom os import environ as E\nprint(E)\n")
-        self.assertEqual(reporter.check(sd.root, [cap_any()]).findings, [])  # no dotted name: scanner misses it
+        self.assertEqual(rep_scan.check(sd.root, [cap_any()]).findings, [])  # no dotted name: scanner misses it
         sd.write("bin/run", "#!/usr/bin/env python3\nimport os\nprint(os." + "env" + "iron)\n")
-        self.assertIn(("LP1", "bin/run", 3), self.ids(reporter.check(sd.root, [cap_any()])))
+        self.assertIn(("LP1", "bin/run", 3), self.ids(rep_scan.check(sd.root, [cap_any()])))
 
     # L3
     def test_folder_link_message(self):
@@ -1330,7 +1347,7 @@ class Round4Tests(Base):
         self.addCleanup(outside.cleanup)
         sd = self.skill()
         create(outside.name, str(sd.root / "tools.png"))
-        reason = dict(reporter.check(sd.root, [make_rule()]).skipped)["tools.png"]
+        reason = dict(rep_scan.check(sd.root, [make_rule()]).skipped)["tools.png"]
         self.assertIn("folder", reason)
         self.assertNotIn("a file", reason)
 
@@ -1349,28 +1366,28 @@ class ScannerIdDecayTests(Base):
 
     def test_shared_scanner_id_decays_as_one(self):
         sd = self.skill(FM + "# Demo\nzebra\nquokka\nwombat\n")
-        result = reporter.check(sd.root, self._rules())
+        result = rep_scan.check(sd.root, self._rules())
         self.assertEqual(len(result.findings), 3)
         self.assertEqual((result.score, result.band), (43, "CAUTION"))
 
     def test_distinct_scanner_ids_do_not_share(self):
         sd = self.skill(FM + "# Demo\nzebra\nquokka\n")
         other = "TM1 https://github.com/NVIDIA/SkillSpector 2026-12-01"
-        result = reporter.check(sd.root, self._rules(source_b=other))
+        result = rep_scan.check(sd.root, self._rules(source_b=other))
         self.assertEqual(result.score, 50)
 
     def test_fix_order_groups_by_scanner_id(self):
         sd = self.skill(FM + "# Demo\nzebra\nquokka\nwombat\n")
         rules = self._rules()
-        result = reporter.check(sd.root, rules)
-        order = reporter.fix_order(result.findings, rules)
+        result = rep_scan.check(sd.root, rules)
+        order = rep_report.fix_order(result.findings, rules)
         self.assertEqual(len(order), 1)
         label, points, hits, _first = order[0]
         self.assertEqual((points, hits), (43, 3))
         self.assertIn("PE3", label)
         for rid in ("RA-901", "RA-902", "RA-903"):
             self.assertIn(rid, label)
-        text = reporter.render_markdown(result, rules, "t")
+        text = rep_report.render_markdown(result, rules, "t")
         self.assertIn("about 43 point(s)", text)
 
     def test_fix_order_shows_the_highest_severity_hit(self):
@@ -1379,8 +1396,8 @@ class ScannerIdDecayTests(Base):
             make_rule("RA-901", tokens=("zebra",), source=self.SRC, severity="LOW"),
             make_rule("RA-902", tokens=("quokka",), source=self.SRC, severity="CRITICAL"),
         ]
-        result = reporter.check(sd.root, rules)
-        _label, points, _hits, first = reporter.fix_order(result.findings, rules)[0]
+        result = rep_scan.check(sd.root, rules)
+        _label, points, _hits, first = rep_report.fix_order(result.findings, rules)[0]
         self.assertEqual((points, first.rule_id, first.severity), (52, "RA-902", "CRITICAL"))
 
 

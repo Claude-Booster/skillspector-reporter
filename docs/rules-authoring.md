@@ -13,7 +13,7 @@ Read these before you start:
 - `tests/fixtures/HISTORY.md`: every finding that fired in this project's history. These rules come first.
 - The scanner catalogue notes: sections 0 and 1, which cover triggers, negation, file kinds and scoring.
 - `scripts/rules_core.py`: the schema and the regex language.
-- `scripts/reporter.py`: what each detector reads.
+- `scripts/rep_scan.py` and the other `scripts/rep_*.py` modules (the checker behind `scripts/reporter.py`): what each detector reads.
 
 ## 1. Files
 
@@ -113,7 +113,7 @@ Practical tips:
 
 ## 6. Detector parameter shapes
 
-These are the exact shapes. `reporter.rule_param_errors` rejects unknown keys, missing required keys and wrong types, and the run then fails closed **(tested)**.
+These are the exact shapes. `rep_match.rule_param_errors` rejects unknown keys, missing required keys and wrong types, and the run then fails closed **(tested)**.
 
 | `type` | Keys and values |
 |---|---|
@@ -142,7 +142,7 @@ Notes on scope:
 - `svg` rules run on every .svg file.
 - `description_length` and `description_vague` never fire when SKILL.md has no `description` key. A positive case must keep the key.
 - Capability rules run only when SKILL.md has a frontmatter and at least one code file exists.
-- `underdeclared` is skipped when there is no `allowed-tools` or `permissions` key, and also when the permissions hold a wildcard (a wildcard also covers `mcp`). Only executable files are searched for capability words, with the scanner's LP1 regex table (`reporter.TEXT_CAPS`) over the whole file text; SKILL.md text is not searched. Comments and docstrings count. A Python import alias, `import shutil`, `os.makedirs`, `.mkdir()`, `$env:`, PowerShell cmdlets and unquoted or `'wb'`/`'xb'` open modes do not count; `os.chmod` counts as shell.
+- `underdeclared` is skipped when there is no `allowed-tools` or `permissions` key, and also when the permissions hold a wildcard (a wildcard also covers `mcp`). Only executable files are searched for capability words, with the scanner's LP1 regex table (`rep_match.TEXT_CAPS`) over the whole file text; SKILL.md text is not searched. Comments and docstrings count. A Python import alias, `import shutil`, `os.makedirs`, `.mkdir()`, `$env:`, PowerShell cmdlets and unquoted or `'wb'`/`'xb'` open modes do not count; `os.chmod` counts as shell.
 
 ### 6.1 Negation exemption
 
@@ -278,7 +278,7 @@ Cases: `{"positive": ["<svg><image href=\"https://github.com/acme/logo.png\"/></
 
 Shape: `{"<rule id>": {"positive": [case, ...], "negative": [case, ...]}}`. Both lists must be non-empty, every rule needs an entry, and no entry may name a rule that does not exist **(tested)**.
 
-Each case is run against **that rule alone**, with `reporter.check` on a temporary skill folder. A positive case must produce a finding with the rule id. For a `ledger` rule it must produce a caveat that starts with the id. A negative case must produce neither **(tested)**.
+Each case is run against **that rule alone**, with `rep_scan.check` on a temporary skill folder. A positive case must produce a finding with the rule id. For a `ledger` rule it must produce a caveat that starts with the id. A negative case must produce neither **(tested)**.
 
 A case is one of two forms:
 
@@ -338,7 +338,7 @@ Tips:
   - elevated-rights prefixes
 
   They may exist only as split tokens, and `why` and `fix` describe them in words. The self-scan test catches what this checker's own rules can see. The real scanner sees more, so be stricter than the test.
-- **No scanner capability words as literals in the rules files (tested).** These are the patterns in `reporter.TEXT_CAPS`, the scanner's LP1 table, for example process-spawn, HTTP-client, env-access, file-write and MCP-client names. Split them across tokens.
+- **No scanner capability words as literals in the rules files (tested).** These are the patterns in `rep_match.TEXT_CAPS`, the scanner's LP1 table, for example process-spawn, HTTP-client, env-access, file-write and MCP-client names. Split them across tokens.
 - **No overclaims.** Write "no predicted findings", never "will pass".
 
 ## 9. Workflow per family
@@ -353,13 +353,14 @@ A family changes only `rules/rules.json`, `tests/fixtures/rule_cases.json` and t
 
 ### 9.1 Canonical file form (tested)
 
-Both files must be exactly what this produces, so that every family writes byte-identical layouts:
+Both files must be exactly what these produce, so that every family writes byte-identical layouts:
 
 ```
-json.dumps(doc, indent=2, ensure_ascii=True) + "\n"
+rule_cases.json:  json.dumps(doc, indent=2, ensure_ascii=True) + "\n"
+rules.json:       '{"schema":1,"rules":[\n' + ",\n".join(json.dumps(rule, ensure_ascii=True, separators=(",", ":")) for rule in rules) + "\n]}\n"
 ```
 
-- `rules/rules.json`: top-level keys `"schema"` then `"rules"`. Rules are sorted by id, which puts the blocks in the order A, B, C, D and the numbers ascending inside each block.
+- `rules/rules.json`: top-level keys `"schema"` then `"rules"`, with one compact rule object per line (about 500 lines), so a rule edit is a one-line diff. The old indented layout had 15,000 lines and tripped the scanner's per-file static-analysis time limit, so keep this layout (`canonical_rules_text` in `tests/test_rules_data.py` is the reference). Rules are sorted by id, which puts the blocks in the order A, B, C, D and the numbers ascending inside each block.
 - `tests/fixtures/rule_cases.json`: one top-level key per rule id, sorted by id.
 - `ensure_ascii=True` stores every non-ASCII character as a `\uXXXX` escape. An example is a look-alike letter in a homoglyph rule. All rules files must be pure ASCII bytes **(tested)**.
 - Key order inside a rule or a case is not checked. Keep the order of section 2.

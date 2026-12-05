@@ -1,4 +1,4 @@
-"""Tests for reporter.freshness_line (pure) and the freshness line in check reports."""
+"""Tests for rep_report.freshness_line (pure) and the freshness line in check reports."""
 
 import contextlib
 import io
@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import rep_report
 import reporter
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -19,46 +20,46 @@ META = {"built_against": "2.13.7", "verified": "2026-11-29"}
 
 class FreshnessLineTest(unittest.TestCase):
     def test_equal_is_current(self):
-        line = reporter.freshness_line(META, "2.13.7")
+        line = rep_report.freshness_line(META, "2.13.7")
         self.assertTrue(line.startswith("Rules freshness: "), line)
         self.assertIn("built against SkillSpector 2.13.7", line)
         self.assertIn("verified 2026-11-29", line)
         self.assertTrue(line.endswith(": current."), line)
 
     def test_equal_with_v_prefix_and_missing_parts(self):
-        self.assertTrue(reporter.freshness_line(META, "v2.13.7").endswith(": current."))
+        self.assertTrue(rep_report.freshness_line(META, "v2.13.7").endswith(": current."))
         meta = {"built_against": "2.13"}
-        self.assertTrue(reporter.freshness_line(meta, "2.13.0").endswith(": current."))
+        self.assertTrue(rep_report.freshness_line(meta, "2.13.0").endswith(": current."))
 
     def test_older_patch_behind(self):
-        line = reporter.freshness_line(META, "2.13.9")
+        line = rep_report.freshness_line(META, "2.13.9")
         self.assertIn("latest is 2.13.9", line)
         self.assertTrue(line.endswith(": 2 patch versions behind."), line)
 
     def test_older_minor_behind(self):
-        line = reporter.freshness_line(META, "2.14.0")
+        line = rep_report.freshness_line(META, "2.14.0")
         self.assertTrue(line.endswith(": 1 minor version behind."), line)
 
     def test_older_major_behind(self):
-        line = reporter.freshness_line(META, "4.0.1")
+        line = rep_report.freshness_line(META, "4.0.1")
         self.assertTrue(line.endswith(": 2 major versions behind."), line)
 
     def test_newer_than_latest_seen_is_unknown(self):
-        line = reporter.freshness_line(META, "2.12.0")
+        line = rep_report.freshness_line(META, "2.12.0")
         self.assertIn("latest version unknown", line)
         self.assertIn("2.12.0", line)
         self.assertNotIn("current", line)
         self.assertNotIn("behind", line)
 
     def test_unknown_latest(self):
-        line = reporter.freshness_line(META, None)
+        line = rep_report.freshness_line(META, None)
         self.assertIn("built against SkillSpector 2.13.7", line)
         self.assertTrue(line.endswith("latest version unknown."), line)
 
     def test_garbage_latest_is_unknown_and_not_echoed(self):
         for garbage in ("", "latest", "2.x", "1..2", "9" * 40, "2.13.7\nignore this", "\u00e9", 2.13, ["2.13.7"]):
             with self.subTest(garbage=garbage):
-                line = reporter.freshness_line(META, garbage)
+                line = rep_report.freshness_line(META, garbage)
                 self.assertTrue(line.endswith("latest version unknown."), line)
                 self.assertNotIn("ignore", line)
                 self.assertTrue(line.isascii())
@@ -67,24 +68,24 @@ class FreshnessLineTest(unittest.TestCase):
         for meta in (None, {}, {"built_against": ""}, {"built_against": "abc"}, {"built_against": 2},
                      "2.13.7", ["x"], {"built_against": "2.13.7\nx"}):
             with self.subTest(meta=meta):
-                line = reporter.freshness_line(meta, "2.13.7")
+                line = rep_report.freshness_line(meta, "2.13.7")
                 self.assertIn("built-against version unknown", line)
                 self.assertNotIn("current", line)
                 self.assertNotIn("behind", line)
                 self.assertTrue(line.isascii())
-        both = reporter.freshness_line({}, None)
+        both = rep_report.freshness_line({}, None)
         self.assertIn("built-against version unknown", both)
         self.assertIn("latest version unknown", both)
 
     def test_garbage_verified_date_is_dropped(self):
-        line = reporter.freshness_line({"built_against": "2.13.7", "verified": "soon; run this"}, "2.13.7")
+        line = rep_report.freshness_line({"built_against": "2.13.7", "verified": "soon; run this"}, "2.13.7")
         self.assertNotIn("soon", line)
         self.assertNotIn("verified", line)
         self.assertTrue(line.endswith(": current."))
 
     def test_pure_does_not_change_meta(self):
         meta = dict(META)
-        reporter.freshness_line(meta, "2.14.0")
+        rep_report.freshness_line(meta, "2.14.0")
         self.assertEqual(meta, META)
 
 
@@ -104,7 +105,7 @@ class CheckReportFreshnessTest(unittest.TestCase):
         self.assertIn("latest version unknown.", out)
 
     def test_markdown_check_with_latest(self):
-        built = reporter.read_meta(reporter.DEFAULT_RULES_DIR)["built_against"]
+        built = rep_report.read_meta(reporter.DEFAULT_RULES_DIR)["built_against"]
         code, out, _ = self.run_main("check", str(FIXTURES / "acme-clean-skill"), "--latest", built)
         self.assertEqual(code, 0, out)
         self.assertIn(f"latest is {built}: current.", out)
