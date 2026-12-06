@@ -6,12 +6,14 @@ regeneration fails here. The self-check test runs the checker on a copy of
 the shipped files (the submission set) and expects no predicted findings.
 """
 
+import io
 import json
 import random
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -309,6 +311,23 @@ class SelfCheckTest(unittest.TestCase):
         self.assertEqual(result.skipped, [])
         self.assertEqual(result.partial, [])
         self.assertEqual(result.caveats, [])
+
+
+class ArchiveContentTest(unittest.TestCase):
+    def test_git_archive_ships_only_the_submitted_files(self):
+        if not (ROOT / ".git").exists():
+            self.skipTest("not a git checkout")
+        try:
+            proc = subprocess.run(["git", "-C", str(ROOT), "archive", "--worktree-attributes", "--format=tar", "HEAD"],
+                                  capture_output=True, timeout=120, check=True)
+        except (OSError, subprocess.SubprocessError):
+            self.skipTest("git archive is not available")
+        with tarfile.open(fileobj=io.BytesIO(proc.stdout)) as tar:
+            shipped = sorted(m.name for m in tar.getmembers() if m.isfile())
+        expected = set(SUBMISSION_FILES) | {"LICENSE"}
+        for pattern in SUBMISSION_GLOBS:
+            expected |= {p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern)}
+        self.assertEqual(shipped, sorted(expected))
 
 
 if __name__ == "__main__":
