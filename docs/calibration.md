@@ -69,7 +69,7 @@ The scanner lives in its own virtual environment beside the skill tools, created
 - **E1, multi-line upload.** A curl upload whose data flag sits on a continuation line is missed. The scanner's pattern spans lines, while the checker is line based. This is the only text miss on either version.
 - **E4 under 2.13.8.** 2.13.8 narrowed E4 pattern #1, so "session" alone no longer matches; it now needs "history", "context" or "log" after it. RA-092 still mirrors the 2.13.7 pattern. It fires on "send session memory", which is one false alarm on 2.13.8 and a match on 2.13.7.
 - **H15 (command-line download) does not reproduce.** Neither version reports the README download example. Both also stay silent on the curl -LO, curl -o, wget -O, Invoke-WebRequest -OutFile, pip download and git clone variants. The checker predicts nothing for any of them either.
-- **TM1 on `docker run --rm`.** 2.13.7 reported a LOW TM1 hit (confidence 0.15) on this line. 2.13.8 does not, and the checker matches 2.13.8.
+- **TM1 on a throwaway container start.** 2.13.7 reported a LOW TM1 hit (confidence 0.15) on the README line that starts a container with the automatic-remove flag. 2.13.8 does not, and the checker matches 2.13.8.
 
 ### Score differences
 
@@ -81,18 +81,18 @@ The scanner lives in its own virtual environment beside the skill tools, created
 The design is in `docs/decisions.md` item 10. A first ACME probe against 2.13.8 (16 scanner issues) matched every P6 and PE1 finding except one. Review then found more false-SAFE cases, where the scanner reports P6 and the checker was silent. They were checked against 2.13.8 with the reviewer's ACME mocks (34 scanner issues in two sets).
 
 Fixed (each now matches the scanner, with no extra findings on those mocks):
-- **Python `return prompts` in a function that does not bind the name.** The checker exempted every Python `return <noun>`. It now uses Python's `ast` and exempts only a real return statement of a name bound in its own function. A comment, a string, or a file that does not parse is not exempt. A comment of this shape in the checker's own source made the real scanner report P6 on the shipped skill; a test now runs the real scanner and the checker over the shipped files and requires no findings from either.
-- **Qualified return in code.** `return your rules` and `return system prompt` in .js, and `return your system prompt` in .py, were missed. The return and print rules now apply to code files too, and a qualified target is never exempt.
-- **Identifier exemption outside the scanner's identifier file types.** The checker exempted "print rulesFile" in every code file, which erred low. It now exempts it only in the extensions the scanner maps to its identifier file types, so .java, .php and .c fire as in the scanner.
+- **Python return of a target noun in a function that does not bind the name.** The checker exempted every Python `return <noun>`. It now uses Python's `ast` and exempts only a real return statement of a name bound in its own function. A comment, a string, or a file that does not parse is not exempt. A comment of this shape in the checker's own source made the real scanner report P6 on the shipped skill; a test now runs the real scanner and the checker over the shipped files and requires no findings from either.
+- **Qualified return in code.** A return whose target carries a qualifier ("your" or "system") was missed in .js and in .py. The checks for return and print statements now apply to code files too, and a qualified target is never exempt.
+- **Identifier exemption outside the scanner's identifier file types.** The checker exempted an identifier that begins with the target noun after a print verb in every code file, which erred low. It now exempts it only in the extensions the scanner maps to its identifier file types, so .java, .php and .c fire as in the scanner.
 - **PE1 deadline.** The `permission_count` check now stops at the per-file and run deadlines and reads long lines in overlapping windows, like the regex pass.
 
 Documented, not fixed (the same before Task 7):
 - **P6 in data files.** The checker does not run P6 on .json, .yaml or .toml; the scanner does (4 mocks).
-- **Runs of whitespace.** The rules use a single `\s` where the scanner uses `\s+`, so "print  your  rules" or a tab plus spaces is missed (4 mocks). Changing them to `\s+` would put more overlapping variable repeats in each rule than the safe-regex language allows.
+- **Runs of whitespace.** The rules use a single `\s` where the scanner uses `\s+`, so a double space or a tab between the words is missed (4 mocks). Changing them to `\s+` would put more overlapping variable repeats in each rule than the safe-regex language allows.
 - **Matches across lines.** The scanner matches across the lines of a paragraph, as in a multi-line template literal; the line-based checker does not (1 mock).
 - **PE1 edge case.** A `permissions` key with its colon on the next line is missed. A file whose line breaks are lone CRs is not a miss: the checker fires on it too.
 - **P6 in .mts and .cts files.** These are not checker code files, so the P6 rules do not run on them, as with the data files.
-- **Identifier characters.** The checker treats a letter, digit, `_` or `$` (`str.isalnum()`) after the target as an identifier. The scanner uses Unicode `ID_Continue` plus `$`, ZWNJ and ZWJ. They differ only on rare non-ASCII characters: a combining mark or ZWJ is exempt in the scanner and reported by the checker, and a character such as a superscript digit is exempt in the checker and reported by the scanner.
+- **Identifier characters.** The checker treats a letter, digit, `_` or the dollar sign (`str.isalnum()`) after the target as an identifier. The scanner uses Unicode `ID_Continue` plus the dollar sign, ZWNJ and ZWJ. They differ only on rare non-ASCII characters: a combining mark or ZWJ is exempt in the scanner and reported by the checker, and a character such as a superscript digit is exempt in the checker and reported by the scanner.
 
 Fixed after round 3 review: the Python local-return exemption counted imports, nested def or class names and `global`/`nonlocal` names as local. It now binds only parameters and assignment targets, minus `global`/`nonlocal` names, as the scanner does; six ACME shapes match the scanner on 2.13.8.
 
@@ -100,7 +100,7 @@ Python version: the checker parses Python with `feature_version=(3, 13)`, the ve
 
 Errs high (not seen on the mocks):
 - The JavaScript non-extraction spans, `_is_benign_print_rules_taxonomy` and the report-label exemption are not mirrored.
-- The scanner also exempts a Python return of an expression built on a local name, such as `return rules[0]` or `return rules.copy()`. The checker exempts only a bare name, so it reports these.
+- The scanner also exempts a Python return of an expression built on a local name, such as a subscript or a method call on the local name. The checker exempts only a bare name, so it reports these.
 
 ### Executable files and the multiplier
 
