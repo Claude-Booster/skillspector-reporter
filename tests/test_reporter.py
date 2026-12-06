@@ -1407,9 +1407,17 @@ class ScannerIdDecayTests(Base):
         self.assertEqual((points, first.rule_id, first.severity), (52, "RA-902", "CRITICAL"))
 
 
+# The checker engine: the entry point, the rule helpers and every rep_* module. Found by glob so a
+# new rep_* module is covered without editing this list.
+ENGINE_FILES = sorted({"reporter.py", "rules_core.py"} | {p.name for p in SCRIPTS.glob("rep_*.py")})
+
+
 class EngineGuardTests(unittest.TestCase):
+    def test_engine_files_are_discovered(self):
+        self.assertTrue({"reporter.py", "rules_core.py", "rep_base.py", "rep_scan.py"} <= set(ENGINE_FILES))
+
     def test_no_process_or_network_code(self):
-        for name in ("reporter.py", "rules_core.py"):
+        for name in ENGINE_FILES:
             tree = ast.parse((SCRIPTS / name).read_text(encoding="utf-8"))
             for node in ast.walk(tree):
                 if isinstance(node, ast.Import):
@@ -1422,14 +1430,14 @@ class EngineGuardTests(unittest.TestCase):
                     self.assertFalse(FORBIDDEN_MODULES & set(mods), mods)
 
     def test_no_open_for_writing_or_eval(self):
-        for name in ("reporter.py", "rules_core.py"):
+        for name in ENGINE_FILES:
             tree = ast.parse((SCRIPTS / name).read_text(encoding="utf-8"))
             for node in ast.walk(tree):
                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
                     self.assertNotIn(node.func.id, ("open", "eval", "exec", "compile", "__import__"))
 
     def test_no_capability_words_in_engine_source(self):
-        for name in ("reporter.py", "rules_core.py"):
+        for name in ENGINE_FILES:
             text = (SCRIPTS / name).read_text(encoding="utf-8").lower()
             for word in CAPABILITY_WORDS:
                 with self.subTest(file=name, word=word):
