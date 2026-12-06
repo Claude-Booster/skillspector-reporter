@@ -173,6 +173,8 @@ Run the tests with:
 python -I -m unittest discover -s tests -t .
 ```
 
+The `-t .` makes the repository root the top-level directory, which some tests need to import from `tests`; without it they fail with `No module named tests`.
+
 ## License
 
 MIT. See [LICENSE](LICENSE). The copyright line names ACME, a placeholder organisation name; replace it with your own when you redistribute.
