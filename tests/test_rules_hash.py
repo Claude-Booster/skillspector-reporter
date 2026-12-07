@@ -32,7 +32,6 @@ import rules_core as rc
 import rules_hash
 
 
-
 def canonical(obj) -> bytes:
     return (json.dumps(obj, indent=2, ensure_ascii=True) + "\n").encode("ascii")
 
