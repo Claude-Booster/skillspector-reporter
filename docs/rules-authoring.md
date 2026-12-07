@@ -117,7 +117,7 @@ These are the exact shapes. `rep_match.rule_param_errors` rejects unknown keys, 
 
 | `type` | Keys and values |
 |---|---|
-| `regex` | `tokens`: a list of strings (required). `ignore_case`: a boolean (optional). |
+| `regex` | `tokens`: a list of strings (required). `ignore_case`: a boolean (optional). `continuation`: a boolean (optional, default false). When true, a line that ends in a backslash is also searched joined with the non-blank lines after it (CRLF counts as one line break, up to 2000 characters or 100 lines, and the first 500 characters of a long first line are kept), and a match counts when it starts on that first line. Use it only for a scanner pattern that reads one shell command across such lines; it needs a scanner measurement. Rules RA-065 and RA-066 use it. |
 | `frontmatter` | `check`: `missing_key`, plus `keys`: a non-empty list of strings. The rule fires when **none** of the keys is present. |
 | `frontmatter` | `check`: `description_length`, plus `max_chars` and/or `min_chars`: integers of 0 or more. At least one is needed. |
 | `frontmatter` | `check`: `description_vague`, plus `min_words`: an integer (required), and `vague_terms`: a non-empty list of strings (optional). It fires when fewer than `min_words` words remain after the vague terms are removed. |

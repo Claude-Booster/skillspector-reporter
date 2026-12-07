@@ -846,12 +846,14 @@ def _detector_errors(detector: object, probe: bool = True) -> list[str]:
         return [f"detector.type: must be one of {', '.join(DETECTOR_TYPES)}"]
     errors = []
     if dtype == "regex":
-        allowed = {"type", "tokens", "ignore_case"}
+        allowed = {"type", "tokens", "ignore_case", "continuation"}
         extra = sorted(set(detector) - allowed)
         if extra:
             errors.append(f"detector: unknown keys for regex: {', '.join(extra)}")
         if "ignore_case" in detector and not isinstance(detector["ignore_case"], bool):
             errors.append("detector.ignore_case: must be a boolean")
+        if "continuation" in detector and not isinstance(detector["continuation"], bool):
+            errors.append("detector.continuation: must be a boolean")
         tokens = detector.get("tokens")
         if not isinstance(tokens, list) or not tokens:
             errors.append("detector.tokens: must be a non-empty list of strings")
@@ -874,7 +876,7 @@ def _detector_errors(detector: object, probe: bool = True) -> list[str]:
     elif "tokens" in detector:
         errors.append("detector.tokens: only allowed for regex detectors")
     for key, val in detector.items():
-        if key == "type" or (dtype == "regex" and key in ("tokens", "ignore_case")):
+        if key == "type" or (dtype == "regex" and key in ("tokens", "ignore_case", "continuation")):
             continue
         if not isinstance(key, str) or len(key) > 60:
             errors.append("detector: bad parameter name")
