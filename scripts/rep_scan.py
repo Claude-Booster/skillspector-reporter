@@ -203,6 +203,8 @@ class _Scan:
         non-blank lines are joined (CRLF is already split off) and searched; a match must start
         on this line, and a rule that already fired on this line is not asked again.
         """
+        # Column logic below (head is the line's tail, match.start() < len(head)) is only right for rules
+        # that match a command start; P6/P9 column rules would be wrong if they opted in to continuation.
         lines = text.lines
         head = lines[index][-CONTINUED_HEAD:]
         parts, size, end = [head], len(head), index + 1

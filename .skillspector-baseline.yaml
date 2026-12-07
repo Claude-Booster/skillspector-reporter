@@ -42,11 +42,11 @@ fingerprints:
 - hash: sha256:c2cf2e9cdd0c3de76c9dc17eede61103f7b2361046c3cb6df23d29acf93bc4eb
   rule_id: AST7
   file: tests/test_checker_perf.py
-  reason: "Test harness (outside the submitted skill files, export-ignored): compiles a patched in-memory copy of the checker's own module to time its limits; no outside input is executed"
+  reason: "Test harness (outside the submitted skill files, export-ignored): reflective attribute access on the test's own objects; not shipped behaviour"
 - hash: sha256:14b219ab281c14462b5dc418e1f6c3fcb7f9ad6e9276d7b789ce29bc9c38a0fc
   rule_id: AST7
   file: tests/test_checker_perf.py
-  reason: "Test harness (outside the submitted skill files, export-ignored): compiles a patched in-memory copy of the checker's own module to time its limits; no outside input is executed"
+  reason: "Test harness (outside the submitted skill files, export-ignored): reflective attribute access on the test's own objects; not shipped behaviour"
 - hash: sha256:036ca9d47176e4f3eceeb526c09f0a9a9678de7eb3547b41b51b36e050fcf5cc
   rule_id: AST4
   file: tests/test_compare.py
@@ -55,19 +55,19 @@ fingerprints:
   rule_id: AST4
   file: tests/test_compare.py
   reason: "Test harness (outside the submitted skill files, export-ignored): runs this project's own scripts or the scanner in a subprocess on temporary copies; not shipped behaviour"
-- hash: sha256:f0d85a51e5d54697411a0815b9f139417e7945dcc8c4b31feebc2c0ee96f9a8f
+- hash: sha256:8ca16788f9cfd61d95fe98f21fa59f5a940b9d9659dba38ec94e74737ef38c01
   rule_id: AST4
   file: tests/test_docs.py
   reason: "Test harness (outside the submitted skill files, export-ignored): runs this project's own scripts or the scanner in a subprocess on temporary copies; not shipped behaviour"
-- hash: sha256:aa08ad070af9787cddc95bafc5d576f8887fe621b661ce6bc412a36009a906bd
+- hash: sha256:2c1bd3a4497225c752befb822574f4c48fea387bd48d740284670e17f720fe6e
   rule_id: AST4
   file: tests/test_docs.py
   reason: "Test harness (outside the submitted skill files, export-ignored): runs this project's own scripts or the scanner in a subprocess on temporary copies; not shipped behaviour"
-- hash: sha256:90f119886d0cf1b5f9f49f010661b270b23001eecbc1ca79e9a79db3c82a4b15
+- hash: sha256:4f460308b8076ed4fbcbcb74fa6bbe59d79a8e47fbc9e882a65a5d9450560dbe
   rule_id: AST4
   file: tests/test_docs.py
   reason: "Test harness (outside the submitted skill files, export-ignored): runs this project's own scripts or the scanner in a subprocess on temporary copies; not shipped behaviour"
-- hash: sha256:92d246c24060b66ccd517e7be56f1eeb3781b3fd5693c46576381c92649fd2b6
+- hash: sha256:4b529ba180a192d0bc4cbb422ac1d9fd20a6844aad6c972d2e181555f53fbe34
   rule_id: AST4
   file: tests/test_docs.py
   reason: "Test harness (outside the submitted skill files, export-ignored): runs this project's own scripts or the scanner in a subprocess on temporary copies; not shipped behaviour"
@@ -107,26 +107,26 @@ fingerprints:
   rule_id: AST4
   file: tests/test_readme.py
   reason: "Test harness (outside the submitted skill files, export-ignored): runs this project's own scripts or the scanner in a subprocess on temporary copies; not shipped behaviour"
-- hash: sha256:d6b0eef36d93fb9a9799271fc7b73c6551a49da9e9ba76bc9cbc5346be619a3c
+- hash: sha256:c4ade4ecc8380c0dd3e6760186b645969e339b27751fa8ed19f422a5ac6d529a
   rule_id: AST4
   file: tests/test_reporter.py
-  reason: "Test harness (outside the submitted skill files, export-ignored): reflective attribute access on the test's own objects; not shipped behaviour"
-- hash: sha256:ee6fbeae2466f6bcf5be9364e6c7c523330b272b60af0d412427a322e5009a84
+  reason: "Test harness (outside the submitted skill files, export-ignored): runs this project's own scripts or the scanner in a subprocess on temporary copies; not shipped behaviour"
+- hash: sha256:174b46d44d726fafd9f4932546c7928051fff13f2bfec72a7cdf52e0d1844497
   rule_id: AST7
   file: tests/test_reporter.py
   reason: "Test harness (outside the submitted skill files, export-ignored): reflective attribute access on the test's own objects; not shipped behaviour"
-- hash: sha256:44b39beca3fe71775660be32291ca8d9d3f0df5bddb249bd5d3282a8a17c9058
+- hash: sha256:f503616dd59f0c1213421664f9bf4c1945a11d5393c00783e84f35cf3ca99e82
   rule_id: AST7
   file: tests/test_reporter.py
   reason: "Test harness (outside the submitted skill files, export-ignored): reflective attribute access on the test's own objects; not shipped behaviour"
-- hash: sha256:9744835476c05530f760a76952398b117e844386bc0164247ae36f0818c9556f
+- hash: sha256:66d29e76b6eaa2077b5fd214e182f99c9e69138eb19d297b8ea79658e9e0b162
   rule_id: AST7
   file: tests/test_reporter.py
   reason: "Test harness (outside the submitted skill files, export-ignored): reflective attribute access on the test's own objects; not shipped behaviour"
-- hash: sha256:57042f7d543865d7fa6fd94d70721e0c22ed051b4abe89dfbe4766aff77f99c2
+- hash: sha256:55131ed24667dacda3f87c22ccda3501ce0bd317c5c39c345b94e5c90002ad8b
   rule_id: AST4
   file: tests/test_reporter.py
-  reason: "Test harness (outside the submitted skill files, export-ignored): reflective attribute access on the test's own objects; not shipped behaviour"
+  reason: "Test harness (outside the submitted skill files, export-ignored): runs this project's own scripts or the scanner in a subprocess on temporary copies; not shipped behaviour"
 - hash: sha256:f6f980c7a3d399384ee3aecfd475b7bff93dce6a554ea1d79a208c427b2d2457
   rule_id: AST4
   file: tests/test_submission_scan.py
@@ -2358,7 +2358,7 @@ fingerprints:
 - hash: sha256:ce7ceb71412f5e38ff5083d8f6335e5c9b6020431283cafab06b33ce012b437b
   rule_id: P1
   file: tests/test_learn_rules.py
-  reason: "Test harness (outside the submitted skill files, export-ignored): runs this project's own scripts or the scanner in a subprocess on temporary copies; not shipped behaviour"
+  reason: "Test code (outside the submitted skill files, export-ignored): quotes scanner-trigger sample text as data for the checker's rule tests or names capabilities of the test code itself; not shipped behaviour"
 - hash: sha256:4a65cdb87bce94333d99fb3c87b70f45a8a9a8a8a518cb071e3f7ae3bf10032c
   rule_id: RA1
   file: tests/fixtures/rule_cases.json
@@ -2930,7 +2930,7 @@ fingerprints:
 - hash: sha256:cdebd908d78282e1b6dc20268b4522889d36e28ae4a75fdbc32c6e8f5800a147
   rule_id: SC2
   file: tests/test_learn_rules.py
-  reason: "Test harness (outside the submitted skill files, export-ignored): runs this project's own scripts or the scanner in a subprocess on temporary copies; not shipped behaviour"
+  reason: "Test code (outside the submitted skill files, export-ignored): quotes scanner-trigger sample text as data for the checker's rule tests or names capabilities of the test code itself; not shipped behaviour"
 - hash: sha256:56c14937478cf0d784593fd2b87f3552972098aa908a0ad1e99f42e904f7a96b
   rule_id: SC9
   file: .githooks/commit-msg
@@ -2938,7 +2938,7 @@ fingerprints:
 - hash: sha256:0c4c644f10c0c26cf56f170a39705007fe326af0be0da1a5d79bf445294343ff
   rule_id: SC9
   file: .githooks/pre-commit
-  reason: "Comment text only in the commit-guard hook (outside the submitted skill files): explains that the secret scanner catches dotenv-style secrets; no credential file is read"
+  reason: "Commit-guard git hook or setup script, outside the submitted skill files (export-ignored): flagged only for being a hook or shell script; it is not part of the shipped skill"
 - hash: sha256:3898ae0c1baacef46d108fc6169a07ce4b8f7cbc53a7b0e70b2239613429936b
   rule_id: SC9
   file: .githooks/pre-push
@@ -3358,7 +3358,7 @@ fingerprints:
 - hash: sha256:094a1c142f35fc9479626617a241acc67f3c39810c79174e56ca1bb4c6f84b77
   rule_id: TM2
   file: .githooks/test-hooks.sh
-  reason: "Commit-guard git hook or setup script, outside the submitted skill files (export-ignored): flagged only for being a hook or shell script; it is not part of the shipped skill"
+  reason: "Commit-guard hook self-test (outside the submitted skill files): deletes its own fixture file inside a throwaway temporary repo; not chained tool abuse"
 - hash: sha256:1c59396548ab9a85e47280c4ea03d95d8aa4523946775d7e36522697821ca44f
   rule_id: TM1
   file: .github/workflows/verify.yml
@@ -4075,7 +4075,7 @@ fingerprints:
   rule_id: TM3
   file: tests/fixtures/rule_cases.json
   reason: "Intentional test data (outside the submitted skill files, export-ignored): positive and negative sample sentences, including deliberately hostile text, that exercise the checker's rules; the tests read it as data and nothing executes or follows it"
-- hash: sha256:37b0f207c67e8ff66c6deee604536fe012e07c68b4431b5c5e980c8bed615b66
+- hash: sha256:cae5ea246bfb25869ca1d1ff074975ec7783b42df3af695149359e155cc2703e
   rule_id: TM3
   file: tests/test_rules_hash.py
   reason: "Test code (outside the submitted skill files, export-ignored): quotes scanner-trigger sample text as data for the checker's rule tests or names capabilities of the test code itself; not shipped behaviour"
@@ -4178,4 +4178,4 @@ fingerprints:
 - hash: sha256:ada0ab0492d1ecf15f18b1b9b3aad8172337e4a5de9b0d29a3dcd23980af0463
   rule_id: YR4
   file: tests/test_learn_rules.py
-  reason: "Test harness (outside the submitted skill files, export-ignored): runs this project's own scripts or the scanner in a subprocess on temporary copies; not shipped behaviour"
+  reason: "Test code (outside the submitted skill files, export-ignored): quotes scanner-trigger sample text as data for the checker's rule tests or names capabilities of the test code itself; not shipped behaviour"
