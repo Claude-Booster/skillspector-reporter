@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.guard_common import FORBIDDEN_MODULES
+
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -910,8 +912,6 @@ class CliTests(Base):
 # ----------------------------------------------------------- engine guard
 
 
-FORBIDDEN_MODULES = {"subprocess", "socket", "urllib", "http", "requests", "httpx", "aiohttp", "ftplib",
-                     "smtplib", "telnetlib", "ssl", "asyncio", "multiprocessing", "ctypes", "pty"}
 # Words the scanner's capability regexes look for in executable files.
 CAPABILITY_WORDS = ["subprocess", "popen", "os.system", "os.exec", "curl", "wget", "chmod", "httpx", "requests",
                     "urllib", "aiohttp", "socket.connect", "fetch(", "xmlhttprequest", "os.environ", "os.getenv",
