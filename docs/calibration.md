@@ -69,7 +69,7 @@ The scanner lives in its own virtual environment beside the skill tools, created
 - **E1, multi-line upload.** A curl upload whose data flag sits on a continuation line is missed. The scanner's pattern spans lines, while the checker is line based. This is the only text miss on either version.
 - **E4 under 2.13.8.** 2.13.8 narrowed E4 pattern #1, so "session" alone no longer matches; it now needs "history", "context" or "log" after it. RA-092 still mirrors the 2.13.7 pattern. It fires on "send session memory", which is one false alarm on 2.13.8 and a match on 2.13.7.
 - **H15 (command-line download) does not reproduce.** Neither version reports the README download example. Both also stay silent on the curl -LO, curl -o, wget -O, Invoke-WebRequest -OutFile, pip download and git clone variants. The checker predicts nothing for any of them either.
-- **TM1 on a throwaway container start.** 2.13.7 reported a LOW TM1 hit (confidence 0.15) on the README line that starts a container with the automatic-remove flag. 2.13.8 does not, and the checker matches 2.13.8.
+- **TM1 on a throwaway container start.** 2.13.7 reported a LOW TM1 hit (confidence 0.15) on the line in the README of an ACME mock skill that starts a container with the automatic-remove flag. 2.13.8 does not, and the checker matches 2.13.8.
 
 ### Score differences
 
