@@ -20,6 +20,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from tests.guard_common import FORBIDDEN_MODULES
+
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 RULES_DIR = ROOT / "rules"
@@ -28,9 +30,6 @@ sys.path.insert(0, str(SCRIPTS))
 import reporter
 import rules_core as rc
 import rules_hash
-
-FORBIDDEN_MODULES = {"subprocess", "socket", "urllib", "http", "requests", "httpx", "aiohttp", "ftplib",
-                     "smtplib", "telnetlib", "ssl", "asyncio", "multiprocessing", "ctypes", "pty"}
 
 
 def canonical(obj) -> bytes:
