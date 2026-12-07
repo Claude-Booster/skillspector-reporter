@@ -313,21 +313,71 @@ class SelfCheckTest(unittest.TestCase):
         self.assertEqual(result.caveats, [])
 
 
+# The exact files a release archive (git archive, Download ZIP) must hold. This is
+# an explicit list on purpose: deriving it from globs would let a deleted shipped
+# file shrink the expectation with it, and untracked local files would break it.
+ARCHIVE_FILES = sorted([
+    "LICENSE", "README.md", "SKILL.md",
+    "assets/banner.svg", "assets/flow.svg", "assets/sample-report.svg",
+    "references/authoring-guide.md", "references/official-sources.md", "references/semantic-rubric.md",
+    "rules/learned.json", "rules/meta.json", "rules/rules.json",
+    "scripts/learn_rules.py", "scripts/rep_base.py", "scripts/rep_compare.py", "scripts/rep_context.py",
+    "scripts/rep_match.py", "scripts/rep_report.py", "scripts/rep_scan.py", "scripts/reporter.py",
+    "scripts/rules_core.py", "scripts/rules_hash.py",
+])
+
+
+def _git(*args, cwd=None):
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, timeout=120)
+
+
+def _tar_files(data):
+    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+        return sorted(m.name for m in tar.getmembers() if m.isfile())
+
+
 class ArchiveContentTest(unittest.TestCase):
+    """git archive reads the committed .gitattributes (no --worktree-attributes), as GitHub ZIPs do."""
+
     def test_git_archive_ships_only_the_submitted_files(self):
         if not (ROOT / ".git").exists():
             self.skipTest("not a git checkout")
         try:
-            proc = subprocess.run(["git", "-C", str(ROOT), "archive", "--worktree-attributes", "--format=tar", "HEAD"],
-                                  capture_output=True, timeout=120, check=True)
-        except (OSError, subprocess.SubprocessError):
-            self.skipTest("git archive is not available")
-        with tarfile.open(fileobj=io.BytesIO(proc.stdout)) as tar:
-            shipped = sorted(m.name for m in tar.getmembers() if m.isfile())
-        expected = set(SUBMISSION_FILES) | {"LICENSE"}
-        for pattern in SUBMISSION_GLOBS:
-            expected |= {p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern)}
-        self.assertEqual(shipped, sorted(expected))
+            proc = _git("-C", str(ROOT), "archive", "--format=tar", "HEAD")
+        except FileNotFoundError:
+            self.skipTest("git is not installed")
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
+        self.assertEqual(_tar_files(proc.stdout), ARCHIVE_FILES)
+
+    def test_archive_list_covers_the_submission_files(self):
+        self.assertLessEqual(set(SUBMISSION_FILES) | {"LICENSE"}, set(ARCHIVE_FILES))
+
+    def test_export_ignore_rules_match_only_the_top_level(self):
+        # Build a scratch tree with the committed .gitattributes and decoy folders
+        # that share a name with an ignored one at a deeper level.
+        if not (ROOT / ".git").exists():
+            self.skipTest("not a git checkout")
+        try:
+            attrs = _git("-C", str(ROOT), "show", "HEAD:.gitattributes")
+        except FileNotFoundError:
+            self.skipTest("git is not installed")
+        self.assertEqual(attrs.returncode, 0, attrs.stderr.decode("utf-8", "replace"))
+        kept = ["SKILL.md", "scripts/docs/x.txt", "scripts/tests/y.py", "references/CLAUDE.md", "assets/.github/z.txt"]
+        dropped = ["docs/a.md", "tests/b.py", "CLAUDE.md", ".github/c.yml", ".gitignore"]
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            self.assertEqual(_git("init", "-q", cwd=work).returncode, 0)
+            (work / ".gitattributes").write_bytes(attrs.stdout)
+            for name in kept + dropped:
+                target = work / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("x\n", encoding="utf-8")
+            self.assertEqual(_git("add", "-A", cwd=work).returncode, 0)
+            tree = _git("write-tree", cwd=work)
+            self.assertEqual(tree.returncode, 0, tree.stderr.decode("utf-8", "replace"))
+            proc = _git("archive", "--format=tar", tree.stdout.decode().strip(), cwd=work)
+            self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
+            self.assertEqual(_tar_files(proc.stdout), sorted(kept))
 
 
 if __name__ == "__main__":
