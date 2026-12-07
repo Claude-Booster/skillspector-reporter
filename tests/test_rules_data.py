@@ -524,7 +524,7 @@ class HarnessScenarioTests(unittest.TestCase):
                          for r in sorted(doc["rules"], key=lambda r: r["id"]))
         self.assertEqual(len(doc["rules"]), 494)
         self.assertEqual(hashlib.sha256(text.encode("ascii")).hexdigest(),
-                         "4b1267369932bc75a5315d5fc677593a8c72aee9b6f54e87d43e50090ce079b7")
+                         "1987077ba32d0cfcd50de35d250e9f612ba11b839223070cdc200f715dfb0bc0")
 
     def test_canonical_problems(self):
         rules = {"schema": 1, "rules": [{"id": "RA-002", "why": "look-alike а"}, {"id": "RB-001"}]}

