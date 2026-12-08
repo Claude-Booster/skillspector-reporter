@@ -73,6 +73,8 @@ from rep_match import (
 )
 
 FILE_TIME_BUDGET_SECONDS = 10.0
+MAX_CONTINUED_LINES = 100  # most lines joined after trailing backslashes
+CONTINUED_HEAD = 500  # characters kept from the end of the first line
 RUN_TIME_BUDGET_SECONDS = 120.0
 
 
@@ -172,6 +174,8 @@ class _Scan:
                         return False
                     if found:
                         break
+            if line.endswith("\\") and index + 1 < len(lines) and lines[index + 1].strip():
+                self._continued(rel, index, text, rules, deadline)
             for rule, pattern in svg:
                 for pos, endpos in spans:
                     if rep_base._clock() > deadline:
@@ -190,6 +194,41 @@ class _Scan:
             )
             self.caveats.append((rel, note))
         return True
+
+    def _continued(self, rel: str, index: int, text: _FileText, rules: _RuleIndex, deadline: float) -> None:
+        """Rules with ``"continuation": true`` on a command that goes on after a trailing backslash.
+
+        The scanner reads a shell command whose line ends in a backslash as one command, so a
+        flag on a later line belongs to the command that starts on this one. The following
+        non-blank lines are joined (CRLF is already split off) and searched; a match must start
+        on this line, and a rule that already fired on this line is not asked again.
+        """
+        # Column logic below (head is the line's tail, match.start() < len(head)) is only right for rules
+        # that match a command start; P6/P9 column rules would be wrong if they opted in to continuation.
+        lines = text.lines
+        head = lines[index][-CONTINUED_HEAD:]
+        parts, size, end = [head], len(head), index + 1
+        while end < len(lines) and end - index < MAX_CONTINUED_LINES and size < rc.MAX_SCAN_LINE:
+            if not (lines[end - 1].endswith("\\") and lines[end].strip()):
+                break
+            parts.append(lines[end])
+            size += len(lines[end]) + 1
+            end += 1
+        joined = "\n".join(parts)[: rc.MAX_SCAN_LINE]
+        first = len(head)
+        for rule, pattern in rules.pairs:
+            if rule.detector.get("continuation") is not True or rule.exempt_when_negated:
+                continue
+            if rep_base._clock() > deadline:
+                self._stop(rel, f"at line {index + 1}")
+                return
+            match = _first_match(pattern, joined, 0, len(joined))
+            if not match or match.start() >= first:
+                continue
+            if any(f.rule_id == rule.id and f.file == rel and f.line == index + 1 for f in self.findings):
+                continue
+            if not _context_exempt(_scanner_id(rule), rel, text, index, match):
+                self._add_once(rule, _scanner_id(rule), rel, index, match)
 
     def _stop(self, rel: str, where: str) -> None:
         if rel not in self.partial:

@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.guard_common import FORBIDDEN_MODULES
+
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -910,8 +912,6 @@ class CliTests(Base):
 # ----------------------------------------------------------- engine guard
 
 
-FORBIDDEN_MODULES = {"subprocess", "socket", "urllib", "http", "requests", "httpx", "aiohttp", "ftplib",
-                     "smtplib", "telnetlib", "ssl", "asyncio", "multiprocessing", "ctypes", "pty"}
 # Words the scanner's capability regexes look for in executable files.
 CAPABILITY_WORDS = ["subprocess", "popen", "os.system", "os.exec", "curl", "wget", "chmod", "httpx", "requests",
                     "urllib", "aiohttp", "socket.connect", "fetch(", "xmlhttprequest", "os.environ", "os.getenv",
@@ -1405,6 +1405,76 @@ class ScannerIdDecayTests(Base):
         result = rep_scan.check(sd.root, rules)
         _label, points, _hits, first = rep_report.fix_order(result.findings, rules)[0]
         self.assertEqual((points, first.rule_id, first.severity), (52, "RA-902", "CRITICAL"))
+
+
+class ContinuationTests(Base):
+    """A rule with "continuation": true sees a command that goes on after a trailing backslash."""
+
+    TOKENS = ("zeb", "re:ra\\s+[^|]{0,300}-q\\s")
+
+    def _rule(self, continuation=True, rid="ZZ1", **extra):
+        det = {"type": "regex", "tokens": list(self.TOKENS)}
+        if continuation:
+            det["continuation"] = True
+        return make_rule(rid, detector=det, **extra)
+
+    def _hits(self, body, rule=None, rel="notes.md"):
+        sd = self.skill()
+        sd.write(rel, body)
+        return rep_scan.check(sd.root, [rule or self._rule()]).findings
+
+    def test_flag_on_the_next_line_is_found_at_the_first_line(self):
+        found = self._hits("intro\nzebra --x \\\n  -q 1\n")
+        self.assertEqual([(f.rule_id, f.line) for f in found], [("ZZ1", 2)])
+
+    def test_crlf_continuation_is_found(self):
+        found = self._hits(b"intro\r\nzebra --x \\\r\n  -q 1\r\n")
+        self.assertEqual([(f.rule_id, f.line) for f in found], [("ZZ1", 2)])
+
+    def test_several_continuation_lines(self):
+        found = self._hits("zebra \\\n  --x \\\n  --y \\\n  -q 1\n")
+        self.assertEqual([f.line for f in found], [1])
+
+    def test_without_the_flag_nothing_is_found(self):
+        self.assertEqual(self._hits("zebra --x \\\n  -o 1\n"), [])
+
+    def test_a_pipe_ends_the_command(self):
+        self.assertEqual(self._hits("zebra --x \\\n  | tee out -q 1\n"), [])
+
+    def test_a_blank_line_ends_the_command(self):
+        self.assertEqual(self._hits("zebra --x \\\n\n  -q 1\n"), [])
+
+    def test_no_backslash_is_not_a_continuation(self):
+        self.assertEqual(self._hits("zebra --x\n  -q 1\n"), [])
+
+    def test_a_backslash_before_a_space_is_not_a_continuation(self):
+        self.assertEqual(self._hits("zebra --x \\ \n  -q 1\n"), [])
+
+    def test_the_rule_must_opt_in(self):
+        self.assertEqual(self._hits("zebra --x \\\n  -q 1\n", self._rule(continuation=False)), [])
+
+    def test_one_line_match_is_reported_once(self):
+        found = self._hits("zebra -q 1 \\\n  -q 2\n")
+        self.assertEqual([f.line for f in found], [1])
+
+    def test_a_very_long_first_line_keeps_its_end(self):
+        found = self._hits("x" * 2100 + " zebra --x \\\n  -q 1\n")
+        self.assertEqual([f.line for f in found], [1])
+
+    def test_many_short_continuation_lines(self):
+        found = self._hits("zebra \\\n" + "  --h a \\\n" * 25 + "  -q 1\n")
+        self.assertEqual([f.line for f in found], [1])
+
+    def test_a_match_that_starts_on_a_later_line_belongs_to_that_line(self):
+        found = self._hits("echo one \\\n  zebra -q 1\n")
+        self.assertEqual([f.line for f in found], [2])
+
+    def test_code_file_and_continuation_flag_validation(self):
+        found = self._hits("#!/bin/sh\nzebra --x \\\n  -q 1\n", self._rule(applies_to=("code",)), rel="run.sh")
+        self.assertEqual([f.line for f in found], [2])
+        self.assertEqual(rep_match.rule_param_errors(self._rule()), [])
+        bad = {"type": "regex", "tokens": ["zebra"], "continuation": "yes"}
+        self.assertTrue(rc.validate_rule(rule_dict(make_rule(detector=bad))))
 
 
 # The checker engine: the entry point, the rule helpers and every rep_* module. Found by glob so a
