@@ -3359,7 +3359,7 @@ fingerprints:
   rule_id: TM2
   file: .githooks/test-hooks.sh
   reason: "Commit-guard hook self-test (outside the submitted skill files): deletes its own fixture file inside a throwaway temporary repo; not chained tool abuse"
-- hash: sha256:1c59396548ab9a85e47280c4ea03d95d8aa4523946775d7e36522697821ca44f
+- hash: sha256:1cdfb829977749318f5bcc14c01a6006dd8fd68c744f0556655ae241151c6a86
   rule_id: TM1
   file: .github/workflows/verify.yml
   reason: "CI workflow (export-ignored, outside the submitted skill files): the comment only names the git commit bypass flag that this server-side check exists to catch; the workflow never runs it"
