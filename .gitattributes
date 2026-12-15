@@ -7,7 +7,3 @@
 /tests/ export-ignore
 /.skillspector-baseline.yaml export-ignore
 /.gitattributes export-ignore
-.githooks/ export-ignore
-.github/ export-ignore
-.gitignore export-ignore
-CLAUDE.md export-ignore
